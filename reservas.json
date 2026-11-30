@@ -5,6 +5,12 @@
       "ruta": "src/components/aeromovil/fichas/almacen.ts",
       "motivo": "galería de componentes",
       "desde": "2026-11-30T17:26:52.977Z"
+    },
+    {
+      "agente": "prog1",
+      "ruta": "src/components/aeromovil/partes/PanelSubsistema.tsx",
+      "motivo": "galería de componentes",
+      "desde": "2026-11-30T17:27:02.213Z"
     }
   ]
 }
