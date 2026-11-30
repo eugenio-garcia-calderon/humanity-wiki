@@ -585,3 +585,10 @@ compra externa … ordenar por peso, precio … el garaje estará oculto por def
 - **A new part** gets its card by itself (it is a `SUBSISTEMAS` row); give it an icon in `ICONO` (`Galeria.tsx`) and, if it is a model
   part, its usual origin in `ORIGEN_PARTE`. `npx tsx scripts/galeria.ts` must end «Todo OK».
 - **The garage is hidden by default** (`aeromovil.verGaraje.v2`); `scripts/robot-3d.ts` turns it on and clicks the gallery cards.
+
+## `motores/` — the 15 kW motor radar (2026-11-30)
+
+`radar15kw.ts` (data: `CANDIDATOS` = eight catalogue ids in palette order with our «Garantía y calidad» note and its reason, `EJES`
+with their straight-line scales, `puntuar`, `dato`, `FILAS_RADAR`) and `RadarMotores.tsx` (the radar drawn like «Geometría política»,
+ranking and table with «Usar»). Shown in «Motor › Motor eléctrico» when the design is not a bicycle. A missing figure scores 0 and
+says «sin dato»: never fill it in. A new motor: add it to `MOTORES` first, then replace one of the eight in `CANDIDATOS` (no ninth hue).

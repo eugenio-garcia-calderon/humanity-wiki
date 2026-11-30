@@ -1218,3 +1218,6 @@ Saved designs from before 2026-11-27 have no `parametros.proyecto`: `proyectoDeD
 - **Marks per vehicle family.** They are keyed by family (`P.disposicion`), as the records are: the bicycle and the car designs of the Triciclo family share «OK» and made/bought marks for the same part. Splitting them per project is a key change (`parte/<proyecto>/<id>`), ≈ 30 min plus moving existing marks.
 - **Coverage.** The A1, Gota, Bala and Basculante have no parts registry, so no gallery.
 - **«Añadir»** a component that is not in the registry is not possible yet: it needs its own mass and price lines.
+
+### 2026-11-30 — Motor radar fed by search-engine snippets
+- The six motors added that day were read from search results, not from opened pages (Eugenio's standing rule: no web-permission prompts, so no WebFetch). Before buying, open each datasheet and correct `catalogoTren.ts`; prices for EA-193-120, Dana IPM 200-66, CMVTE and Golden HPM15KW need a quote. The radar's scales (15 kW, 30 kW, 150 N·m, 15–55 kg, 500–3.000 €, 85–96 %) are constants in `radar15kw.ts`, not linked to the design's needed power: ≈ 30 min to read them from `necesidad` instead.

@@ -24,6 +24,8 @@ export const LEIDO_PRECIO = '2026-11-17';
 export const A_MEDIDA = 'medida';
 /** (2026-11-24) when the bicycle parts (`clase: 'bici'`) were read. */
 export const LEIDO_BICI = '2026-11-24';
+/** (2026-11-30) when the 15 kW nominal / 30 kW peak motors compared in RadarMotores were read (search-engine results). */
+export const LEIDO_15KW = '2026-11-30';
 
 /** Who published the figures: the maker's own datasheet, or a shop / distributor's listing. */
 export type TipoFuente = 'fabricante' | 'distribuidor';
@@ -182,6 +184,52 @@ export const MOTORES: MotorCatalogo[] = [
     fuente: 'https://saietta.com/media/1vbiy5l2/aft140i-96v-spec-sheet-006.pdf', tipoFuente: 'fabricante', leido: LEIDO,
     precio: null,
     notas: '43 kW durante 2 min (45 kW y 135 N·m durante 10 s). Lleva el inversor dentro; la ficha no dice si sus 22 kg lo incluyen. El conjunto con reductora («eDrive») pesa 42 kg.',
+  },
+  // ── 15 kW nominal, about 30 kW peak (2026-11-30, Eugenio: «quiero un motor que sea de 15 kW nominales pero 30 kW pico
+  // durante unos segundos, que sea económico y ligero, y de alta eficiencia»). Read from search-engine results on that
+  // day, not from the opened page: every figure is as the snippet showed it. They feed RadarMotores.tsx.
+  {
+    id: 'me1507', marca: 'Motenergy', modelo: 'ME1507 (ME1905), refrigerado por aire', montaje: 'central', tecnologia: 'PMSM de imanes interiores (IPM)',
+    vNom: null, vMin: 48, vMax: 120, kWCont: 14.5, kWPico: 44, nmCont: null, nmPico: 134, rpmMax: 6000, kg: 20, refrigeracion: 'aire, por convección (IP65)',
+    fuente: 'https://www.electricmotorsport.com/me1507-brushless-65hp-ipm-motor-24-120v.html', tipoFuente: 'distribuidor', leido: LEIDO_15KW,
+    precio: { valor: 1150, moneda: 'USD', iva: 'sin aclarar', fuente: 'https://electricmotorsport.com/me1905-me1507-pmac-motor.html', leido: LEIDO_15KW, nota: 'el motor solo' },
+    rendimiento: 92,
+    notas: 'Electric Motorsport: 14,5 kW continuos, 44 kW de pico (550 A durante 1 min), 134 N·m, 44 libras (20 kg), 92 %. La ficha de Motenergy de 2018 (e-kart.fr) da menos: 13 kW continuos, 29 kW a 350 A y 48 kW a 600 A con 100 V, 120 N·m y 21,4 kg. Hecho en China.',
+  },
+  {
+    id: 'ea193-120-80', marca: 'Electrified Automation', modelo: 'EA-193-120, 80 V', montaje: 'central', tecnologia: 'PMSM de imanes interiores (IPM), IP69K',
+    vNom: 80, vMin: 48, vMax: 80, kWCont: 16.5, kWPico: 49, nmCont: null, nmPico: 210, rpmMax: 7000, kg: 25, refrigeracion: 'IP69K (agua a presión y caliente)',
+    fuente: 'https://chargedevs.com/?p=620720', tipoFuente: 'distribuidor', leido: LEIDO_15KW,
+    precio: null,
+    notas: 'Nota de prensa (Charged EVs, agosto de 2026): a 48 V, 14 kW continuos y 26 kW de pico; a 80 V, 16,5 y 49 kW. 210 N·m, 25 kg. Sin precio público: se pide a sales@electrified-motors.com.',
+  },
+  {
+    id: 'dana-ipm200-66', marca: 'Dana (diseño Ashwoods)', modelo: 'IPM 200-66', montaje: 'central', tecnologia: 'PMSM de imanes interiores (IPM)',
+    vNom: null, vMin: 24, vMax: 96, kWCont: 18, kWPico: 35, nmCont: null, nmPico: 90, rpmMax: 6750, kg: null, refrigeracion: null,
+    fuente: 'https://ohsolutions.dana.com/upload/categories/115/1077734950Dana_Mini%20Excavator_web.pdf', tipoFuente: 'fabricante', leido: LEIDO_15KW,
+    precio: null,
+    notas: 'La ficha de Dana da 7–18 kW continuos y 10–35 kW de pico entre 24 y 96 V: aquí, la cifra alta (la de más tensión). 90 N·m a 650 A según la ficha de Ashwoods. No publica la masa del 200-66 (el 200-50, más corto, pesa 15 kg) ni el precio.',
+  },
+  {
+    id: 'gm-hpm15kw', marca: 'Golden Motor', modelo: 'HPM15KW', montaje: 'central', tecnologia: 'BLDC',
+    vNom: 96, vMin: 72, vMax: 120, kWCont: 15, kWPico: null, nmCont: 39, nmPico: 100, rpmMax: null, kg: 27, refrigeracion: null,
+    fuente: 'https://goldenmotorcz.en.made-in-china.com/product/kTXYyodVkAcj/China-New-Design-HPM15KW-BLDC-Motor-electric-motorcycle-motor.html', tipoFuente: 'fabricante', leido: LEIDO_15KW,
+    precio: null, rendimiento: 90,
+    notas: '15 kW nominales a 3.700 rpm, 100 N·m de pico (corriente máxima durante 10 s), «más del 90 %», garantía de 1 año. No da la potencia de pico: el anuncio dice «20 kW» sin aclarar qué es. Los 27 kg son de otra tienda (Desertcart), que lo vende como «27 kg (15 kW)».',
+  },
+  {
+    id: 'cmvte-96-15', marca: 'CMVTE', modelo: '96 V, 15 kW nominales y 30 kW de pico', montaje: 'central', tecnologia: 'PMSM de imanes',
+    vNom: 96, vMin: 96, vMax: 144, kWCont: 15, kWPico: 30, nmCont: 50, nmPico: 150, rpmMax: 6500, kg: 27, refrigeracion: 'aire (IP67, aislamiento clase H)',
+    fuente: 'https://cmvte.com/product/96v-rated-15kw-max-30kw-pmsm-motor-air-cooling-driving-system', tipoFuente: 'distribuidor', leido: LEIDO_15KW,
+    precio: null,
+    notas: 'Exactamente 15/30 kW, 50/150 N·m, 2.850 rpm nominales, servicio S9, «≤ 27 ± 0,5 kg». Se vende en kit (controlador, batería, cargador…); el buscador no mostró el precio.',
+  },
+  {
+    id: 'shinegle-15', marca: 'Shinegle', modelo: '15 kW, 96–108 V', montaje: 'central', tecnologia: 'motor de alterna (el anuncio no aclara si es de inducción o de imanes)',
+    vNom: 96, vMin: 96, vMax: 108, kWCont: 15, kWPico: null, nmCont: 65, nmPico: 150, rpmMax: 7500, kg: 55, refrigeracion: 'IP67',
+    fuente: 'https://www.alibaba.com/product-detail/SHINEGLE-15kw-96V-108V-AC-Motor_62209275056.html', tipoFuente: 'distribuidor', leido: LEIDO_15KW,
+    precio: { valor: 650, moneda: 'USD', iva: 'sin aclarar', fuente: 'https://www.alibaba.com/product-detail/SHINEGLE-15kw-96V-108V-AC-Motor_62209275056.html', leido: LEIDO_15KW, nota: 'más 119 $ de envío económico' },
+    notas: 'Anuncio de Alibaba: 3.000 rpm y 65 N·m nominales, 150 N·m de pico, IP67, 55 kg, garantía «de 3 meses a 1 año». Sin potencia de pico ni rendimiento. Otro anuncio de la misma marca dice «30 kW» y 312 V: no coinciden.',
   },
   // ── bicycle hub motors (2026-11-24): what a four-wheeled bicycle carries, one per driven wheel. Published figures only
   {

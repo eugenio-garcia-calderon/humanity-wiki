@@ -13582,3 +13582,8 @@ Eugenio, tras donar 1 € de prueba: «no ha habido thank you page; créala, que
   - These scripts end «Todo OK»: galeria (new), partes, fichas, pesos-secciones, bici.
   - `robot-3d --diseno completo --dep rodaje,carroceria,interior` «Todo OK».
   - Headless walk at 1400 and 390 px (gallery, part, alternatives gallery and table, purchasing centre) with no page errors.
+
+### 2026-11-30 — Aeromóvil: 15 kW motors on a many-axis radar
+- Eugenio: «quiero un motor que sea de 15kW nominales pero 30kW pico durante unos segundos, que sea económico y ligero, y de alta eficiencia, hazme una gráfica de múltiples ejes como la de geometría política … incluye la garantía o calidad constructiva como parámetro».
+- `catalogoTren.ts`: six new central motors (Motenergy ME1507, Electrified Automation EA-193-120 at 80 V, Dana IPM 200-66, Golden Motor HPM15KW, CMVTE 96 V 15/30 kW, Shinegle 15 kW), read from search-engine results on 2026-11-30 (`LEIDO_15KW`). The catalogue has 22 motors (`scripts/partes.ts`).
+- `motores/radar15kw.ts` + `motores/RadarMotores.tsx`: eight motors of 14.5–21 kW continuous on seven axes (nominal, peak, torque, lightness, price, efficiency, «Garantía y calidad»), rings 0–10, a dashed ideal, chips on/off/focus, the figure behind each point, a ranking (sum over 70, missing = 0) and a table with «Usar» (same as the catalogue selector). Under «Motor › Motor eléctrico» of the Triciclo family, not for bicycle designs.
