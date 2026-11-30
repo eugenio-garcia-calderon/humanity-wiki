@@ -2602,3 +2602,8 @@ Alternatives considered:
 - The marks in the design (`P`): they would travel with copies, but every design would need re-marking.
 
 Cost of switching later: moving the marks is a one-off copy of `parte/*` keys. It pays the day components that are not parts of the registry (screws, cables) need cards of their own.
+
+### 2026-11-30 — Motor radar: a missing figure scores 0, quality is our judgement
+- A figure the maker does not publish (price of EA/Dana/Saietta/CMVTE, Dana's mass, most efficiencies) is drawn at 0 with a hollow mark and «sin dato», never estimated. Alternative: impute the middle of the group (prettier, but it would be inventing the very figures the comparison is for). Cost: makers who sell on quote look worse than they may be; the page says so.
+- «Garantía y calidad» is a 0–10 note written in `radar15kw.ts` with its reason (warranty published, maker, IP, documentation). Only Golden Motor and the Shinegle listing publish a warranty. Alternative: leave the axis out (Eugenio asked for it explicitly).
+- Eight motors maximum: the validated categorical palette has eight hues; a ninth replaces one.

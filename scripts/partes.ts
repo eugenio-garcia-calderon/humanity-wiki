@@ -197,7 +197,7 @@ for (const { sub, lista, cat, P, pieza } of CATALOGOS) {
   // «a medida» is today's car
   const med = evaluar(sub, P, camposDeFavorita(sub, A_MEDIDA))!; ok(casi(med.kg, base0.kg, 1e-9) && casi(med.eur, base0.eur, 1e-9), `${sub}: «a medida» es el diseño de hoy`);
 }
-ok(OPCIONES_REDUCTORA.length === 7 && OPCIONES_MOTOR.length === 16 && OPCIONES_CONTROLADOR.length === 12 && OPCIONES_TERMICO.length === 9, 'el catálogo: 16 motores, 12 controladores, 7 reductoras, 9 motores de gasolina');
+ok(OPCIONES_REDUCTORA.length === 7 && OPCIONES_MOTOR.length === 22 && OPCIONES_CONTROLADOR.length === 12 && OPCIONES_TERMICO.length === 9, 'el catálogo: 22 motores, 12 controladores, 7 reductoras, 9 motores de gasolina');
 
 // ------------------------------------------------------------------ the page's own choices: the battery's place, the chassis
 console.log('\nbateria y bastidor: las opciones son las del diseño, probadas con el modelo');

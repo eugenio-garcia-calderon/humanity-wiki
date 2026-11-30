@@ -15,6 +15,7 @@ import { FichaHibrido } from './FichaHibrido';
 import { TallasOcupantes } from './TallasOcupantes';
 import { CatalogoPieza, type Necesidad } from './CatalogoTren';
 import { ComparadorMotores } from './ComparadorMotores';
+import { RadarMotores } from './motores/RadarMotores';
 import { BloqueElectronica, BLOQUE_ELECTRONICA } from './electronica/BloqueElectronica';
 import { BLOQUE_REFRIGERACION, BloqueRefrigeracion } from './RefrigeracionTriciclo';
 import { BLOQUE_PEDALES, BloqueClaseBici, BloquePedales } from './BiciTriciclo';
@@ -437,6 +438,8 @@ export function LadoTriciclo({ P, set, res, modelo, dep, cd, abrir, unido }: {
           {bloque === 'Motor eléctrico' && modelo.motor.tipo === 'central' && <p className="-mt-1 text-xs text-slate-500">Un solo motor eléctrico, el MG2, junto al motor de gasolina: en el mismo eje que el engranaje planetario, por fuera de él, unido a su corona (como en el Prius). Desde la corona, la cadena{cuatro ? ', el diferencial y los dos palieres llevan' : ' lleva'} su fuerza a {cuatro ? 'las ruedas traseras' : 'la rueda trasera'}, al {fmt(modelo.motor.rend * 100, 0)} %. Sus {fmt(modelo.motor.kg, 1)} kg ya no van en {cuatro ? 'las ruedas' : 'la rueda'}: la masa no suspendida baja {fmt(cuatro ? modelo.motor.kg / 2 : modelo.motor.kg, 1)} kg en cada rueda trasera. En la lista de abajo solo salen motores centrales.</p>}
           {bloque === 'Motor eléctrico' && <>
             <ComparadorMotores tipo="electrico" velocidad={bici ? T.tVel : undefined} modelo={modelo} mTot={res.mTot} cd={cdComparar} actual={T.tCatMotor} alElegir={id => elegirCatalogo('tCatMotor', id)} motores={motoresBuje} partes={seccionMotor(bloque)?.partes ?? []} />
+            {/* (2026-11-30) the 15 kW / 30 kW peak motors on a many-axis radar; not for a bicycle (250 W) */}
+            {!bici && <RadarMotores actual={T.tCatMotor} alElegir={id => elegirCatalogo('tCatMotor', id)} />}
             <CatalogoPieza tipo="motor" valor={T.tCatMotor} alCambiar={id => elegirCatalogo('tCatMotor', id)} Selector={Selector as never} necesidad={necesidad} />
             <CatalogoPieza tipo="controlador" valor={T.tCatCtrl} alCambiar={id => elegirCatalogo('tCatCtrl', id)} Selector={Selector as never} necesidad={necesidad} />
             <CatalogoPieza tipo="reductora" valor={T.tCatReductora} alCambiar={id => elegirCatalogo('tCatReductora', id)} Selector={Selector as never} necesidad={necesidad} />
