@@ -91,7 +91,7 @@ async function abrir(P: Record<string, unknown>, dep: string): Promise<Page> {
   });
   await page.route(/^https?:\/\/(?!(localhost|127\.0\.0\.1))/, r => r.abort());
   await page.goto(`${URL_BASE}/aeromovil`, { waitUntil: 'commit', timeout: 120000 });
-  await page.evaluate(([p, d]) => { localStorage.clear(); localStorage.setItem('aeromovil.parametros.v5', p); localStorage.setItem('aeromovil.departamento', d); }, [JSON.stringify(P), dep]);
+  await page.evaluate(([p, d]) => { localStorage.clear(); localStorage.setItem('aeromovil.parametros.v5', p); localStorage.setItem('aeromovil.departamento', d); localStorage.setItem('aeromovil.verGaraje.v2', '1'); }, [JSON.stringify(P), dep]);
   await page.goto(`${URL_BASE}/aeromovil`, { waitUntil: 'commit', timeout: 120000 });
   await page.waitForFunction(() => typeof (window as unknown as { __am3d?: unknown }).__am3d === 'function', null, { timeout: 300000 });
   await page.waitForTimeout(5000);
@@ -165,14 +165,15 @@ async function recorrer(nombre: string, cambios: Record<string, unknown>, deps: 
     await page.locator('nav[aria-label="Departamentos"] button', { hasText: NOMBRE_DEP[dep as keyof typeof NOMBRE_DEP] }).first().click({ force: true, timeout: 120000 });
     await page.waitForTimeout(1500);
     if (partes.length >= 2) {
-      const botones = (await page.locator(`nav[aria-label^="Partes"] button`).allInnerTexts()).map(t => t.split('\n')[0].trim());
-      const esperados = ['Resumen', ...partes.map(p => p.nombre)];
-      if (JSON.stringify(botones) !== JSON.stringify(esperados)) falla(`${nombre} · ${dep}`, `el submenú ofrece [${botones.join(', ')}] y debería ofrecer [${esperados.join(', ')}]`);
+      // (2026-11-30) the parts are the cards of the components gallery on top of the department (galeria/Galeria.tsx), in the registry's order
+      const botones = (await page.locator('section[aria-label^="Componentes"] [role="button"] p.text-sm').allInnerTexts()).map(t => t.trim());
+      const esperados = partes.map(p => p.nombre);
+      if (JSON.stringify(botones) !== JSON.stringify(esperados)) falla(`${nombre} · ${dep}`, `la galería ofrece [${botones.join(', ')}] y debería ofrecer [${esperados.join(', ')}]`);
     }
     const firmas = new Map<string, string>();
     for (const s of partes) {
       const donde = `${nombre} · ${NOMBRE_DEP[dep as keyof typeof NOMBRE_DEP]} · ${s.nombre}`;
-      if (partes.length >= 2) await page.locator('nav[aria-label^="Partes"] button', { hasText: new RegExp(`^\\s*${s.nombre.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`) }).first().click({ force: true, timeout: 120000 });
+      if (partes.length >= 2) await page.locator('section[aria-label^="Componentes"] [role="button"]').filter({ has: page.locator('p.text-sm', { hasText: new RegExp(`^\\s*${s.nombre.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`) }) }).first().click({ force: true, timeout: 120000 });
       await page.waitForTimeout(800);
       const v = await quieto(page), fs = await piezas(page);
       const aviso = (await page.locator('[data-vacio-3d]').allInnerTexts())[0] ?? null;
@@ -190,7 +191,7 @@ async function recorrer(nombre: string, cambios: Record<string, unknown>, deps: 
         if (caja.height > tope * alto) falla(donde, `la ventana 3D mide el ${Math.round(caja.height / alto * 100)} % de la pantalla (tope ${Math.round(tope * 100)} %)`);
       }
       const panel = page.locator(`section[aria-label="${NOMBRE_DEP[dep as keyof typeof NOMBRE_DEP]}: ${s.nombre}"]`);
-      if (await panel.count()) { const pb = await panel.first().boundingBox(); if (pb && pb.y > alto - 60 && !MOVIL) falla(donde, `el panel de la parte empieza fuera de la primera pantalla (a ${Math.round(pb.y)} px de ${alto})`); }
+      if (await panel.count()) { const pb = await panel.first().boundingBox(); if (pb && pb.y > 2 * alto && !MOVIL) falla(donde, `el panel de la parte empieza más allá de la segunda pantalla (a ${Math.round(pb.y)} px; pantalla ${alto})`); }
     }
   }
   await page.context().close();

@@ -2592,3 +2592,13 @@ Eugenio asked for three selectable projects (bicycle, car, aircraft), each with 
 ## 2026-11-28 — Organic democracy v2: one Cámara General instead of separate territorial and citizen chambers
 
 Eugenio sketched a technocratic chamber, a territorial one, a citizen one and «a general one for everyone», and asked to simplify. **Chosen**: one Cámara General per scale (everyone votes) plus trade chambers per scale. Territory is represented by the scales themselves, each with its own chambers and competences, so a territorial chamber would duplicate them. **Alternative**: keep a territorial chamber at national level (protects low-population regions and languages more directly; one more chamber and one more veto). Logged as an open gap in the page's «Lagunas», not hidden. The holistic requirement for General chamber candidates is option A with option B (open candidacy + evaluation office) shown, because it limits the right to stand (art. 23.2).
+
+## 2026-11-30 — The components gallery reads the parts registry; the marks go in the existing records store
+
+The gallery is a view of `partes/` (one card per `SUBSISTEMAS` entry, the star = the design field, kg and € = `numerosActuales`), not a new list of components. The owner's marks (reviewed, made or bought, supplier, pictures) go in the records store of `fichas/` (key `parte/<id>`): public read, owner write, versioned, no migration.
+
+Alternatives considered:
+- A `componentes` table with one row per component and alternative: ≈ 1 day (migration, routes, store), and a second source of kg and € that would drift from the model.
+- The marks in the design (`P`): they would travel with copies, but every design would need re-marking.
+
+Cost of switching later: moving the marks is a one-off copy of `parte/*` keys. It pays the day components that are not parts of the registry (screws, cables) need cards of their own.
