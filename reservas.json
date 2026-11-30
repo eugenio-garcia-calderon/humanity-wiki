@@ -2,12 +2,6 @@
   "reservas": [
     {
       "agente": "prog1",
-      "ruta": "src/components/aeromovil/LadoTriciclo.tsx",
-      "motivo": "radar de motores de 15 kW",
-      "desde": "2026-11-30T22:04:40.498Z"
-    },
-    {
-      "agente": "prog1",
       "ruta": "scripts/partes.ts",
       "motivo": "radar de motores de 15 kW",
       "desde": "2026-11-30T22:04:43.305Z"
