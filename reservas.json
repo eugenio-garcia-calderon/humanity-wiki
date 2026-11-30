@@ -5,6 +5,12 @@
       "ruta": "src/components/aeromovil/catalogoTren.ts",
       "motivo": "radar de motores de 15 kW",
       "desde": "2026-11-30T22:04:25.138Z"
+    },
+    {
+      "agente": "prog1",
+      "ruta": "src/components/aeromovil/LadoTriciclo.tsx",
+      "motivo": "radar de motores de 15 kW",
+      "desde": "2026-11-30T22:04:40.498Z"
     }
   ]
 }
