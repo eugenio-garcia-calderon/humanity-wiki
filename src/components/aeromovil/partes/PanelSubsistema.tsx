@@ -5,6 +5,9 @@
 // what the project carries today (the favourite's kg and €), the options with their stars, the numbers of this design (the steering's
 // geometry: this design's Ackermann and the study's angles), the decisions, the plan of the favourite.
 // Everything is read from the design and its prices; the star writes the design's own field (`opciones.ts`).
+import { useFichas } from '../fichas/almacen';
+import { GaleriaAlternativas, MarcasDeParte } from '../galeria/Galeria';
+import { clavePart, origenDeOpcion, tarjetaDeOpcion, type MarcasParte } from '../galeria/componentes';
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Star } from 'lucide-react';
 import { Button } from '../../ui/core';
@@ -57,10 +60,13 @@ function Porque({ valor, alGuardar }: { valor: string; alGuardar: (v: string) =>
   );
 }
 
-export function PanelSubsistema({ sub, P, set, modelo, res, precios, alElegirSub }: {
+export function PanelSubsistema({ sub, P, set, modelo, res, precios, alElegirSub, editable = false }: {
   sub: IdSub; P: Parametros; set: Poner; modelo: ModeloTriciclo; res: Resultados; precios: PreciosDiseno | null;
   alElegirSub: (s: IdSub | 'resumen') => void;
+  /** (2026-11-30) the owner: marks the part reviewed, made or bought, its supplier and pictures (`galeria/`) */
+  editable?: boolean;
 }) {
+  const marcas = useFichas().leer(clavePart(sub)) as MarcasParte;
   const rt = res.triciclo, S = subsistema(sub), deModelo = S.origen === 'modelo';
   // the options whose figures only the model can say (a catalogue motor with no published mass, a battery's place) are tried in the background
   const lista0 = opcionesDe(sub, P), porProbar = lista0.filter(o => o.calculando).map(o => o.id);
@@ -107,6 +113,8 @@ export function PanelSubsistema({ sub, P, set, modelo, res, precios, alElegirSub
               : elegida ? <span>La favorita: <strong>{elegida.n}</strong>. <Button variant="ghost" onClick={quitar} className="inline px-0 py-0 text-xs font-normal normal-case tracking-normal text-teal-700 underline hover:bg-transparent">Quitar la favorita</Button> y volver a la estimación del proyecto.</span>
                 : <span>Ninguna favorita todavía: {S.medida ? `${S.medida}` : 'el proyecto usa su propia estimación'}. Elige una con la estrella.</span>}
         </p>
+        {/* (2026-11-30) reviewed, made or bought, supplier, picture: what the gallery card shows */}
+        <MarcasDeParte sub={sub} editable={editable} origenDefecto={origenDeOpcion(elegida, S)} />
       </header>
 
       <Seccion titulo="Lo que lleva hoy el proyecto" abierta nota="peso y precio que ya cuentan arriba, en «Peso» y en «Precios»">
@@ -127,14 +135,21 @@ export function PanelSubsistema({ sub, P, set, modelo, res, precios, alElegirSub
           </ul>)}
       </Seccion>
 
-      <Seccion titulo={`Opciones (${lista.length})`} abierta nota="elige la favorita con la estrella · compáralas">
+      {/* (2026-11-30, Eugenio: «que se colapse las alternativas a ese componente y las tablas comparativa y se pueda descolapsar con un
+          botón … en una galería … comparativa en forma de galería o forma de tabla») collapsed behind a button; the old sheets are «Fichas completas» */}
+      <div className="border-t border-slate-200 px-3 py-3">
+        <GaleriaAlternativas sub={sub} editable={editable} ejes={sub === 'ruedas' ? favoritaDe('ruedas', P) : undefined}
+          tarjetas={lista.map(o => tarjetaDeOpcion(o, S, sub === 'ruedas' ? [fav.ejes?.del, fav.ejes?.tras].includes(o.id) : fav.ids.includes(o.id), marcas))}
+          alEstrella={(id, eje) => elegir(id, eje)}
+          detalle={<div className="flex flex-col gap-3">
         {grupos.map((g, i) => (
           <div key={g || 'todas'} className="flex flex-col gap-2">
             {g && <h4 className="text-sm font-semibold text-slate-900">{g}</h4>}
             <Opciones lista={lista.filter(o => (o.grupo ?? '') === g)} fav={fav} unidades={unidades} actual={actual} alElegir={elegir} aguanta={aguanta} conIntro={i === 0} />
           </div>))}
         {lista.some(o => o.calculando) && <p className="text-[11px] text-slate-500">«Calculando»: el modelo prueba cada opción en una copia de este diseño (un instante cada una) para decir qué pesaría y costaría el proyecto con ella.</p>}
-      </Seccion>
+      </div>} />
+      </div>
 
       {datos.length > 0 && (
         <Seccion titulo="Datos de esta parte en este diseño" abierta nota="dimensiones y cifras que el modelo usa ahora">

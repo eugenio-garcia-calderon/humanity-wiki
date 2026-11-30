@@ -19,6 +19,17 @@ export interface FichaValor {
   imagenes?: Adjunto[];
   documentos?: Adjunto[];
   notas?: string;
+  // (2026-11-30) the components gallery (`galeria/`): on a part's record (key `parte/<id>`), what only a person can say
+  /** reviewed («OK») or still to review */
+  estado?: 'ok' | 'pendiente';
+  /** made in the workshop, bought, or both */
+  origen?: 'propia' | 'externa' | 'mixta';
+  /** who sells it, when the person knows better than the catalogue */
+  proveedor?: string;
+  /** a picture per option of the part, by option id */
+  imagenesOpcion?: Record<string, Adjunto>;
+  /** reviewed or not, per option */
+  estadoOpcion?: Record<string, 'ok' | 'pendiente'>;
 }
 export type EstadoGuardado = 'quieto' | 'pendiente' | 'guardando' | 'guardado' | 'error' | 'conflicto';
 
@@ -88,6 +99,14 @@ export function limpiarFicha(f: FichaValor): FichaValor {
   if (alts.length) o.alternativas = alts;
   if (f.imagenes?.length) o.imagenes = f.imagenes.slice(0, MAX_ARCHIVOS_FICHA);
   if (f.documentos?.length) o.documentos = f.documentos.slice(0, MAX_ARCHIVOS_FICHA);
+  if (f.estado === 'ok' || f.estado === 'pendiente') o.estado = f.estado;
+  if (f.origen === 'propia' || f.origen === 'externa' || f.origen === 'mixta') o.origen = f.origen;
+  if (t(f.proveedor, 120).trim()) o.proveedor = t(f.proveedor, 120);
+  const ids = (r: Record<string, unknown> | undefined) => Object.entries(r ?? {}).filter(([k]) => /^[\w.:-]{1,80}$/.test(k)).slice(0, 60);
+  const imgs = ids(f.imagenesOpcion).filter(([, a]) => a && typeof (a as Adjunto).url === 'string');
+  if (imgs.length) o.imagenesOpcion = Object.fromEntries(imgs) as Record<string, Adjunto>;
+  const est = ids(f.estadoOpcion).filter(([, e]) => e === 'ok' || e === 'pendiente');
+  if (est.length) o.estadoOpcion = Object.fromEntries(est) as Record<string, 'ok' | 'pendiente'>;
   return o;
 }
 

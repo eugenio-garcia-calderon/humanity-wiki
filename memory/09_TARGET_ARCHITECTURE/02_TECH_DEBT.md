@@ -1211,3 +1211,10 @@ No datasheet of a chosen fabric/resin, no shop price opened, no source page open
 ## 2026-11-27 — Projects: inferred membership and an unread aircraft homologation
 
 Saved designs from before 2026-11-27 have no `parametros.proyecto`: `proyectoDeDiseno` places them by id, class and a regex on the name («alad|avión|volador»). Renaming the «Aeromovil Alado» to something without those words keeps it in the aircraft only because it is the star (id 17). The aircraft homologation (`homologacion/avion.ts`) and its strategy tree were written from search-engine titles: read RD 765/2022, RD 141/2025 and AESA's pages and move each row to «leído». The editor computes no wings, lift or stall speed: the aircraft page checks mass only.
+
+## 2026-11-30 — Gallery: no product pictures, marks per vehicle family, Triciclo family only
+
+- **Pictures.** Every card shows an icon until the owner uploads a picture: no product photos were copied from shops.
+- **Marks per vehicle family.** They are keyed by family (`P.disposicion`), as the records are: the bicycle and the car designs of the Triciclo family share «OK» and made/bought marks for the same part. Splitting them per project is a key change (`parte/<proyecto>/<id>`), ≈ 30 min plus moving existing marks.
+- **Coverage.** The A1, Gota, Bala and Basculante have no parts registry, so no gallery.
+- **«Añadir»** a component that is not in the registry is not possible yet: it needs its own mass and price lines.

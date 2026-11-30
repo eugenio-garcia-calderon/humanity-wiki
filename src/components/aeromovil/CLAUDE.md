@@ -336,7 +336,7 @@ mesh tag): ≈ 2 hours for the first one, then one entry each.
 
 Rodaje first (Eugenio: «en rodaje, añade las diferentes partes … que se comporte como un elemento en sí»), then, the same
 day, the rest («haz lo mismo … para el resto de elemento del vehículo»). Each department of the Triciclo family that has
-parts shows a row of tabs above the 3D view (`Resumen · <part> · <part>…`, Triciclo family only). Picking a part: the 3D shows
+parts shows (since 2026-11-30) a gallery of cards above the 3D view (`galeria/`; before, a row of tabs (`Resumen · <part> · <part>…`, Triciclo family only). Picking a part: the 3D shows
 only that part (`CAPAS_DEP_TRICICLO` in `pages/Aeromovil.tsx` is overridden by `subsistema(id).capas`; «Mostrar todo» undoes
 it) and a panel opens UNDER the 3D with what the project carries today (kg and € of that part), its options with a star, the
 design's own numbers for it, why it matters and the decisions taken. Eugenio: «la opción favorita es la que luego muestra el
@@ -566,3 +566,22 @@ the bed size × `APROVECHAMIENTO_CAMA`, machine hours from g/h, days at 20 h/day
 hours), `RUTAS` (four ways to the skin, per m² + fixed; the workshop is the midpoint of «Compras»' 22.000–47.000 € estimate),
 `holguraDilatacion`, `CHASIS`, `DISENO`, `RIESGOS`, `FUENTES_IMPRESION` (titles only). All constants are estimates and the page says
 so. `npx tsx scripts/impresion3d.ts` must end «Todo OK». The same option is the architecture `tubo-impresa` of `datos.ts`.
+
+## `galeria/` — the components gallery and the purchasing centre (2026-11-30)
+
+Eugenio: «que el programa se transforme también en un centro de compras de componentes … arriba del todo de cada sección … en
+formato de Galería … imagen, título, proveedor, coste, peso, características, OK! o pendiente de revisar … fabricación propia o
+compra externa … ordenar por peso, precio … el garaje estará oculto por defecto».
+
+| File | What |
+|---|---|
+| `componentes.ts` | pure: `Tarjeta`, `tarjetaDeParte` (a `SUBSISTEMAS` part with the design's kg/€ from `numerosActuales`, its starred option and the owner's marks), `tarjetaDeOpcion`, `origenDeOpcion` (from the option's bill of materials, else `ORIGEN_PARTE`), `proveedorDeOpcion` (the price's shop, else the first source's host), `ORDENES`/`ordenar`, `clavePart` |
+| `Galeria.tsx` | `GaleriaComponentes` (on top of each Triciclo-family department: replaces the old `SubmenuPartes` row; a card = a part), `GaleriaAlternativas` (inside `PanelSubsistema`, collapsed: gallery / table / the old `Opciones` sheets), `MarcasDeParte` (owner: OK / pending, made / bought / both, supplier, picture), `tarjetasDeTab`, `elegidasDeParte` |
+| `ComprasComponentes.tsx` | «Compras» opens with every component of every tab: bought vs made totals, filters, sort, a click goes to the part |
+
+- **The marks** are the part's record in `fichas/almacen.ts` (`aeromovil_fichas`, key `parte/<id>`, per `P.disposicion`): `estado`,
+  `origen`, `proveedor`, `imagenes[0]`, `imagenesOpcion[optionId]`, `estadoOpcion[optionId]`; `limpiarFicha` keeps them. Public read,
+  owner write. Never a second kg/€: a card's figures are the design's.
+- **A new part** gets its card by itself (it is a `SUBSISTEMAS` row); give it an icon in `ICONO` (`Galeria.tsx`) and, if it is a model
+  part, its usual origin in `ORIGEN_PARTE`. `npx tsx scripts/galeria.ts` must end «Todo OK».
+- **The garage is hidden by default** (`aeromovil.verGaraje.v2`); `scripts/robot-3d.ts` turns it on and clicks the gallery cards.

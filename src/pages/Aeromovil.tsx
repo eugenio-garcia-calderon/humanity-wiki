@@ -97,8 +97,10 @@ import { PanelHomologacion, ResumenHomologacion } from '../components/aeromovil/
 import { PaginaHomologacion } from '../components/aeromovil/homologacion/PaginaHomologacion';
 // (2026-11-27) «Compras»: the whole-page purchasing department, starting with the body shell (compras/)
 import { PaginaCompras } from '../components/aeromovil/compras/PaginaCompras';
-import { PanelSubsistema, ResumenPartes, SubmenuPartes } from '../components/aeromovil/partes/PanelSubsistema';
-import { esSub, partesDePestana, SIN_PIEZA, subsistema, tieneSub } from '../components/aeromovil/partes/subsistemas';
+import { PanelSubsistema, ResumenPartes } from '../components/aeromovil/partes/PanelSubsistema';
+import { NOMBRE_DEP, esSub, partesDePestana, pestanaDe, SIN_PIEZA, subsistema, tieneSub } from '../components/aeromovil/partes/subsistemas';
+import { GaleriaComponentes } from '../components/aeromovil/galeria/Galeria';
+import { ComprasComponentes } from '../components/aeromovil/galeria/ComprasComponentes';
 import type { IdSub } from '../components/aeromovil/partes/tipos';
 // (2026-11-24) components in the 3D: hover, click, and the record of the component under the viewer (fichas/)
 import { usarFichas } from '../components/aeromovil/fichas/usarFichas';
@@ -425,8 +427,10 @@ export default function Aeromovil() {
   // «Ver garaje / Ocultar garaje» (2026-11-17, Eugenio: «haz que el garaje se pueda ocultar con un botón arriba en el
   // menú… y de esta manera se puede ver con más detalle todos los componentes»). Hidden = no 3D view at all: the side
   // panel takes the page, centred and wider. The viewer stays mounted (Exportar and Planos use it) but stops drawing.
-  const [verGaraje, setVerGaraje] = useState<boolean>(() => { try { return localStorage.getItem('aeromovil.verGaraje') !== '0'; } catch { return true; } });
-  useEffect(() => { try { localStorage.setItem('aeromovil.verGaraje', verGaraje ? '1' : '0'); } catch { /* sin almacenamiento */ } }, [verGaraje]);
+  // (2026-11-30, Eugenio: «ahora por defecto el garaje estará oculto y en cada sección aparecerá la galería de componentes») a new key:
+  // the old one was written '1' in every browser that ever opened the page, so reading it would keep the garage open
+  const [verGaraje, setVerGaraje] = useState<boolean>(() => { try { return localStorage.getItem('aeromovil.verGaraje.v2') === '1'; } catch { return false; } });
+  useEffect(() => { try { localStorage.setItem('aeromovil.verGaraje.v2', verGaraje ? '1' : '0'); } catch { /* sin almacenamiento */ } }, [verGaraje]);
   // Departamento abierto en el lateral y en el panel de abajo (2026-11-06, Eugenio: «el menú dividido por departamentos como una empresa de fabricación»).
   // (2026-11-24, Eugenio: «cuando pinche en el menú de interior, por defecto me muestre solo los componentes de interior… y el botón
   // sea ahora mostrar todo») every department opens with only its own layers; the button then reads «Mostrar todo»
@@ -450,7 +454,7 @@ export default function Aeromovil() {
   const [subs, setSubs] = useState<Record<string, string>>(() => {
     try {
       const o: Record<string, string> = {}, g = JSON.parse(localStorage.getItem('aeromovil.partesSub') || '{}') as Record<string, unknown>;
-      for (const [d, v] of Object.entries(g)) if (v === 'resumen' || (esSub(v) && subsistema(v).dep === d)) o[d] = v as string;
+      for (const [d, v] of Object.entries(g)) if (v === 'resumen' || (esSub(v) && pestanaDe(subsistema(v).dep) === d)) o[d] = v as string;
       const viejo = localStorage.getItem('aeromovil.rodajeSub');
       if (!o.rodaje && esSub(viejo)) o.rodaje = viejo;
       return o;
@@ -803,13 +807,18 @@ export default function Aeromovil() {
       </header>
 
       {/* El diseño se queda montado aunque se mire otra vista: así «Exportar» puede sacar el STL de lo que se ve. */}
-      <main className={cn('mx-auto max-w-[1600px] gap-4 px-4 py-4', seccion !== 'diseno' ? 'hidden' : paginaEntera ? 'block' : verGaraje ? 'lg:grid lg:grid-cols-[minmax(0,1fr)_380px]' : 'flex max-w-3xl flex-col')}>
+      <main className={cn('mx-auto max-w-[1600px] gap-4 px-4 py-4', seccion !== 'diseno' ? 'hidden' : paginaEntera ? 'block' : verGaraje ? 'lg:grid lg:grid-cols-[minmax(0,1fr)_380px]' : 'flex max-w-5xl flex-col')}>
         {/* (2026-11-24, «Homologación»: pantalla completa, sin garaje) the page replaces the 3D view and the side panel; both stay mounted, hidden */}
         {homologando && <PaginaHomologacion proyecto={proyecto} P={paraCalcular.P} modelo={paraCalcular} res={res} cd={esTri ? cdTri : esBas ? cdBas : null} nombre={nombreVehiculo} puedeDecidir={!!dueno?.puedeDecidir} />}
+        {/* (2026-11-30) «Compras» is the components purchasing centre: every component of the vehicle, then the body shell's catalogue */}
+        {comprando && paraCalcular.tipo === 'triciclo' && <ComprasComponentes P={P} precios={coste?.precios ?? null} modelo={paraCalcular} res={res}
+          alAbrir={(tab, sub) => { setSubs(a => ({ ...a, [tab]: sub })); setDep(tab as IdDepartamento); window.scrollTo({ top: 0 }); }} />}
         {comprando && <PaginaCompras puedeDecidir={!!dueno?.puedeDecidir} />}
         <div className={cn('min-w-0', paginaEntera && 'hidden')}>
-        {/* (2026-11-24) each department's parts as a row of tabs above the 3D view (partes/PanelSubsistema.tsx) */}
-        {esTri && tieneSub(depTri) && <SubmenuPartes dep={depTri} sub={subDe(depTri)} alElegir={elegirSub} P={P} precios={coste?.precios ?? null} />}
+        {/* (2026-11-30, Eugenio: «arriba del todo de cada sección … los componentes que ya incorpora el vehículo … en formato de Galería») the
+            department's components as a gallery on top (galeria/); it replaces the row of part tabs of 2026-11-24 (a card = a part) */}
+        {esTri && tieneSub(depTri) && <GaleriaComponentes tab={depTri} P={P} precios={coste?.precios ?? null} modelo={paraCalcular.tipo === 'triciclo' ? paraCalcular : null} res={res}
+          sel={subDe(depTri)} alElegir={elegirSub} editable={!!dueno?.puedeDecidir} nombre={NOMBRE_DEP[depTri as keyof typeof NOMBRE_DEP] ?? NOMBRE_CORTO[depTri]} />}
         <section ref={ventana3d} aria-label="Vista 3D" className={cn('overflow-hidden bg-slate-50', !verGaraje && completa === 'no' && 'hidden',
           completa === 'no' ? cn('relative rounded-xl border border-slate-200', fichas.activa ? 'h-[28vh] min-h-[210px] lg:h-[39vh]' : 'h-[43vh] min-h-[266px]', (esA1 || (esTri && tieneSub(depTri) && !fichas.activa)) ? 'lg:h-[50vh]' : fichas.activa ? '' : 'lg:sticky lg:top-[68px] lg:h-[calc((100vh_-_88px)*0.7)]')
             : completa === 'css' ? 'fixed inset-0 z-[100] h-[100dvh] w-screen' : 'relative h-full w-full')}>
@@ -1044,7 +1053,7 @@ export default function Aeromovil() {
         {/* (2026-11-24) under the 3D view: the part of the department that is open (its options with a star, data, geometry, decisions, plan) */}
         {paraCalcular.tipo === 'triciclo' && tieneSub(depTri) && (subDe(depTri) === 'resumen'
           ? <ResumenPartes dep={depTri} P={P} precios={coste?.precios ?? null} alElegir={elegirSub} />
-          : <PanelSubsistema sub={subDe(depTri) as IdSub} P={P} set={set} modelo={paraCalcular} res={res} precios={coste?.precios ?? null} alElegirSub={elegirSub} />)}
+          : <PanelSubsistema sub={subDe(depTri) as IdSub} P={P} set={set} modelo={paraCalcular} res={res} precios={coste?.precios ?? null} alElegirSub={elegirSub} editable={!!dueno?.puedeDecidir} />)}
         {/* (2026-11-27, Eugenio: «cuándo utilizar y en qué partes del vehículo una fibra u otra… chasis de fibra completa o un híbrido entre
             los metales y la fibra… compara peso, seguridad, economía, y vamos haciendo unas gráficas») under the 3D of «Chasis y carrocería» */}
         {/* (2026-11-27, Eugenio: «¿y la solución de hacer la carrocería con impresoras 3D? y el chasis tubular metálico … para el
