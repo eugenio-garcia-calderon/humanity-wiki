@@ -2,12 +2,6 @@
   "reservas": [
     {
       "agente": "prog1",
-      "ruta": "src/components/aeromovil/CLAUDE.md",
-      "motivo": "galería de componentes",
-      "desde": "2026-11-30T17:27:07.665Z"
-    },
-    {
-      "agente": "prog1",
       "ruta": "src/components/aeromovil/compras/PaginaCompras.tsx",
       "motivo": "galería de componentes",
       "desde": "2026-11-30T17:27:10.413Z"
