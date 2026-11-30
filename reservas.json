@@ -2,12 +2,6 @@
   "reservas": [
     {
       "agente": "prog1",
-      "ruta": "src/components/aeromovil/compras/PaginaCompras.tsx",
-      "motivo": "galería de componentes",
-      "desde": "2026-11-30T17:27:10.413Z"
-    },
-    {
-      "agente": "prog1",
       "ruta": "scripts/robot-3d.ts",
       "motivo": "galería de componentes",
       "desde": "2026-11-30T17:27:13.041Z"
