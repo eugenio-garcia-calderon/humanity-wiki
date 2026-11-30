@@ -11,6 +11,12 @@
       "ruta": "src/components/aeromovil/partes/PanelSubsistema.tsx",
       "motivo": "galería de componentes",
       "desde": "2026-11-30T17:27:02.213Z"
+    },
+    {
+      "agente": "prog1",
+      "ruta": "src/pages/Aeromovil.tsx",
+      "motivo": "galería de componentes",
+      "desde": "2026-11-30T17:27:04.970Z"
     }
   ]
 }
