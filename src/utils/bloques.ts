@@ -124,6 +124,8 @@ export interface AccionBoton {
   /** Título de la página o la fila nueva; admite «{fecha}». */
   titulo?: string;
   estilo?: 'oscuro' | 'claro';
+  /** «Un botón grande dentro de la página» (2026-12-02, Eugenio, para abrir el mapa de los retos): a big call to action. */
+  tamano?: 'normal' | 'grande';
 }
 
 /** Qué es un bloque `medio`. La imagen tiene su propio tipo desde el principio

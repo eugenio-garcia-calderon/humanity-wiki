@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react';
-import { VisualDemocracia, VisualEconomia, VisualGeometria, VisualObservatorio, VisualOrganica, VisualPerfiles } from '../../politica/VisualesHerramientas';
+import { VisualDemocracia, VisualEconomia, VisualGeometria, VisualMapasRetos, VisualObservatorio, VisualOrganica, VisualPerfiles } from '../../politica/VisualesHerramientas';
 import * as Energia from './visuales/energia';
 import * as Movilidad from './visuales/movilidad';
 import * as Vivienda from './visuales/vivienda';
@@ -76,6 +76,8 @@ export const HERRAMIENTAS: Record<string, Herramienta> = {
     texto: 'Cómo está dividida España y cómo se pasa del desacuerdo al enemigo.' },
   BDFPERFILESPOL1: { Visual: VisualPerfiles, fondo: 'bg-gradient-to-br from-amber-50 via-white to-violet-50', orden: 6,
     texto: 'Doce perfiles políticos: su relato, sus contradicciones y cómo se miran.' },
+  BDFMAPASRETOS01: { Visual: VisualMapasRetos, fondo: 'bg-gradient-to-br from-teal-50 via-white to-sky-50', orden: 7,
+    texto: 'Los retos de cada territorio en un mapa, con sus indicadores: del mundo a España y sus comunidades.' },
   BDFDEMOORGANI01: { Visual: VisualOrganica, fondo: 'bg-gradient-to-br from-violet-50 via-white to-amber-50', orden: 4,
     texto: 'Todos votan lo común y cada oficio regula lo suyo, con consulta pública.' },
   // ── Economía ──

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronRight, MousePointerClick, Settings2, FileText, Rows3, ExternalLink, Copy, Loader2 } from 'lucide-react';
+import { ArrowRight, ChevronRight, MousePointerClick, Settings2, FileText, Rows3, ExternalLink, Copy, Loader2 } from 'lucide-react';
 import IconoElemento from '../ui/Icono';
 import { cn } from '../../utils/cn';
 import type { AccionBoton } from '../../utils/bloques';
@@ -70,13 +70,16 @@ export function BotonVista({ texto, accion, onPulsar, ocupado, extra }: {
   texto?: string; accion?: AccionBoton; onPulsar?: () => void; ocupado?: boolean; extra?: React.ReactNode;
 }) {
   const oscuro = (accion?.estilo || 'oscuro') === 'oscuro';
+  const grande = accion?.tamano === 'grande';
   const contenido = (
     <>
-      {ocupado ? <Loader2 className="w-4 h-4 animate-spin" /> : <MousePointerClick className="w-4 h-4" />}
+      {ocupado ? <Loader2 className="w-4 h-4 animate-spin" /> : !grande && <MousePointerClick className="w-4 h-4" />}
       <span>{texto?.trim() || 'Botón'}</span>
+      {grande && !ocupado && <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" aria-hidden />}
     </>
   );
-  const clase = cn('inline-flex items-center gap-2 h-9 px-3.5 rounded-lg text-sm font-bold transition-colors',
+  const clase = cn('group inline-flex items-center gap-2 font-bold transition-colors',
+    grande ? 'min-h-14 rounded-2xl px-7 py-3 text-lg shadow-lg sm:min-h-16 sm:px-9 sm:text-xl' : 'h-9 px-3.5 rounded-lg text-sm',
     oscuro ? 'bg-slate-900 text-white hover:bg-slate-700' : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50');
   return (
     <div className="flex items-center gap-1.5 flex-wrap">
@@ -180,6 +183,15 @@ export function ConfigBoton({ texto, accion, tablas, onCambio, onCerrar }: {
           <button key={e} type="button" onClick={() => cambiar(t, { ...a, estilo: e })}
             className={cn('h-7 px-2.5 rounded-md text-[11px] font-bold border', (a.estilo || 'oscuro') === e ? 'border-emerald-400 bg-emerald-50 text-emerald-700' : 'border-slate-200 text-slate-500')}>
             {e === 'oscuro' ? 'Relleno' : 'Contorno'}
+          </button>
+        ))}
+      </div>
+      <div className="flex items-center gap-2">
+        <span className="text-xs font-bold text-slate-600">Tamaño</span>
+        {(['normal', 'grande'] as const).map(z => (
+          <button key={z} type="button" onClick={() => cambiar(t, { ...a, tamano: z })}
+            className={cn('h-7 px-2.5 rounded-md text-[11px] font-bold border', (a.tamano || 'normal') === z ? 'border-emerald-400 bg-emerald-50 text-emerald-700' : 'border-slate-200 text-slate-500')}>
+            {z === 'normal' ? 'Normal' : 'Grande'}
           </button>
         ))}
       </div>

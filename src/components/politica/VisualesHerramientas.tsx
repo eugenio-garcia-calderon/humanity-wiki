@@ -1,5 +1,6 @@
 import { ESCALAS } from '../../data/modeloSocioeconomico';
 import { cn } from '../../utils/cn';
+import { REGIONES_ESPANA, ANCHO_ESPANA, ALTO_ESPANA } from './regionesEspana';
 
 // ============================================================================
 // LO QUE HAY DENTRO DE CADA HERRAMIENTA, DIBUJADO EN SU TARJETA (2026-11-24)
@@ -282,6 +283,56 @@ export function VisualOrganica() {
         </g>
       ))}
       <text x={W / 2} y={16} textAnchor="middle" className="fill-slate-500 text-[9px] uppercase tracking-[0.14em]">Dos raíces: todos y cada oficio</text>
+    </svg>
+  );
+}
+
+// ── MAPAS DE LOS RETOS SOCIALES (2026-12-02) ─────────────────────────────────
+// Eugenio: «añade como proyecto de innovación dentro de las herramientas políticas el proyecto de mapas de los retos
+// sociales, con los indicadores y ese mapa del mundo donde introdujimos a España y sus comunidades autónomas». The
+// card draws Spain's communities (real outlines, `regionesEspana.ts`) as a map of challenges, with the challenges
+// listed on the left like the map's own filters. The shades are a drawing, not data: no community is ranked here.
+const TONOS_RETOS = ['fill-teal-200', 'fill-teal-300', 'fill-sky-200', 'fill-teal-400', 'fill-sky-300', 'fill-emerald-200', 'fill-teal-300', 'fill-sky-400'];
+
+export function VisualMapasRetos() {
+  const W = 320, H = 150;
+  const escala = 0.98, mx = W - ANCHO_ESPANA * escala - 10, my = (H - ALTO_ESPANA * escala) / 2 + 2;
+  const retos = ['Agua', 'Vivienda', 'Salud', 'Empleo', 'Energía'];
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="h-full w-full" role="img"
+      aria-label="Mapas de los retos sociales: España y sus comunidades autónomas en un mapa, con los retos (agua, vivienda, salud, empleo, energía…) y sus indicadores">
+      {/* Spain, by communities */}
+      <g transform={`translate(${mx.toFixed(1)} ${my.toFixed(1)}) scale(${escala})`}>
+        {REGIONES_ESPANA.map((r, i) => (
+          <path key={r.nombre} d={r.d} className={`${TONOS_RETOS[i % TONOS_RETOS.length]} stroke-white transition-opacity duration-300 group-hover:opacity-90`} strokeWidth={0.9} strokeLinejoin="round" />
+        ))}
+        {/* one community chosen, as on the map: its indicator in a bubble */}
+        {(() => {
+          const m = REGIONES_ESPANA.find(r => r.nombre === 'Madrid');
+          if (!m) return null;
+          return (
+            <g>
+              <circle cx={m.x} cy={m.y} r={3} className="fill-slate-900" />
+              <path d={`M${m.x},${m.y} L${m.x + 22},${m.y - 26}`} className="stroke-slate-900" strokeWidth={0.8} />
+              <g transform={`translate(${m.x + 22} ${m.y - 34})`}>
+                <rect x={-2} y={-8} width={44} height={16} rx={8} className="fill-slate-900" />
+                <path d="M7,-4 c-2.2,3 -3.2,4.6 -3.2,6 a3.2,3.2 0 0 0 6.4,0 c0,-1.4 -1,-3 -3.2,-6z" className="fill-sky-300" />
+                <text x={14} y={3.5} className="fill-white text-[8.5px] font-bold">Agua</text>
+              </g>
+            </g>
+          );
+        })()}
+      </g>
+      {/* The words and the challenges, like the map's filters */}
+      <text x={14} y={24} className="fill-slate-500 text-[9px] uppercase tracking-[0.14em]">Mapa de los retos</text>
+      <text x={14} y={46} className="fill-slate-900 text-[15px] font-bold tracking-tight">España,</text>
+      <text x={14} y={62} className="fill-slate-900 text-[15px] font-bold tracking-tight">por comunidades</text>
+      {retos.map((n, i) => (
+        <g key={n} transform={`translate(14 ${78 + i * 13})`}>
+          <rect x={0} y={-7} width={8} height={8} rx={2} className={['fill-sky-400', 'fill-indigo-400', 'fill-rose-400', 'fill-lime-500', 'fill-amber-400'][i]} />
+          <text x={13} y={0} className="fill-slate-600 text-[9px] font-semibold">{n}</text>
+        </g>
+      ))}
     </svg>
   );
 }
