@@ -8,6 +8,7 @@ import SelectorIdioma from './SelectorIdioma';
 import { enlaceColabora } from './PresentacionSitio';
 import { useSitio } from './ContextoSitio';
 import { useBarraOculta } from './barraAlBajar';
+import { useDiseno, elegirDiseno, type Diseno } from './disenoUno/diseno';
 import { Menu, X } from 'lucide-react';
 import { cn } from '../../utils/cn';
 
@@ -42,6 +43,49 @@ export function raizDe(id: string) {
 // aparece al hacer click en el logo». The hidden dot no longer switches the bar to «Eugini Fettuccini» (minutes later
 // it became the team's access, `AccesoEquipo`) and the logo menu «Diseño 1 / Diseño 2» is gone; the logo goes home.
 // A browser that had the name switched keeps a key in localStorage that nothing reads any more.)
+// (2026-12-02, evening, Eugenio: «hazme un diseño paralelo al actual, que se pinche en el logo y se pueda pinchar en ese
+// diseño, como diseño número 2». The logo opens the menu again, now «Diseño 1 / Diseño 2 (la rueda de las áreas)»;
+// the name next to it still goes home.)
+
+/** The logo as a button: a small menu to choose the home page's design (disenoUno/diseno.ts). */
+function SelectorDiseno({ titulo, children }: { titulo: string; children: ReactNode }) {
+  const diseno = useDiseno();
+  const [abierto, setAbierto] = useState(false);
+  const caja = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!abierto) return;
+    const fuera = (e: MouseEvent) => { if (!caja.current?.contains(e.target as Node)) setAbierto(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setAbierto(false); };
+    document.addEventListener('mousedown', fuera); document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('mousedown', fuera); document.removeEventListener('keydown', esc); };
+  }, [abierto]);
+  const opcion = (d: Diseno, nombre: string, nota: string) => (
+    <button type="button" role="menuitemradio" aria-checked={diseno === d}
+      onClick={() => { elegirDiseno(d); setAbierto(false); if (window.location.pathname !== '/') window.location.assign('/'); }}
+      className={cn('flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-slate-50', diseno === d && 'bg-slate-100')}>
+      <span className={cn('mt-1 grid h-4 w-4 shrink-0 place-items-center rounded-full border-2', diseno === d ? 'border-slate-900' : 'border-slate-300')}>
+        {diseno === d && <span className="h-1.5 w-1.5 rounded-full bg-slate-900" />}
+      </span>
+      <span><span className="block text-sm font-bold text-slate-900">{nombre}</span><span className="block text-xs text-slate-500">{nota}</span></span>
+    </button>
+  );
+  return (
+    <div ref={caja} className="relative shrink-0">
+      <button type="button" onClick={() => setAbierto(v => !v)} aria-haspopup="menu" aria-expanded={abierto}
+        aria-label={`${titulo ? `Logo de ${titulo}: ` : ''}elegir diseño de la portada`} title="Elegir diseño"
+        className="block rounded-lg transition-transform hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900">
+        {children}
+      </button>
+      {abierto && (
+        <div role="menu" aria-label="Diseño de la portada" className="absolute left-0 top-full z-50 mt-2 w-64 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl sm:left-1/2 sm:-translate-x-1/2">
+          <p className="px-3 pb-1 pt-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Diseño de la portada</p>
+          {opcion('1', 'Diseño 1', 'Las herramientas por área, con ilustraciones')}
+          {opcion('2', 'Diseño 2', 'Las áreas en una rueda que se despliega')}
+        </div>
+      )}
+    </div>
+  );
+}
 
 /** EL ACCESO DEL EQUIPO (2026-12-02, Eugenio: «ese botón oculto, ahora haz que sea un portal para iniciar sesión…
  *  y acceder al back de la web y poder editar los textos, imágenes y todo»). The same almost invisible dot that used
@@ -137,11 +181,11 @@ export default function CabeceraSitio({ raizId, ruta, simple = false, vistaInici
       <div className="min-w-0 [grid-area:buscar]"><BuscarBarra raizId={raizId} enLinea ancha /></div>
       {/* La marca y el eslogan del mismo ancho que el nombre (2026-11-06, Eugenio). */}
       <div className="flex min-w-0 items-center justify-center gap-1.5 [grid-area:marca] sm:gap-3">
-        {/* TOCANDO EL LOGO SE ELIGE EL DISEÑO (2026-11-27, Eugenio): the picture opens «Diseño 1 / Diseño 2»;
-            the name still goes home. */}
-        {icono && <Link to="/" className="shrink-0 rounded-lg transition-transform hover:scale-105" aria-hidden tabIndex={-1}>{(/^(https?:|\/)/.test(icono)
-          ? <img src={miniatura(icono, 128)} alt={raiz ? `Logo de ${raiz.titulo}` : ''} className="h-[30px] w-[30px] shrink-0 rounded-lg object-contain sm:h-[44px] sm:w-[44px] lg:h-[48px] lg:w-[48px]" />
-          : <span className="text-[1.6rem] leading-none">{icono}</span>)}</Link>}
+        {/* TOCANDO EL LOGO SE ELIGE EL DISEÑO (2026-11-27, and again 2026-12-02 evening, Eugenio): the picture opens
+            «Diseño 1 / Diseño 2»; the name still goes home. */}
+        {icono && <SelectorDiseno titulo={raiz?.titulo || ''}>{(/^(https?:|\/)/.test(icono)
+          ? <img src={miniatura(icono, 128)} alt="" className="h-[30px] w-[30px] shrink-0 rounded-lg object-contain sm:h-[44px] sm:w-[44px] lg:h-[48px] lg:w-[48px]" />
+          : <span className="text-[1.6rem] leading-none">{icono}</span>)}</SelectorDiseno>}
       <Link to="/" className="flex min-w-0 items-center" aria-label={raiz ? `${raiz.titulo} · inicio` : 'Inicio'}>
         {raiz && (
           <span className="inline-grid min-w-0 leading-none">

@@ -17,6 +17,7 @@ import FilaSector from './FilaSector';
 import PrincipiosSitio from './PrincipiosSitio';
 import { useDiseno } from './disenoUno/diseno';
 const PortadaDisenoUno = lazy(() => import('./disenoUno/PortadaDisenoUno'));
+const PortadaDisenoDos = lazy(() => import('./disenoDos/PortadaDisenoDos'));
 import { pedirRutas } from '../../utils/rutasLegibles';
 const NoticiasSitio = lazy(() => import('./NoticiasSitio'));
 
@@ -362,7 +363,8 @@ export default function VistaProyectosSitio({ raizId, edicion }: { raizId: strin
     return grupos.filter(g => g.filas.length);
   };
   const conSectores = escaparate && !activa && Array.isArray(defSectores) && defSectores.length > 0;
-  const disenoUno = conSectores && !edicion && diseno === '1';
+  // Diseño 1 or Diseño 2 (the wheel of areas, 2026-12-02): either replaces the sector rows on the public home page.
+  const disenoUno = conSectores && !edicion;
   const sectores = conSectores ? agrupar(visibles) : null;
   const sectoresBeneficiarias = conSectores && modelo.beneficiarias.length ? agrupar(modelo.beneficiarias, true) : null;
 
@@ -541,16 +543,23 @@ export default function VistaProyectosSitio({ raizId, edicion }: { raizId: strin
       {/* DISEÑO 1 (2026-11-27, Eugenio: «tocando en el logo se puede elegir diseño 1 o diseño 2»): the areas menu and
           three illustrated tools per area (disenoUno/PortadaDisenoUno.tsx) instead of the presentation, the sector
           rows, the communities and the principles. Only on the public home page, never in the editor. */}
-      {disenoUno && sectores ? (
-        <Suspense fallback={null}>
-          <PortadaDisenoUno grupos={sectores} beneficiarias={sectoresBeneficiarias}
-            nombreFila={f => String((f as Fila).celdas[modelo.colNombre]?.valor || f.pagina?.titulo || '').trim()}
-            estadoDe={f => modelo.estadoDe(f as Fila)}
-            destino={f => !f.pagina_id ? null
-              : webs[f.pagina_id] && webs[f.pagina_id] !== window.location.hostname ? { href: `https://${webs[f.pagina_id]}/`, fuera: true }
-              : { href: sitio ? sitio.enlacePagina(f.pagina_id) : `/p/${f.pagina_id}`, fuera: false }} />
-        </Suspense>
-      ) : (<>
+      {disenoUno && sectores ? (() => {
+        const comunes = {
+          grupos: sectores, beneficiarias: sectoresBeneficiarias,
+          nombreFila: (f: { id: string; pagina?: { titulo?: string | null } | null }) => String((f as Fila).celdas[modelo.colNombre]?.valor || f.pagina?.titulo || '').trim(),
+          estadoDe: (f: { id: string }) => modelo.estadoDe(f as Fila),
+          destino: (f: { pagina_id?: string | null }) => !f.pagina_id ? null
+            : webs[f.pagina_id] && webs[f.pagina_id] !== window.location.hostname ? { href: `https://${webs[f.pagina_id]}/`, fuera: true }
+            : { href: sitio ? sitio.enlacePagina(f.pagina_id) : `/p/${f.pagina_id}`, fuera: false },
+        };
+        return (
+          <Suspense fallback={null}>
+            {diseno === '2'
+              ? <PortadaDisenoDos {...comunes} logo={raiz.config?.icono || null} marca={raiz.titulo || ''} />
+              : <PortadaDisenoUno {...comunes} />}
+          </Suspense>
+        );
+      })() : (<>
       {escaparate && raiz.config?.sitio?.presentacion !== false && <PresentacionSitio cfg={raiz.config} edicion={edicion} />}
 
       {/* LAS TARJETAS (2026-11-06, Eugenio: «el título en blanco con un poco de sombra y de fondo
