@@ -360,10 +360,55 @@ function ListaBloques({ bloques, comentable, nivel }: { bloques: any[]; comentab
   );
 }
 
+// ── EDITING THE TEXTS WHERE THEY ARE (2026-12-02, Eugenio: «lo que yo vea editando sea exactamente igual a lo que se
+// ve luego de forma pública») ──
+// On a site's own domain, its team sees the page as published and a click on a text turns it into a box with the same
+// type, size and place, holding the raw text (with its marks: `**`, links). Leaving it saves it into the page
+// (VistaPagina → edicion/edicionSitio.tsx). Only text blocks; pictures, buttons and structure stay in the editor.
+export const EdicionTextos = createContext<((id: string, texto: string) => Promise<boolean>) | null>(null);
+
+function TextoBloqueEditable({ Etiqueta, id, className, style, texto, unaLinea, pintar, onGuardar }: {
+  Etiqueta: 'div'; id?: string; className: string; style: React.CSSProperties; texto: string; unaLinea: boolean;
+  pintar: (t: string) => ReactNode; onGuardar: (t: string) => Promise<boolean>;
+}) {
+  const [editando, setEditando] = useState(false);
+  const [actual, setActual] = useState(texto);
+  const [valor, setValor] = useState(texto);
+  useEffect(() => { setActual(texto); }, [texto]);
+  const salir = async () => {
+    setEditando(false);
+    const t = unaLinea ? valor.replace(/\s*\n+\s*/g, ' ').trim() : valor.replace(/\s+$/, '');
+    if (t === actual) return;
+    const antes = actual;
+    setActual(t);
+    if (!(await onGuardar(t))) setActual(antes);
+  };
+  if (editando) return (
+    <textarea autoFocus rows={1} value={valor} aria-label="Texto del bloque"
+      ref={el => { if (el) { el.style.height = 'auto'; el.style.height = `${el.scrollHeight}px`; } }}
+      onChange={e => { setValor(e.target.value); e.currentTarget.style.height = 'auto'; e.currentTarget.style.height = `${e.currentTarget.scrollHeight}px`; }}
+      onBlur={salir}
+      onKeyDown={e => {
+        if (e.key === 'Escape') { setValor(actual); setEditando(false); }
+        if (unaLinea && e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); }
+      }}
+      className={cn(className, 'block w-full resize-none overflow-hidden rounded-md border-0 bg-emerald-50/40 p-0 outline-none ring-2 ring-emerald-400')} style={style} />
+  );
+  return (
+    <Etiqueta id={id} role="button" tabIndex={0} aria-label="Editar este texto" title="Pulsa para editar"
+      onClickCapture={e => { e.preventDefault(); e.stopPropagation(); setValor(actual); setEditando(true); }}
+      onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); setValor(actual); setEditando(true); } }}
+      className={cn(className, 'cursor-text rounded-md transition-colors hover:bg-emerald-500/5 hover:outline-dashed hover:outline-1 hover:outline-emerald-300 focus-visible:outline-2 focus-visible:outline-emerald-400')} style={style}>
+      {actual ? pintar(actual) : <span className="text-slate-400">Escribe aquí…</span>}
+    </Etiqueta>
+  );
+}
+
 function Bloque({ b, indice, bloques, nivel = 0 }: { b: any; indice: number; bloques: any[]; nivel?: number }) {
   const raiz = useContext(Raiz);
   const sitio = useSitio();
   const escaparate = useEscaparate();
+  const editarTexto = useContext(EdicionTextos);
   if (!b || typeof b !== 'object') return null;
 
   // LOS TÍTULOS LLEVAN ANCLA. Sin ella, el índice enlaza a `#algo` que no
@@ -381,13 +426,19 @@ function Bloque({ b, indice, bloques, nivel = 0 }: { b: any; indice: number; blo
   // LOS TÍTULOS SON ENCABEZADOS DE VERDAD (2026-11-06, SEO): h2/h3/h4 como en el HTML del
   // servidor (`htmlBloques.ts`), no un div con letra grande. El h1 es el título de la página.
   const Etiqueta = (b.tipo === 'titulo1' ? 'h2' : b.tipo === 'titulo2' ? 'h3' : b.tipo === 'titulo3' ? 'h4' : 'div') as 'div';
-  const texto = (extra?: string) => (
-    <Etiqueta id={esTitulo && b.id ? String(b.id) : undefined}
-         className={cn(entradilla ? 'text-lg sm:text-xl leading-snug font-medium text-slate-600' : cifra ? 'text-3xl sm:text-4xl font-black leading-none tracking-tight text-slate-900' : CLASES_TEXTO[b.tipo] || CLASES_TEXTO.parrafo, esTitulo && 'scroll-mt-20', extra)}
-         style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
-      <TextoEnriquecido texto={b.texto || ''} />
-    </Etiqueta>
-  );
+  const texto = (extra?: string) => {
+    const clases = cn(entradilla ? 'text-lg sm:text-xl leading-snug font-medium text-slate-600' : cifra ? 'text-3xl sm:text-4xl font-black leading-none tracking-tight text-slate-900' : CLASES_TEXTO[b.tipo] || CLASES_TEXTO.parrafo, esTitulo && 'scroll-mt-20', extra);
+    const estilo = { whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' } as const;
+    if (editarTexto && b.id && typeof (b.texto ?? '') === 'string' && b.tipo !== 'codigo') return (
+      <TextoBloqueEditable Etiqueta={Etiqueta} id={esTitulo ? String(b.id) : undefined} className={clases} style={estilo} texto={b.texto || ''}
+        unaLinea={esTitulo || cifra} pintar={t => <TextoEnriquecido texto={t} />} onGuardar={t => editarTexto(String(b.id), t)} />
+    );
+    return (
+      <Etiqueta id={esTitulo && b.id ? String(b.id) : undefined} className={clases} style={estilo}>
+        <TextoEnriquecido texto={b.texto || ''} />
+      </Etiqueta>
+    );
+  };
 
   // UN TÍTULO PLEGABLE (2026-10-05): el título de siempre, con su flecha, y
   // lo de dentro escondido hasta que se pulsa. `<details>` por lo mismo que

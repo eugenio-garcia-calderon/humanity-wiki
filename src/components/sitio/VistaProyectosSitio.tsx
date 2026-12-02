@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { GripVertical, LayoutGrid, Pencil, Plus } from 'lucide-react';
 import { cn } from '../../utils/cn';
 import { useSitio } from './ContextoSitio';
+import { useEdicionSitio, cambiarConfigPagina } from './edicion/edicionSitio';
+import type { EdicionPortada } from './disenoUno/PortadaDisenoUno';
 import { raizDe } from './CabeceraSitio';
 import { miniatura } from '../../utils/miniatura';
 import PresentacionSitio from './PresentacionSitio';
@@ -141,7 +143,7 @@ export default function VistaProyectosSitio({ raizId, edicion }: { raizId: strin
     setAviso(null);
     cambiarFila(filaId, f => ({ ...f, celdas: { ...f.celdas, [columna]: { estado: valor === null ? 'vacia' : 'ok', valor } } }));
     const r = await fetch(`/api/bd/filas/${encodeURIComponent(filaId)}`, { method: 'PUT', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ celdas: { [columna]: valor } }) }).catch(() => null);
-    if (!r?.ok) setAviso('No se ha podido guardar el cambio. Inténtalo otra vez.');
+    if (!r?.ok) { setAviso('No se ha podido guardar el cambio. Inténtalo otra vez.'); edSitio.avisar('No se ha podido guardar el cambio. Inténtalo otra vez.'); }
   };
   const guardarDescripcion = async (filaId: string, subtitulo: string) => {
     setAviso(null);
@@ -268,7 +270,12 @@ export default function VistaProyectosSitio({ raizId, edicion }: { raizId: strin
       const id = Array.isArray(v) ? String(v[0] ?? '') : v == null ? '' : String(v);
       return opcionesEstado.find(o => o.id === id) || null;
     };
-    return { colNombre, colArea, areas, filas, beneficiarias, categoriaDe, opcionesArea, colEstado: colEstado?.id || '', opcionesEstado, estadoDe, nombreArea: (id: string) => sistemaDe.get(id)?.nombre || '' };
+    // The card's own title and line (2026-12-02, migration 0256), found by name like «Estado».
+    const colTituloPortada = cols.find(c => c.tipo === 'texto' && /^t[ií]tulo en portada$/i.test(String(c.nombre).trim()))?.id || '';
+    const colFrasePortada = cols.find(c => c.tipo === 'texto' && /^frase en portada$/i.test(String(c.nombre).trim()))?.id || '';
+    const textoCelda = (f: { celdas?: Record<string, Celda> }, col: string) => (col ? String(f.celdas?.[col]?.valor ?? '').trim() : '');
+    const textosDe = (f: { celdas?: Record<string, Celda> }) => ({ titulo: textoCelda(f, colTituloPortada) || undefined, frase: textoCelda(f, colFrasePortada) || undefined });
+    return { colNombre, colArea, areas, filas, beneficiarias, categoriaDe, opcionesArea, colEstado: colEstado?.id || '', opcionesEstado, estadoDe, colTituloPortada, colFrasePortada, textosDe, nombreArea: (id: string) => sistemaDe.get(id)?.nombre || '' };
   }, [proyectos, sistemas, raiz]);
 
   // Las personas: su foto (la portada de su página) y su nombre.
@@ -306,6 +313,8 @@ export default function VistaProyectosSitio({ raizId, edicion }: { raizId: strin
   useBajarAlAncla(!!modelo && (!esEscaparate || datos !== undefined));
   // Before the early returns: a hook (2026-11-27, Diseño 1).
   const diseno = useDiseno();
+  // Editing the site in place, on its own domain (2026-12-02). Not inside the platform's editor (`edicion`).
+  const edSitio = useEdicionSitio();
 
   if (fallo) return <div className="py-24 text-center text-sm text-slate-500">No se han podido cargar los proyectos. Inténtalo dentro de un momento.</div>;
   if (!modelo || !raiz) return <div className="grid min-h-[50vh] place-items-center py-24 text-sm text-slate-400 animate-pulse">Cargando los proyectos…</div>;
@@ -352,12 +361,12 @@ export default function VistaProyectosSitio({ raizId, edicion }: { raizId: strin
       filas.forEach(f => usados.add(f.id));
       // El color va con el sector (por su icono), no con su sitio: así no cambia al reordenarlos (2026-11-13).
       const color = COLOR_DEL_ICONO[d.icono || ''] || COLORES_SECTOR[defSectores!.indexOf(d) % COLORES_SECTOR.length];
-      return { titulo: d.titulo, icono: d.icono, color, otros: false, destacado: d.destacado === true, vision: d.vision || null, filas };
+      return { titulo: d.titulo, icono: d.icono, color, otros: false, destacado: d.destacado === true, vision: d.vision || null, filas, clave: `sector:${defSectores!.indexOf(d)}` };
     });
     const resto = todas.filter(f => !usados.has(f.id)).sort((a, b) => a.orden - b.orden);
     // Su icono, por su nombre cuando lo tiene (2026-11-24: «Otras innovaciones» pasa a llamarse «Informática»).
     // `sitio.otrosDestacado` (2026-11-24, «todas las tarjetas en el mismo formato»): también a todo el ancho.
-    if (resto.length) grupos.push({ titulo: String(raiz.config?.sitio?.sectorOtros || 'Otras innovaciones'), icono: String(raiz.config?.sitio?.iconoOtros || 'Otras'), color: 'slate', otros: true, destacado: raiz.config?.sitio?.otrosDestacado === true, vision: raiz.config?.sitio?.visionOtros || null, filas: resto });
+    if (resto.length) grupos.push({ titulo: String(raiz.config?.sitio?.sectorOtros || 'Otras innovaciones'), icono: String(raiz.config?.sitio?.iconoOtros || 'Otras'), color: 'slate', otros: true, destacado: raiz.config?.sitio?.otrosDestacado === true, vision: raiz.config?.sitio?.visionOtros || null, filas: resto, clave: 'otros' });
     // Abajo, el nombre del sector sin «Innovación en»: «Energía», «Vivienda».
     if (beneficiarias) grupos.forEach(g => { g.titulo = g.titulo.replace(/^Innovaci[oó]n en (?:el sector (?:de la |de los |del |de )?)?/i, '').replace(/^./, l => l.toUpperCase()); g.destacado = true; });
     return grupos.filter(g => g.filas.length);
@@ -544,7 +553,34 @@ export default function VistaProyectosSitio({ raizId, edicion }: { raizId: strin
           three illustrated tools per area (disenoUno/PortadaDisenoUno.tsx) instead of the presentation, the sector
           rows, the communities and the principles. Only on the public home page, never in the editor. */}
       {disenoUno && sectores ? (() => {
+        // EDITING IN PLACE (2026-12-02): the same design, with its texts answering to a click. Cells go through
+        // `guardarCelda` (the table's own save, which checks the permission); a vision or its key words go into the
+        // root's config, read fresh and written with its version so a save made meanwhile is not overwritten.
+        const cambiarVision = (clave: string, cambio: (v: { texto?: string; claves?: string[] }) => { texto?: string; claves?: string[] }) => {
+          const aplicar = (cfg: any) => {
+            const st = (cfg.sitio = cfg.sitio || {});
+            if (clave === 'otros') st.visionOtros = cambio({ ...(st.visionOtros || {}) });
+            else {
+              const i = Number(clave.split(':')[1]);
+              if (!Array.isArray(st.sectores) || !st.sectores[i]) return cfg;
+              st.sectores[i] = { ...st.sectores[i], vision: cambio({ ...(st.sectores[i].vision || {}) }) };
+            }
+            return cfg;
+          };
+          setRaiz(r => (r ? { ...r, config: aplicar(structuredClone(r.config || {})) } : r));
+          void cambiarConfigPagina(raizId, aplicar).then(ok => { if (!ok) edSitio.avisar('No se ha podido guardar la visión. Recarga la página e inténtalo otra vez.'); });
+        };
+        const editar: EdicionPortada | null = edSitio.edita && !edicion ? {
+          onTitulo: (f, v) => { if (modelo.colTituloPortada) void guardarCelda(f.id, modelo.colTituloPortada, v); else edSitio.avisar('Falta la columna «Título en portada» en la tabla.'); },
+          onFrase: (f, v) => { if (modelo.colFrasePortada) void guardarCelda(f.id, modelo.colFrasePortada, v); else edSitio.avisar('Falta la columna «Frase en portada» en la tabla.'); },
+          opcionesEstado: modelo.opcionesEstado,
+          onEstado: (f, id) => { if (modelo.colEstado) void guardarCelda(f.id, modelo.colEstado, id); },
+          onVision: (clave, texto) => cambiarVision(clave, v => ({ ...v, texto: texto || undefined })),
+          onClaves: (clave, claves) => cambiarVision(clave, v => ({ ...v, claves })),
+        } : null;
         const comunes = {
+          textosDe: (f: { id: string }) => modelo.textosDe(f as Fila),
+          editar,
           grupos: sectores, beneficiarias: sectoresBeneficiarias,
           nombreFila: (f: { id: string; pagina?: { titulo?: string | null } | null }) => String((f as Fila).celdas[modelo.colNombre]?.valor || f.pagina?.titulo || '').trim(),
           estadoDe: (f: { id: string }) => modelo.estadoDe(f as Fila),

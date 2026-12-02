@@ -1,7 +1,8 @@
 import { Suspense, lazy, useEffect, type MouseEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import BloquesLectura from '../knowledge/BloquesLectura';
+import BloquesLectura, { EdicionTextos } from '../knowledge/BloquesLectura';
+import { useEdicionSitio, cambiarConfigPagina, cambiarTituloPagina, cambiarTextoDeBloque } from './edicion/edicionSitio';
 import { LecturaBloqueDatos } from '../bloquesDatos/registro';
 import EnlazanAqui from '../knowledge/EnlazanAqui';
 import { contarPagina, textoLectura } from '../../utils/ajustesPagina';
@@ -64,6 +65,25 @@ export default function VistaPagina({ pagina, propio, pie, contexto }: {
   const sitio = useSitio();
   const cfg = pagina.config || {};
   const todos = cfg.bloques || cfg.blocks || [];
+  // EDITING IN PLACE ON THE SITE'S OWN DOMAIN (2026-12-02, edicion/edicionSitio.tsx): the texts of this very page
+  // answer to a click; each change is written into this page's config, read fresh, with its version.
+  const edSitio = useEdicionSitio();
+  const editaAqui = edSitio.edita && !pagina.virtual && !!pagina.id;
+  const guardarTextoBloque = async (id: string, texto: string) => {
+    const ok = await cambiarConfigPagina(pagina.id, c => (cambiarTextoDeBloque(c.bloques || c.blocks || [], id, texto) ? c : null));
+    if (!ok) edSitio.avisar('No se ha podido guardar ese texto. Recarga la página e inténtalo otra vez.');
+    return ok;
+  };
+  const edicionCabecera = editaAqui ? {
+    enSitio: true,
+    titulo: pagina.titulo || '',
+    onTitulo: (v: string) => { void cambiarTituloPagina(pagina.id, v).then(ok => { if (!ok) edSitio.avisar('No se ha podido guardar el título.'); }); },
+    subtitulo: typeof cfg.subtitulo === 'string' ? cfg.subtitulo : '',
+    onSubtitulo: (v: string) => {
+      void cambiarConfigPagina(pagina.id, c => { if (v) c.subtitulo = v; else delete c.subtitulo; return c; })
+        .then(ok => { if (!ok) edSitio.avisar('No se ha podido guardar la descripción.'); });
+    },
+  } : undefined;
   // EL TERMÓMETRO COMO CABECERA (2026-10-25): si la página empieza por él, él
   // lleva el título, la portada y la descripción; debajo, la red y lo demás.
   const termo = !pagina.virtual && todos[0]?.tipo === 'termometro' ? todos[0] : null;
@@ -253,6 +273,7 @@ export default function VistaPagina({ pagina, propio, pie, contexto }: {
       <EscaparateContexto.Provider value={escaparate}>
       <RaizEscaparateContexto.Provider value={escaparate ? pagina.sitio?.raizId || null : null}>
       <main id="contenido" tabIndex={-1} className="outline-none">
+      <EdicionTextos.Provider value={editaAqui ? guardarTextoBloque : null}>
       <article>
         {((conBarra && esRaiz) || sinCabecera) && <h1 className="sr-only">{pagina.titulo || 'Sin título'}</h1>}
         {/* Un proyecto de Sol Solidario lleva debajo de la barra del sitio la de la marca (2026-11-12, `solSolidario/marca.tsx`). */}
@@ -260,7 +281,7 @@ export default function VistaPagina({ pagina, propio, pie, contexto }: {
         {(conBarra && esRaiz) || sinCabecera ? null : termo
           ? <LecturaBloqueDatos bloque={{ ...termo, datos: { ...(termo.datos || {}), comoCabecera: true } }} paginaId={pagina.id} />
           : perfil ? <LecturaBloqueDatos bloque={perfil} paginaId={pagina.id} />
-          : proyectoEscaparate || cfg.cabecera?.estilo === 'portada' ? <Suspense fallback={<div className="mb-10 aspect-[16/9] w-full animate-pulse rounded-2xl bg-slate-100" />}><CabeceraProyectoEscaparate pagina={pagina} /></Suspense>
+          : proyectoEscaparate || cfg.cabecera?.estilo === 'portada' ? <Suspense fallback={<div className="mb-10 aspect-[16/9] w-full animate-pulse rounded-2xl bg-slate-100" />}><CabeceraProyectoEscaparate pagina={pagina} edicion={edicionCabecera} /></Suspense>
           : paginaEscaparate ? <CabeceraPaginaEscaparate pagina={pagina} />
           : <CabeceraLectura pagina={pagina} esMovil={esMovil} />}
         {/* Si es la página de una fila: con qué está conectada (solo lo que tiene algo). */}
@@ -302,6 +323,7 @@ export default function VistaPagina({ pagina, propio, pie, contexto }: {
         {!pagina.virtual && !escaparate && (pagina as any).ficha && <SugerirCorreccion paginaId={pagina.id} />}
         {!pagina.virtual && !paginaEscaparate && <EnlazanAqui paginaId={pagina.id} />}
       </article>
+      </EdicionTextos.Provider>
       </main>
       </RaizEscaparateContexto.Provider>
       </EscaparateContexto.Provider>

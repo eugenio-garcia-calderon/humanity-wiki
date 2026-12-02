@@ -2,7 +2,8 @@ import type { Express, Request, Response, NextFunction } from 'express';
 import crypto from 'crypto';
 import { sql } from 'drizzle-orm';
 import { registrarRegaloBienvenida, anotarActividad } from './puntos.js';
-import { cumplirInvitaciones } from './permisos.js';
+import { cumplirInvitaciones, puedeEditarPagina } from './permisos.js';
+import { normalizarDominio } from './dominios.js';
 // ══ LOS LÍMITES DE INTENTOS (2026-08-22, prog6) ══════════════════════════════
 // Van aquí y no en la lista de módulos por dos razones que no son de estilo:
 //
@@ -91,6 +92,32 @@ export function verifyPassword(password: string, stored: string | null): boolean
 }
 
 // ----------------------------------------------------------------------------
+// ENTRAR EN EL DOMINIO PROPIO DE UNA WEB (2026-12-02, Eugenio: «cuando pincho en ese botón oculto me lleva a una web
+// de Humanity Wiki que no es lo que yo busco. Yo busco que sea en el mismo dominio, que se abra una especie de editor
+// donde la estética sea la misma y lo que yo vea editando sea exactamente igual a lo que se ve luego de forma pública»)
+// ----------------------------------------------------------------------------
+// A site with its own domain (luzhumanidad.com) is served by this same server, but the session cookie is the
+// platform's (`COOKIE_DOMAIN`), which a browser refuses on another domain: nobody could be logged in there. Logging
+// in on such a domain now leaves a cookie for that domain alone.
+//
+// WHO MAY: only the domain's owner and people who can edit the page it points to. Not everyone, because a cookie
+// stored for luzhumanidad.com travels to whatever server that name points to tomorrow, and whoever controls the
+// domain's DNS decides that: a session left there is one the domain's owner could take. For the owner that is their
+// own account; for an editor of their site it is a risk they accept by working on it. For anybody else it would be
+// a trap, so the login is refused (after the password is checked, so it says nothing about which accounts exist).
+// Registering and Google sign-in are not offered on these domains and keep their old behaviour: no session there.
+/** The custom domain a request arrived on, if it is one registered here; null on the platform's own hosts. */
+async function dominioPropioDe(db: any, req: Request): Promise<{ propietario: string; tipo: string | null; entidad: string | null } | null> {
+  const d = normalizarDominio(String(req.hostname || ''));
+  if (!d) return null;
+  const r = (await db.execute(sql`
+    SELECT propietario_user_id, entidad_tipo, entidad_id FROM dominios_paginas
+    WHERE dominio = ${d} AND estado IN ('pendiente', 'activo')
+  `)).rows[0] as any;
+  return r ? { propietario: String(r.propietario_user_id), tipo: r.entidad_tipo || null, entidad: r.entidad_id || null } : null;
+}
+
+// ----------------------------------------------------------------------------
 // Cookies (sin dependencias)
 // ----------------------------------------------------------------------------
 function parseCookies(header: string | undefined): Record<string, string> {
@@ -123,11 +150,13 @@ const huellaDeToken = (t: string) => crypto.createHash('sha256').update(t, 'utf8
  */
 const dominioCookie = () => (process.env.COOKIE_DOMAIN || '').trim();
 
-function setSessionCookie(res: Response, token: string, maxAgeSeconds: number) {
+function setSessionCookie(res: Response, token: string, maxAgeSeconds: number, soloEsteDominio = false) {
   const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
   const base = `${SESSION_COOKIE}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSeconds}${secure}`;
   const dom = dominioCookie();
-  if (!dom) { res.setHeader('Set-Cookie', base); return; }
+  // A site's own domain (see `dominioPropioDe`): the platform's domain cookie would be refused by the browser there,
+  // and the host-only one is the only session that domain can have.
+  if (!dom || soloEsteDominio) { res.setHeader('Set-Cookie', base); return; }
   res.setHeader('Set-Cookie', [
     `${base}; Domain=${dom}`,
     // La de solo-host, caducada: que no quede una segunda sesión pegada.
@@ -284,7 +313,7 @@ export function registerAuthRoutes(app: Express, db: any) {
   };
   app.use(attachUser);
 
-  const createSession = async (req: Request, res: Response, userId: string) => {
+  const createSession = async (req: Request, res: Response, userId: string, soloEsteDominio = false) => {
     const token = crypto.randomBytes(32).toString('hex');
     const maxAge = SESSION_DAYS * 24 * 60 * 60;
     await db.execute(sql`
@@ -298,7 +327,7 @@ export function registerAuthRoutes(app: Express, db: any) {
     // Aquí y no en el alta, porque se entra por tres puertas (alta, Google,
     // contraseña) y las tres pasan por esta línea. Nunca falla el login.
     await cumplirInvitaciones(db, userId);
-    setSessionCookie(res, token, maxAge);
+    setSessionCookie(res, token, maxAge, soloEsteDominio);
     return token;
   };
 
@@ -464,6 +493,16 @@ export function registerAuthRoutes(app: Express, db: any) {
       // poder ver después.
       await levantarFreno(db, REGLAS.login, ipDe(req), normalizedEmail);
 
+      // On a site's own domain, only its owner and its editors (see `dominioPropioDe`). Before anything else changes:
+      // a refused login must not cancel a pending account deletion either.
+      const propio = await dominioPropioDe(db, req);
+      if (propio) {
+        const puede = propio.propietario === String(row.id)
+          || (propio.tipo === 'pagina' && !!propio.entidad
+            && await puedeEditarPagina(db, { id: String(row.id), nivel: Number(row.role_level ?? 1) }, propio.entidad));
+        if (!puede) return res.status(403).json({ error: 'Esta cuenta no puede editar esta web.' });
+      }
+
       // ══ VOLVER CANCELA EL BORRADO ══════════════════════════════════════
       // La papelera de 15 días no es un plazo administrativo: es que alguien
       // borre su cuenta un mal día y vuelva el jueves. Que entrar la recupere,
@@ -481,7 +520,7 @@ export function registerAuthRoutes(app: Express, db: any) {
         console.warn('[cuenta] borrado cancelado al volver a entrar:', row.id);
       }
 
-      await createSession(req, res, row.id);
+      await createSession(req, res, row.id, !!propio);
       res.json({ user: rowToUser(row), ...(recuperada ? { borrado_cancelado: true } : {}) });
     } catch (e: any) {
       console.error('login error:', e);

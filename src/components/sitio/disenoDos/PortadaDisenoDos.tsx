@@ -5,7 +5,8 @@ import { cn } from '../../../utils/cn';
 import { miniatura } from '../../../utils/miniatura';
 import { HERRAMIENTAS, AREAS, areaDeIcono } from '../disenoUno/herramientas';
 import { IconoArea } from '../disenoUno/visuales/iconosAreas';
-import { Beneficiarias, TINTA, plano, sinInnovacion, type Destino, type FilaPortada, type GrupoPortada, type VisionArea } from '../disenoUno/PortadaDisenoUno';
+import { Beneficiarias, TINTA, plano, sinInnovacion, type Destino, type EdicionPortada, type FilaPortada, type GrupoPortada, type TextosTarjeta, type VisionArea } from '../disenoUno/PortadaDisenoUno';
+import { ClavesEditables, EstadoEditable, TextoEnLinea } from '../edicion/Editables';
 import type { EstadoTarjeta } from '../../tablas/TarjetaPortada';
 
 // ============================================================================
@@ -33,7 +34,8 @@ import type { EstadoTarjeta } from '../../tablas/TarjetaPortada';
 // container), so it is the same drawing on a phone and on a computer, only smaller.
 
 type EstadoDe = (f: FilaPortada) => EstadoTarjeta | null;
-type Seccion = { id: string; area: string; nombre: string; corto: string; lema: string; vision: VisionArea | null; filas: FilaPortada[] };
+type Seccion = { id: string; area: string; nombre: string; corto: string; lema: string; vision: VisionArea | null; filas: FilaPortada[]; clave: string };
+type TextosDe = (f: FilaPortada) => TextosTarjeta;
 
 /** Per area: the ring of its circle, the colour of its spokes. Literal classes, for Tailwind. */
 const COLOR: Record<string, { anillo: string; trazo: string }> = {
@@ -67,12 +69,15 @@ const punto = (r: number, grados: number) => {
 const MOVIMIENTO = 'transition-[left,top,width,opacity] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none';
 const letra = (min: number, cqw: number, max: number): CSSProperties => ({ fontSize: `clamp(${min}px, ${cqw}cqw, ${max}px)` });
 
-export default function PortadaDisenoDos({ grupos, beneficiarias, destino, nombreFila, estadoDe, logo, marca }: {
+export default function PortadaDisenoDos({ grupos, beneficiarias, destino, nombreFila, estadoDe, textosDe, editar, logo, marca }: {
   grupos: GrupoPortada[];
   beneficiarias?: GrupoPortada[] | null;
   destino: (f: FilaPortada) => Destino | null;
   nombreFila: (f: FilaPortada) => string;
   estadoDe?: EstadoDe;
+  /** The card texts from the table, and the in-place editing (see PortadaDisenoUno, 2026-12-02). */
+  textosDe?: TextosDe;
+  editar?: EdicionPortada | null;
   /** The site's logo (`config.icono` of the root page) and its name. */
   logo?: string | null;
   marca: string;
@@ -82,7 +87,7 @@ export default function PortadaDisenoDos({ grupos, beneficiarias, destino, nombr
     const info = AREAS[area];
     const filas = [...g.filas].sort((a, b) => (HERRAMIENTAS[a.id]?.orden ?? 99) - (HERRAMIENTAS[b.id]?.orden ?? 99) || a.orden - b.orden);
     const nombre = info?.nombre || sinInnovacion(g.titulo);
-    return { id: `area-${plano(nombre)}`, area, nombre, corto: info?.corto || nombre, lema: info?.lema || '', vision: g.vision || null, filas };
+    return { id: `area-${plano(nombre)}`, area, nombre, corto: info?.corto || nombre, lema: info?.lema || '', vision: g.vision || null, filas, clave: g.clave || '' };
   });
 
   const [elegida, setElegida] = useState<string | null>(() => {
@@ -121,11 +126,11 @@ export default function PortadaDisenoDos({ grupos, beneficiarias, destino, nombr
       <section aria-label="Áreas de innovación" className="grid items-start gap-x-10 gap-y-6 pt-4 sm:pt-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <div className="min-w-0 lg:sticky lg:top-24">
           <Rueda secciones={secciones} actual={actual} abierta={abierta} elegir={elegir} logo={logo} marca={marca}
-            destino={destino} nombreFila={nombreFila} estadoDe={estadoDe} />
+            destino={destino} nombreFila={nombreFila} estadoDe={estadoDe} textosDe={textosDe} />
         </div>
         <div id="rueda-panel" className="min-w-0">
           {actual
-            ? <PanelArea s={actual} otras={secciones.filter(s => s !== actual)} elegir={elegir} destino={destino} nombreFila={nombreFila} estadoDe={estadoDe} />
+            ? <PanelArea s={actual} otras={secciones.filter(s => s !== actual)} elegir={elegir} destino={destino} nombreFila={nombreFila} estadoDe={estadoDe} textosDe={textosDe} editar={editar} />
             : <PanelInicio secciones={secciones} total={total} elegir={elegir} />}
         </div>
       </section>
@@ -135,10 +140,10 @@ export default function PortadaDisenoDos({ grupos, beneficiarias, destino, nombr
 }
 
 // ── The wheel ──
-function Rueda({ secciones, actual, abierta, elegir, logo, marca, destino, nombreFila, estadoDe }: {
+function Rueda({ secciones, actual, abierta, elegir, logo, marca, destino, nombreFila, estadoDe, textosDe }: {
   secciones: Seccion[]; actual: Seccion | null; abierta: boolean; elegir: (id: string | null) => void;
   logo?: string | null; marca: string;
-  destino: (f: FilaPortada) => Destino | null; nombreFila: (f: FilaPortada) => string; estadoDe?: EstadoDe;
+  destino: (f: FilaPortada) => Destino | null; nombreFila: (f: FilaPortada) => string; estadoDe?: EstadoDe; textosDe?: TextosDe;
 }) {
   const n = secciones.length;
   const anguloArea = (i: number) => -90 + (360 / n) * i;
@@ -217,7 +222,8 @@ function Rueda({ secciones, actual, abierta, elegir, logo, marca, destino, nombr
       {actual && petalos.map((f, i) => {
         const p = punto(PETALOS, anguloPetalo(i, np));
         const h = HERRAMIENTAS[f.id];
-        const titulo = h?.titulo || nombreFila(f);
+        const tx = textosDe?.(f);
+        const titulo = tx?.titulo || h?.titulo || nombreFila(f);
         const estado = estadoDe?.(f) || null;
         const img = f.pagina?.imagen || null;
         const enc = f.pagina?.encuadre;
@@ -226,7 +232,7 @@ function Rueda({ secciones, actual, abierta, elegir, logo, marca, destino, nombr
           : { left: '50%', top: '50%', width: '0%', opacity: 0 };
         return (
           <div key={`${actual.id}-${f.id}`} className={cn('absolute z-10 aspect-square -translate-x-1/2 -translate-y-1/2 hover:z-30 focus-within:z-30', MOVIMIENTO)} style={estilo}>
-            <Enlace destino={destino(f)} etiqueta={`${titulo}${estado ? ` (${estado.label})` : ''}`} titulo={h?.texto || f.pagina?.descripcion || undefined}
+            <Enlace destino={destino(f)} etiqueta={`${titulo}${estado ? ` (${estado.label})` : ''}`} titulo={tx?.frase || h?.texto || f.pagina?.descripcion || undefined}
               className="group block h-full w-full rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-slate-900">
               <span className={cn('block h-full w-full overflow-hidden rounded-full bg-white shadow-lg ring-[3px] transition-transform duration-300 group-hover:scale-[1.18] group-focus-visible:scale-[1.18] motion-reduce:group-hover:scale-100', c!.anillo)}>
                 {img
@@ -285,12 +291,14 @@ function PanelInicio({ secciones, total, elegir }: { secciones: Seccion[]; total
 }
 
 // ── Beside the wheel, with an area open: its vision, its projects, the other areas ──
-function PanelArea({ s, otras, elegir, destino, nombreFila, estadoDe }: {
+function PanelArea({ s, otras, elegir, destino, nombreFila, estadoDe, textosDe, editar }: {
   s: Seccion; otras: Seccion[]; elegir: (id: string | null) => void;
   destino: (f: FilaPortada) => Destino | null; nombreFila: (f: FilaPortada) => string; estadoDe?: EstadoDe;
+  textosDe?: TextosDe; editar?: EdicionPortada | null;
 }) {
   const t = TINTA[s.area] || TINTA.informatica;
   const texto = s.vision?.texto || '';
+  const ed = editar && s.clave ? editar : null;
   return (
     <div>
       <button type="button" onClick={() => elegir(null)}
@@ -300,16 +308,21 @@ function PanelArea({ s, otras, elegir, destino, nombreFila, estadoDe }: {
       <h2 className="mt-2 flex items-center gap-3 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
         <IconoArea area={s.area} className="h-10 w-10 shrink-0" />{s.nombre}
       </h2>
-      {!!s.vision?.claves?.length && (
-        <ul className="mt-3 flex list-none flex-wrap gap-1.5 p-0">
-          {s.vision.claves.map(k => <li key={k} className={cn('rounded-full px-3 py-1 text-[13px] font-semibold ring-1 ring-inset', t.chip)}>{k}</li>)}
-        </ul>
-      )}
-      {texto
+      {ed
+        ? <ClavesEditables claves={s.vision?.claves || []} onCambiar={c => ed.onClaves(s.clave, c)} claseChip={t.chip} />
+        : !!s.vision?.claves?.length && (
+          <ul className="mt-3 flex list-none flex-wrap gap-1.5 p-0">
+            {s.vision.claves.map(k => <li key={k} className={cn('rounded-full px-3 py-1 text-[13px] font-semibold ring-1 ring-inset', t.chip)}>{k}</li>)}
+          </ul>
+        )}
+      {texto || ed
         ? (
           <div className={cn('mt-4 border-l-4 pl-4', t.barra)}>
             <p className={cn('text-xs font-black uppercase tracking-[0.18em]', t.texto)}>La visión</p>
-            <p className="mt-1.5 text-lg font-semibold leading-snug text-slate-800 [text-wrap:pretty]">{texto}</p>
+            {ed
+              ? <div className="mt-1.5"><TextoEnLinea valor={texto} onGuardar={v => ed.onVision(s.clave, v)} etiqueta="La visión del área" ayuda="Escribe la visión de esta área" maximo={600}
+                  className="text-lg font-semibold leading-snug text-slate-800 [text-wrap:pretty] placeholder:text-slate-400" /></div>
+              : <p className="mt-1.5 text-lg font-semibold leading-snug text-slate-800 [text-wrap:pretty]">{texto}</p>}
           </div>
         )
         : s.lema && <p className="mt-3 text-base text-slate-600 sm:text-lg">{s.lema}</p>}
@@ -317,10 +330,12 @@ function PanelArea({ s, otras, elegir, destino, nombreFila, estadoDe }: {
       <ul className="mt-5 grid list-none grid-cols-1 gap-1 p-0">
         {s.filas.map(f => {
           const h = HERRAMIENTAS[f.id];
-          const titulo = h?.titulo || nombreFila(f);
-          const linea = h?.texto || (f.pagina?.descripcion || '').trim();
+          const tx = textosDe?.(f);
+          const titulo = tx?.titulo || h?.titulo || nombreFila(f);
+          const linea = tx?.frase || h?.texto || (f.pagina?.descripcion || '').trim();
           const estado = estadoDe?.(f) || null;
           const img = f.pagina?.imagen || null;
+          if (editar) return <FilaEditable key={f.id} f={f} area={s.area} titulo={titulo} linea={linea} estado={estado} img={img} destino={destino(f)} editar={editar} />;
           const cuerpo = (
             <>
               <span className="relative block h-11 w-11 shrink-0 overflow-hidden rounded-full bg-slate-100 ring-1 ring-slate-200 transition-transform duration-300 group-hover:scale-110">
@@ -365,5 +380,32 @@ function PanelArea({ s, otras, elegir, destino, nombreFila, estadoDe }: {
         ))}
       </ul>
     </div>
+  );
+}
+
+// ── A project of the open area while the site's team edits in place (2026-12-02): the same row, written in ──
+function FilaEditable({ f, area, titulo, linea, estado, img, destino, editar }: {
+  f: FilaPortada; area: string; titulo: string; linea: string; estado: EstadoTarjeta | null; img: string | null; destino: Destino | null; editar: EdicionPortada;
+}) {
+  return (
+    <li className="min-w-0">
+      <div className="flex items-start gap-3 rounded-xl px-2 py-1.5">
+        <span className="relative mt-0.5 block h-11 w-11 shrink-0 overflow-hidden rounded-full bg-slate-100 ring-1 ring-slate-200">
+          {img ? <img src={miniatura(img, 96)} alt="" loading="lazy" className="h-full w-full object-cover" /> : <IconoArea area={area} className="h-full w-full p-2" />}
+        </span>
+        <span className="min-w-0 flex-1">
+          <TextoEnLinea valor={titulo} onGuardar={v => editar.onTitulo(f, v)} etiqueta="Título del proyecto" obligatorio maximo={90}
+            className="text-[15px] font-bold leading-tight text-slate-900" />
+          {editar.opcionesEstado.length > 0 && (
+            <span className="mt-0.5 flex text-[13px]"><EstadoEditable estado={estado} opciones={editar.opcionesEstado} onCambiar={id => editar.onEstado(f, id)} /></span>
+          )}
+          <TextoEnLinea valor={linea} onGuardar={v => editar.onFrase(f, v)} etiqueta="Frase del proyecto" ayuda="Una frase que diga qué es" maximo={200}
+            className="mt-0.5 text-[13px] leading-snug text-slate-500 placeholder:text-slate-400" />
+        </span>
+        {destino && (destino.fuera
+          ? <a href={destino.href} aria-label={`Abrir ${titulo}`} className="mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-full text-slate-400 hover:bg-white hover:text-slate-800"><ArrowRight className="h-4 w-4" /></a>
+          : <Link to={destino.href} aria-label={`Abrir ${titulo}`} className="mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-full text-slate-400 hover:bg-white hover:text-slate-800"><ArrowRight className="h-4 w-4" /></Link>)}
+      </div>
+    </li>
   );
 }

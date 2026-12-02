@@ -93,8 +93,16 @@ function SelectorDiseno({ titulo, children }: { titulo: string; children: ReactN
  *  (`/paginas/:raiz`, where its owner edits texts, pictures, projects…). The showcase has no login of its own
  *  (2026-11-06: «quita la opción de iniciar sesión»), so this does not add one: it only shortens the way there.
  *  Who can edit is decided by the platform's permissions, as always, not by knowing where the dot is. */
+// 2026-12-02 (night), Eugenio: «me lleva a una web de Humanity Wiki que no es lo que yo busco; que sea en el mismo
+// dominio… lo que yo vea editando sea exactamente igual a lo que se ve luego». On a site's own domain the dot now
+// opens `/entrar` there, and comes back to the same page with editing on (edicion/edicionSitio.tsx). On a platform
+// address (a site seen at humanity.wiki/…) it still goes to the platform's login and editor.
 function AccesoEquipo({ raizId }: { raizId: string }) {
-  const href = `https://humanity.wiki/login?volver=${encodeURIComponent(`/paginas/${raizId}`)}`;
+  const aqui = `${window.location.pathname}${window.location.search}`;
+  const propio = !/(^|\.)humanity\.wiki$|^localhost$/.test(window.location.hostname);
+  const href = propio
+    ? `/entrar?volver=${encodeURIComponent(aqui)}`
+    : `https://humanity.wiki/login?volver=${encodeURIComponent(`/paginas/${raizId}`)}`;
   return (
     <a href={href} data-acceso-equipo aria-label="Acceso del equipo" title="Acceso del equipo"
       className="grid h-5 w-5 shrink-0 place-items-center rounded-full opacity-25 transition-opacity hover:opacity-70 focus-visible:opacity-100">

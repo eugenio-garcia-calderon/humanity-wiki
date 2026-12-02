@@ -8,6 +8,8 @@ import RutaSitio from './pages/RutaSitio';
 import BuscadorSitio from './components/sitio/BuscadorSitio';
 import NoEncontradaSitio from './components/sitio/NoEncontradaSitio';
 import { resolverPrecargado } from './utils/precargado';
+import { ProveedorEdicionSitio } from './components/sitio/edicion/edicionSitio';
+const EntrarSitio = lazy(() => import('./components/sitio/edicion/EntrarSitio'));
 const MapaDominio = lazy(() => import('./pages/MapaDominio'));
 
 // The one exception to «no lazy» below: the order-tracking page. It is opened
@@ -89,7 +91,11 @@ export default function AplicacionDeDominio({ host }: { host: string }) {
     <BrowserRouter>
       <MontarGraciasDonacion />
       <ProveedorSitio sitio={sitioConAnfitrion(raizId)}>
+        {/* Editing the site on its own domain (2026-12-02): the same pages, with their texts editable for its team. */}
+        <ProveedorEdicionSitio raizId={raizId}>
           <Routes>
+            {/* Entrar a editar (2026-12-02). Before `:pagina`, which would take «entrar» for a page's name. */}
+            {raizId && <Route path="entrar" element={<Suspense fallback={null}><EntrarSitio /></Suspense>} />}
             {/* LAS SUBPÁGINAS SE QUEDAN EN EL DOMINIO (2026-09-30). Antes todo
                 camino llevaba a la misma página; ahora un elemento de una base
                 de datos se abre en `dominio.com/p/…`, sin salir de aquí. */}
@@ -115,6 +121,7 @@ export default function AplicacionDeDominio({ host }: { host: string }) {
             <Route path=":categoria/:sub/:ficha" element={<RutaSitio propio siNo={perdida} />} />
             <Route path="*" element={perdida} />
           </Routes>
+        </ProveedorEdicionSitio>
       </ProveedorSitio>
     </BrowserRouter>
   );

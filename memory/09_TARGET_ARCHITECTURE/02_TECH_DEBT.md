@@ -1221,3 +1221,8 @@ Saved designs from before 2026-11-27 have no `parametros.proyecto`: `proyectoDeD
 
 ### 2026-11-30 — Motor radar fed by search-engine snippets
 - The six motors added that day were read from search results, not from opened pages (Eugenio's standing rule: no web-permission prompts, so no WebFetch). Before buying, open each datasheet and correct `catalogoTren.ts`; prices for EA-193-120, Dana IPM 200-66, CMVTE and Golden HPM15KW need a quote. The radar's scales (15 kW, 30 kW, 150 N·m, 15–55 kg, 500–3.000 €, 85–96 %) are constants in `radar15kw.ts`, not linked to the design's needed power: ≈ 30 min to read them from `necesidad` instead.
+
+### 2026-12-02 — Editing on the site covers texts only
+- On luzhumanidad.com the team edits in place: card titles, lines and states, area visions and key words, a project page's title, subtitle, state and the text of its text blocks. Pictures (covers, illustrations), buttons, adding/removing/moving blocks and the communities' cards are still done in the platform editor (humanity.wiki/paginas/…), whose home shows the *old* sector layout, not Diseño 1/2. Making that editor render Diseño 1 is ≈ 1 h; picture upload on the site ≈ 2 h (reuse `SoltarImagen` + `/api/uploads`).
+- Block texts are edited raw: a paragraph with `**bold**` or a `[link](…)` shows those marks while its box is open. A rich inline editor is the platform's (`Documento`), ≈ half a day to bring here.
+- A block inside a synced block or a page shown inside another is not found in this page's config: the save says it failed instead of writing somewhere else.
