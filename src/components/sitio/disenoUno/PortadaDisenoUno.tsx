@@ -22,7 +22,7 @@ import { useBarraOculta } from '../barraAlBajar';
 // `sitio.sectores`, inventions only. Each card takes its picture, title and line from `herramientas.tsx` by row id;
 // a project that is not there yet gets its area's icon and its page's own description, so nothing new disappears.
 
-export type FilaPortada = { id: string; pagina_id?: string | null; orden: number; pagina?: { titulo?: string | null; descripcion?: string | null; imagen?: string | null; encuadre?: { x?: number; y?: number } | null } | null };
+export type FilaPortada = { id: string; pagina_id?: string | null; orden: number; pagina?: { titulo?: string | null; descripcion?: string | null; resumen?: string | null; imagen?: string | null; encuadre?: { x?: number; y?: number } | null } | null };
 /** The future an area works towards (`sitio.sectores[].vision`, `sitio.visionOtros`), 2026-11-28. */
 export type VisionArea = { texto?: string; claves?: string[] };
 export type GrupoPortada = { titulo: string; icono?: string; vision?: VisionArea | null; filas: FilaPortada[] };
@@ -261,40 +261,62 @@ function Beneficiarias({ grupos, destino, nombreFila }: { grupos: GrupoPortada[]
   const todas = grupos
     .flatMap(g => { const area = areaDeIcono(g.icono || '', g.titulo); return g.filas.map(f => ({ f, area })); })
     .sort((a, b) => a.f.orden - b.f.orden);
+  // 2026-12-02, Eugenio: «haz un poco más grandes las comunidades beneficiadas, que aparezcan 3 por línea, y pon una
+  // información aparte del título para entender cuál fue el impacto de ese proyecto». Three per row from `lg`, two
+  // on a tablet; on a phone one per row, photo beside the text, so 19 communities do not become 19 screens.
   return (
     <section data-ancla="comunidades" aria-labelledby="beneficiarias-t" className="mt-14 scroll-mt-36 outline-none sm:mt-20 sm:scroll-mt-24">
       <h2 id="beneficiarias-t" className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">Comunidades beneficiadas</h2>
       <p className="mt-1.5 text-base text-slate-600">Personas, pueblos y comunidades que ya disfrutan de estas herramientas.</p>
-      <ul className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-2.5 lg:grid-cols-5">
+      <ul className="mt-5 grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
         {todas.map(({ f, area }, i) => <FotoComunidad key={f.id} fila={f} area={area} nombre={nombreFila(f)} destino={destino(f)} prioridad={i} />)}
       </ul>
     </section>
   );
 }
 
+/** What the community got out of it, in one or two lines: the page's own summary (`pagina.resumen`, written as the
+ *  impact: «un sistema para unas 200 familias agricultoras de Magunde»), else its subtitle. The summaries open with
+ *  a short heading and a colon («Riego solar en Mozambique: …») that repeats the title right above it, so that head
+ *  goes. Nothing is computed or rounded here: the sentence is the page's, word for word. */
+export function impactoDe(f: FilaPortada): string {
+  const t = String(f.pagina?.resumen || f.pagina?.descripcion || '').trim();
+  const dos = t.indexOf(': ');
+  if (dos > 0 && dos <= 50) {
+    const resto = t.slice(dos + 2).trim();
+    if (resto.length > 20) return resto.charAt(0).toUpperCase() + resto.slice(1);
+  }
+  return t;
+}
+
 function FotoComunidad({ fila, area, nombre, destino, prioridad }: { fila: FilaPortada; area: string; nombre: string; destino: Destino | null; prioridad: number }) {
   const img = fila.pagina?.imagen || null;
   const enc = fila.pagina?.encuadre;
   const etiqueta = AREAS[area]?.corto || AREAS[area]?.nombre || '';
-  const clases = 'group relative block aspect-[4/3] overflow-hidden rounded-xl bg-slate-200 outline-none ring-slate-900 focus-visible:ring-2';
+  const impacto = impactoDe(fila);
+  const clases = 'group flex h-full min-h-[7rem] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm outline-none ring-slate-900 transition hover:border-slate-300 hover:shadow-md focus-visible:ring-2 max-sm:flex-row sm:flex-col';
   const cuerpo = (
     <>
-      {img
-        ? <img src={miniatura(img, 280)} alt="" loading={prioridad < 5 ? 'eager' : 'lazy'} decoding="async"
-            className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-            style={{ objectPosition: `${enc?.x ?? 50}% ${enc?.y ?? 40}%` }} />
-        : <span className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-slate-100 to-slate-200"><IconoArea area={area} className="h-12 w-12 opacity-70" /></span>}
-      <span className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-slate-950/80 via-slate-950/30 to-transparent" />
-      {etiqueta && (
-        <span className="absolute left-1.5 top-1.5 inline-flex items-center gap-1 rounded-full bg-white/90 py-0.5 pl-0.5 pr-2 text-[10.5px] font-semibold text-slate-700 shadow-sm backdrop-blur">
-          <IconoArea area={area} className="h-4 w-4" />{etiqueta}
-        </span>
-      )}
-      <span className="absolute inset-x-0 bottom-0 line-clamp-2 px-2.5 pb-2 text-[13px] font-bold leading-tight text-white [text-shadow:0_1px_2px_rgb(0_0_0/0.4)]">{nombre}</span>
+      <span className="relative block shrink-0 overflow-hidden bg-slate-200 max-sm:w-[38%] sm:aspect-[16/10]">
+        {img
+          ? <img src={miniatura(img, 480)} alt="" loading={prioridad < 6 ? 'eager' : 'lazy'} decoding="async"
+              className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+              style={{ objectPosition: `${enc?.x ?? 50}% ${enc?.y ?? 40}%` }} />
+          : <span className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-slate-100 to-slate-200"><IconoArea area={area} className="h-12 w-12 opacity-70" /></span>}
+        {etiqueta && (
+          <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-white/90 py-0.5 pl-0.5 pr-2 text-[11px] font-semibold text-slate-700 shadow-sm backdrop-blur">
+            <IconoArea area={area} className="h-4 w-4" />{etiqueta}
+          </span>
+        )}
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col px-3.5 py-3 sm:px-4 sm:pb-4 sm:pt-3">
+        <span className="text-[15px] font-bold leading-snug text-slate-900 sm:text-[17px]">{nombre}</span>
+        {impacto && <span className="mt-1 line-clamp-3 text-[13.5px] leading-snug text-slate-600 sm:text-sm">{impacto}</span>}
+      </span>
     </>
   );
   return (
-    <li>
+    <li className="min-w-0">
       {!destino ? <span className={clases}>{cuerpo}</span>
         : destino.fuera ? <a href={destino.href} className={clases}>{cuerpo}</a>
         : <Link to={destino.href} className={clases}>{cuerpo}</Link>}
