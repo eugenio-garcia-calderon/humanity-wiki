@@ -255,7 +255,19 @@ export default function VistaProyectosSitio({ raizId, edicion }: { raizId: strin
       // hay detrás»): se editan en la página de su madre o en la base de datos («Ver los bloques»).
       .sort((a, b) => posicion(a) - posicion(b) || a.orden - b.orden);
     const opcionesArea: EstadoTarjeta[] = [...sistemaDe.entries()].map(([id, x]) => ({ id, label: x.nombre })).sort((a, b) => a.label.localeCompare(b.label, 'es'));
-    return { colNombre, colArea, areas, filas, beneficiarias, categoriaDe, opcionesArea, nombreArea: (id: string) => sistemaDe.get(id)?.nombre || '' };
+    // EL ESTADO DE CADA PROYECTO (2026-12-02, Eugenio: «permite poner el estado de cada proyecto de innovación, que lo
+    // pueda modificar desde su cuenta de admin cuando inicia sesión, y que aparezca en las tarjetas de la página de
+    // inicio»). It is the table's «Estado» column, the same one the project's own page shows next to its year; its
+    // options (and their colours) are the table's, so a new state added there appears here with nothing to deploy.
+    const colEstado = cols.find(c => c.tipo === 'seleccion' && /^estado$/i.test(String(c.nombre).trim())) || null;
+    const opcionesEstado: EstadoTarjeta[] = (colEstado?.opciones || []).map(o => ({ id: o.id, label: o.label, color: o.color }));
+    const estadoDe = (f: { celdas?: Record<string, Celda> }): EstadoTarjeta | null => {
+      if (!colEstado) return null;
+      const v = f.celdas?.[colEstado.id]?.valor;
+      const id = Array.isArray(v) ? String(v[0] ?? '') : v == null ? '' : String(v);
+      return opcionesEstado.find(o => o.id === id) || null;
+    };
+    return { colNombre, colArea, areas, filas, beneficiarias, categoriaDe, opcionesArea, colEstado: colEstado?.id || '', opcionesEstado, estadoDe, nombreArea: (id: string) => sistemaDe.get(id)?.nombre || '' };
   }, [proyectos, sistemas, raiz]);
 
   // Las personas: su foto (la portada de su página) y su nombre.
@@ -392,6 +404,9 @@ export default function VistaProyectosSitio({ raizId, edicion }: { raizId: strin
     const categoria = modelo.categoriaDe(f);
     const nombreCategoria = categoria ? modelo.nombreArea(categoria) : '';
     const descripcion = (f.pagina?.descripcion || '').trim();
+    // In the sector rows the area is already the sector's title, so the white pill says the project's state instead
+    // (2026-12-02); in the editor it is a list that saves into the «Estado» cell as soon as it changes.
+    const estado = sinPildora ? modelo.estadoDe(f) : null;
     return (
       <li key={f.id} className={cn('relative', claseLi, ordenable && 'cursor-grab active:cursor-grabbing', arrastrada === f.id && 'opacity-40')}
         {...(ordenable ? {
@@ -427,13 +442,16 @@ export default function VistaProyectosSitio({ raizId, edicion }: { raizId: strin
         {(() => {
           const tarjeta = (
             <TarjetaPortada nombre={nombre} imagen={img} encuadre={enc} descripcion={descripcion} Titulo={Titulo} prioridad={i} compacta={compacta}
-              pildora={categoria && !sinPildora ? { id: categoria, label: nombreCategoria } : null} iconoPildora={nombreCategoria ? iconoCategoria(nombreCategoria) : undefined} nombrePildora="Categoría"
+              pildora={sinPildora ? estado : categoria ? { id: categoria, label: nombreCategoria } : null}
+              iconoPildora={!sinPildora && nombreCategoria ? iconoCategoria(nombreCategoria) : undefined} nombrePildora={sinPildora ? 'Estado' : 'Categoría'}
               edicion={edicion ? {
                 onNombre: v => guardarCelda(f.id, modelo.colNombre, v),
                 onDescripcion: v => guardarDescripcion(f.id, v),
-                // Sin etiqueta de categoría en los sectores, como en la web: allí el sector ya la dice.
-                opciones: sinPildora ? undefined : modelo.opcionesArea,
-                onPildora: modelo.colArea && !sinPildora ? id => guardarCelda(f.id, modelo.colArea, id ? [id] : []) : undefined,
+                // Sin etiqueta de categoría en los sectores, como en la web: allí el sector ya la dice. Va el estado.
+                opciones: sinPildora ? modelo.opcionesEstado : modelo.opcionesArea,
+                onPildora: sinPildora
+                  ? (modelo.colEstado ? id => guardarCelda(f.id, modelo.colEstado, id) : undefined)
+                  : modelo.colArea ? id => guardarCelda(f.id, modelo.colArea, id ? [id] : []) : undefined,
               } : undefined}
               esquina={edicion ? <>
                 {f.oculta && <span className="rounded-full bg-slate-900/80 px-2.5 py-1 text-xs font-bold text-white">Oculta</span>}
@@ -527,6 +545,7 @@ export default function VistaProyectosSitio({ raizId, edicion }: { raizId: strin
         <Suspense fallback={null}>
           <PortadaDisenoUno grupos={sectores} beneficiarias={sectoresBeneficiarias}
             nombreFila={f => String((f as Fila).celdas[modelo.colNombre]?.valor || f.pagina?.titulo || '').trim()}
+            estadoDe={f => modelo.estadoDe(f as Fila)}
             destino={f => !f.pagina_id ? null
               : webs[f.pagina_id] && webs[f.pagina_id] !== window.location.hostname ? { href: `https://${webs[f.pagina_id]}/`, fuera: true }
               : { href: sitio ? sitio.enlacePagina(f.pagina_id) : `/p/${f.pagina_id}`, fuera: false }} />

@@ -6,6 +6,7 @@ import { HERRAMIENTAS, AREAS, areaDeIcono } from './herramientas';
 import { IconoArea } from './visuales/iconosAreas';
 import { miniatura } from '../../../utils/miniatura';
 import { useBarraOculta } from '../barraAlBajar';
+import type { EstadoTarjeta } from '../../tablas/TarjetaPortada';
 
 // ============================================================================
 // DISEÑO 1 DE LA PORTADA DE luzhumanidad.com (2026-11-27, Eugenio)
@@ -27,17 +28,20 @@ export type FilaPortada = { id: string; pagina_id?: string | null; orden: number
 export type VisionArea = { texto?: string; claves?: string[] };
 export type GrupoPortada = { titulo: string; icono?: string; vision?: VisionArea | null; filas: FilaPortada[] };
 type Destino = { href: string; fuera: boolean };
+type EstadoDe = (f: FilaPortada) => EstadoTarjeta | null;
 
 const plano = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 /** «Innovación en el sector energético» → «Energía» is not derivable: the area's own name comes from AREAS. */
 const sinInnovacion = (t: string) => t.replace(/^Innovaci[oó]n en (?:el sector (?:de la |de los |del |de )?)?/i, '').replace(/^./, l => l.toUpperCase());
 
 
-export default function PortadaDisenoUno({ grupos, beneficiarias, destino, nombreFila }: {
+export default function PortadaDisenoUno({ grupos, beneficiarias, destino, nombreFila, estadoDe }: {
   grupos: GrupoPortada[];
   beneficiarias?: GrupoPortada[] | null;
   destino: (f: FilaPortada) => Destino | null;
   nombreFila: (f: FilaPortada) => string;
+  /** The project's state, from the table's «Estado» column (2026-12-02): shown on every tool's card. */
+  estadoDe?: EstadoDe;
 }) {
   const secciones = grupos.map(g => {
     const area = areaDeIcono(g.icono || '', g.titulo);
@@ -56,7 +60,7 @@ export default function PortadaDisenoUno({ grupos, beneficiarias, destino, nombr
   return (
     <div data-diseno="1" className="pb-10">
       <MenuAreas secciones={secciones} />
-      {secciones.map(s => <SeccionArea key={s.id} id={s.id} area={s.area} nombre={s.nombre} lema={s.lema} vision={s.vision} filas={s.filas} destino={destino} nombreFila={nombreFila} />)}
+      {secciones.map(s => <SeccionArea key={s.id} id={s.id} area={s.area} nombre={s.nombre} lema={s.lema} vision={s.vision} filas={s.filas} destino={destino} nombreFila={nombreFila} estadoDe={estadoDe} />)}
       {!!beneficiarias?.length && <Beneficiarias grupos={beneficiarias} destino={destino} nombreFila={nombreFila} />}
     </div>
   );
@@ -187,13 +191,13 @@ function Vision({ area, texto }: { area: string; texto: string }) {
 // cards: name and key words in the first, the vision in the other two, and the tools underneath, all of them (same
 // day: «que no haya que darle al botón de ver más»). An area with a single tool puts that card in the third column,
 // beside a narrower vision, so the whole area is one row. On a tablet, name | vision; on a phone, one under the other.
-function SeccionArea({ id, area, nombre, lema, vision, filas, destino, nombreFila }: {
+function SeccionArea({ id, area, nombre, lema, vision, filas, destino, nombreFila, estadoDe }: {
   id: string; area: string; nombre: string; lema: string; vision: VisionArea | null; filas: FilaPortada[];
-  destino: (f: FilaPortada) => Destino | null; nombreFila: (f: FilaPortada) => string;
+  destino: (f: FilaPortada) => Destino | null; nombreFila: (f: FilaPortada) => string; estadoDe?: EstadoDe;
 }) {
   const texto = vision?.texto || '';
   const una = filas.length === 1;
-  const tarjeta = (f: FilaPortada) => <li key={f.id}><Tarjeta f={f} area={area} destino={destino(f)} nombre={nombreFila(f)} /></li>;
+  const tarjeta = (f: FilaPortada) => <li key={f.id}><Tarjeta f={f} area={area} destino={destino(f)} nombre={nombreFila(f)} estado={estadoDe?.(f) || null} /></li>;
   return (
     <section id={id} aria-labelledby={`${id}-t`} className="pt-10 sm:pt-14">
       <div className="grid grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -219,8 +223,11 @@ function SeccionArea({ id, area, nombre, lema, vision, filas, destino, nombreFil
   );
 }
 
-// ── The card: picture, title, one line. «Ver más» appears big over the picture on hover ──
-function Tarjeta({ f, area, destino, nombre }: { f: FilaPortada; area: string; destino: Destino | null; nombre: string }) {
+// ── The card: picture, its state, title, one line. «Ver más» appears big over the picture on hover ──
+// The state (2026-12-02, Eugenio: «que el estado aparezca en las tarjetas de la página de inicio») goes above the
+// title, not over the picture: the illustrations have their own words in their corners, and a pill on top of them
+// would cover them. Its dot takes the option's colour from the table, as on the project's page.
+function Tarjeta({ f, area, destino, nombre, estado }: { f: FilaPortada; area: string; destino: Destino | null; nombre: string; estado: EstadoTarjeta | null }) {
   const h = HERRAMIENTAS[f.id];
   const titulo = h?.titulo || nombre;
   const texto = h?.texto || (f.pagina?.descripcion || '').trim();
@@ -236,6 +243,12 @@ function Tarjeta({ f, area, destino, nombre }: { f: FilaPortada; area: string; d
         </span>
       </span>
       <span className="block px-4 pb-4 pt-3">
+        {estado && (
+          <span className="mb-1 inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-slate-600">
+            <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: estado.color || '#94a3b8' }} />
+            <span className="sr-only">Estado: </span>{estado.label}
+          </span>
+        )}
         <span className="block text-[17px] font-bold leading-snug text-slate-900">{titulo}</span>
         {texto && <span className="mt-1 line-clamp-2 block text-[13.5px] leading-snug text-slate-600">{texto}</span>}
       </span>
@@ -244,8 +257,8 @@ function Tarjeta({ f, area, destino, nombre }: { f: FilaPortada; area: string; d
   const clases = 'group block h-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg motion-reduce:hover:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900';
   if (!destino) return <div className={clases}>{cuerpo}</div>;
   return destino.fuera
-    ? <a href={destino.href} className={clases} aria-label={`${titulo}: ver más`}>{cuerpo}</a>
-    : <Link to={destino.href} className={clases} aria-label={`${titulo}: ver más`}>{cuerpo}</Link>;
+    ? <a href={destino.href} className={clases} aria-label={`${titulo}${estado ? ` (${estado.label})` : ''}: ver más`}>{cuerpo}</a>
+    : <Link to={destino.href} className={clases} aria-label={`${titulo}${estado ? ` (${estado.label})` : ''}: ver más`}>{cuerpo}</Link>;
 }
 
 // ── The communities that already enjoy those inventions ──

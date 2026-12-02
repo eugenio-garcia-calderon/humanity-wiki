@@ -13615,3 +13615,12 @@ Eugenio: «añade como proyecto de innovación dentro de las herramientas polít
 - **Botón grande**: `AccionBoton.tamano = 'grande'` (`BotonVista`), y «Tamaño: Normal / Grande» en el editor del botón para que se pueda elegir en cualquier página.
 - Nota para quien siga: en la ficha de España el aviso rojo «Estas cifras están simuladas» convive con tarjetas de reto marcadas «Medido» (el agua de España sí lo es). Las dos marcas salen de reglas distintas (el territorio entero frente a cada reto); la captura las enseña tal cual y su pie lo explica.
 - Visto en producción el mismo día: las cinco capturas seguidas salían como una fila de cuatro y el mapa del mundo solo en otra. `0255` las ordena como va la historia, en dos filas: «Del mundo a España» (mundo, España y sus comunidades) y «Los retos y sus indicadores» (ficha de España, estrés hídrico, agua de Andalucía). Toma los bloques por su id, así que no pisa textos editados; si la página ya no tiene los 15 bloques de `0254`, no la toca.
+
+### 2026-12-02 — luzhumanidad.com: el estado de cada proyecto, en las tarjetas y editable al entrar
+
+Eugenio: «permite la opción de poner el estado de cada proyecto de innovación, y que Eugenio lo pueda modificar desde su cuenta de admin cuando inicia sesión, y que el estado aparezca en las tarjetas de la página de inicio».
+
+- El estado ya existía: es la columna «Estado» de la tabla Proyectos (`BDCJ64F1ASLAPH`: Estado inicial, En curso, Completado, Ideación), la misma que la página de cada proyecto enseña junto al año. No se crea nada en la base de datos.
+- **Portada (Diseño 1)**: cada tarjeta de herramienta lleva su estado encima del título, con el punto del color de su opción. Encima del título y no sobre la ilustración, porque los dibujos tienen texto en sus esquinas.
+- **Al entrar** (el portal lleva a `humanity.wiki/paginas/KWMUO4S4V663`, el editor de la portada): en las filas de sector, la píldora blanca de cada tarjeta pasa a ser el estado y es una lista; al elegir, se guarda en la celda (`guardarCelda`, la misma llamada que el título y la categoría). También se sigue pudiendo cambiar en la página de cada proyecto y en la tabla.
+- Las opciones y sus colores salen de la tabla: un estado nuevo añadido allí aparece en las tarjetas y en la lista sin desplegar nada.
