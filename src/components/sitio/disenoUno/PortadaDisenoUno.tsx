@@ -7,6 +7,7 @@ import { IconoArea } from './visuales/iconosAreas';
 import { miniatura } from '../../../utils/miniatura';
 import { useBarraOculta } from '../barraAlBajar';
 import type { EstadoTarjeta } from '../../tablas/TarjetaPortada';
+import { ClavesEditables, EstadoEditable, TextoEnLinea } from '../edicion/Editables';
 
 // ============================================================================
 // DISEÑO 1 DE LA PORTADA DE luzhumanidad.com (2026-11-27, Eugenio)
@@ -26,7 +27,21 @@ import type { EstadoTarjeta } from '../../tablas/TarjetaPortada';
 export type FilaPortada = { id: string; pagina_id?: string | null; orden: number; pagina?: { titulo?: string | null; descripcion?: string | null; resumen?: string | null; imagen?: string | null; encuadre?: { x?: number; y?: number } | null } | null };
 /** The future an area works towards (`sitio.sectores[].vision`, `sitio.visionOtros`), 2026-11-28. */
 export type VisionArea = { texto?: string; claves?: string[] };
-export type GrupoPortada = { titulo: string; icono?: string; vision?: VisionArea | null; filas: FilaPortada[] };
+export type GrupoPortada = { titulo: string; icono?: string; vision?: VisionArea | null; filas: FilaPortada[];
+  /** Where its vision is kept in the root's config: 'sector:<index in sitio.sectores>' or 'otros' (sitio.visionOtros). */
+  clave?: string };
+/** A card's short title and line from the table («Título en portada», «Frase en portada», 2026-12-02): they win over
+ *  the code's (`herramientas.tsx`), which stays as the fallback for a row whose cells are empty. */
+export type TextosTarjeta = { titulo?: string; frase?: string };
+/** What the site's team can change on the home page while editing it in place (edicion/edicionSitio.tsx). */
+export type EdicionPortada = {
+  onTitulo: (f: FilaPortada, v: string) => void;
+  onFrase: (f: FilaPortada, v: string) => void;
+  opcionesEstado: EstadoTarjeta[];
+  onEstado: (f: FilaPortada, id: string | null) => void;
+  onVision: (clave: string, texto: string) => void;
+  onClaves: (clave: string, claves: string[]) => void;
+};
 export type Destino = { href: string; fuera: boolean };
 type EstadoDe = (f: FilaPortada) => EstadoTarjeta | null;
 
@@ -35,13 +50,16 @@ export const plano = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').t
 export const sinInnovacion = (t: string) => t.replace(/^Innovaci[oó]n en (?:el sector (?:de la |de los |del |de )?)?/i, '').replace(/^./, l => l.toUpperCase());
 
 
-export default function PortadaDisenoUno({ grupos, beneficiarias, destino, nombreFila, estadoDe }: {
+export default function PortadaDisenoUno({ grupos, beneficiarias, destino, nombreFila, estadoDe, textosDe, editar }: {
   grupos: GrupoPortada[];
   beneficiarias?: GrupoPortada[] | null;
   destino: (f: FilaPortada) => Destino | null;
   nombreFila: (f: FilaPortada) => string;
   /** The project's state, from the table's «Estado» column (2026-12-02): shown on every tool's card. */
   estadoDe?: EstadoDe;
+  textosDe?: (f: FilaPortada) => TextosTarjeta;
+  /** Present only while the site's team edits it in place. */
+  editar?: EdicionPortada | null;
 }) {
   const secciones = grupos.map(g => {
     const area = areaDeIcono(g.icono || '', g.titulo);
@@ -49,7 +67,7 @@ export default function PortadaDisenoUno({ grupos, beneficiarias, destino, nombr
     // The most powerful first: the order chosen in herramientas.tsx, then the table's.
     const filas = [...g.filas].sort((a, b) => (HERRAMIENTAS[a.id]?.orden ?? 99) - (HERRAMIENTAS[b.id]?.orden ?? 99) || a.orden - b.orden);
     const nombre = info?.nombre || sinInnovacion(g.titulo);
-    return { id: `area-${plano(nombre)}`, area, nombre, corto: info?.corto || nombre, lema: info?.lema || '', vision: g.vision || null, filas };
+    return { id: `area-${plano(nombre)}`, area, nombre, corto: info?.corto || nombre, lema: info?.lema || '', vision: g.vision || null, filas, clave: g.clave || '' };
   });
   // 2026-11-27 the areas with one or two tools were packed side by side at the end. 2026-11-28, Eugenio: «debajo
   // de cada sección de innovación pon la visión de futuro… que tenga una relevancia grande, el título del área con
@@ -60,7 +78,7 @@ export default function PortadaDisenoUno({ grupos, beneficiarias, destino, nombr
   return (
     <div data-diseno="1" className="pb-10">
       <MenuAreas secciones={secciones} />
-      {secciones.map(s => <SeccionArea key={s.id} id={s.id} area={s.area} nombre={s.nombre} lema={s.lema} vision={s.vision} filas={s.filas} destino={destino} nombreFila={nombreFila} estadoDe={estadoDe} />)}
+      {secciones.map(s => <SeccionArea key={s.id} id={s.id} area={s.area} nombre={s.nombre} lema={s.lema} vision={s.vision} filas={s.filas} destino={destino} nombreFila={nombreFila} estadoDe={estadoDe} textosDe={textosDe} editar={editar} clave={s.clave} />)}
       {!!beneficiarias?.length && <Beneficiarias grupos={beneficiarias} destino={destino} nombreFila={nombreFila} />}
     </div>
   );
@@ -166,8 +184,9 @@ export const TINTA: Record<string, { barra: string; texto: string; chip: string 
 };
 
 /** The key words of a vision, as pills in the area's colour. */
-function Claves({ area, claves }: { area: string; claves: string[] }) {
+function Claves({ area, claves, onCambiar }: { area: string; claves: string[]; onCambiar?: (claves: string[]) => void }) {
   const t = TINTA[area] || TINTA.informatica;
+  if (onCambiar) return <ClavesEditables claves={claves} onCambiar={onCambiar} claseChip={t.chip} />;
   return (
     <ul className="mt-3 flex list-none flex-wrap gap-1.5 p-0">
       {claves.map(c => <li key={c} className={cn('rounded-full px-3 py-1 text-[13px] font-semibold ring-1 ring-inset', t.chip)}>{c}</li>)}
@@ -176,12 +195,16 @@ function Claves({ area, claves }: { area: string; claves: string[] }) {
 }
 
 /** The vision: the sentence, big, behind a bar in the area's colour. */
-function Vision({ area, texto }: { area: string; texto: string }) {
+function Vision({ area, texto, onCambiar }: { area: string; texto: string; onCambiar?: (v: string) => void }) {
   const t = TINTA[area] || TINTA.informatica;
+  const clase = 'mt-1.5 text-lg font-semibold leading-snug text-slate-800 [text-wrap:pretty] lg:text-[19px] lg:leading-[1.45]';
   return (
     <div className={cn('border-l-4 pl-4 sm:pl-5', t.barra)}>
       <p className={cn('text-xs font-black uppercase tracking-[0.18em]', t.texto)}>La visión</p>
-      <p className="mt-1.5 text-lg font-semibold leading-snug text-slate-800 [text-wrap:pretty] lg:text-[19px] lg:leading-[1.45]">{texto}</p>
+      {onCambiar
+        ? <div className="mt-1.5"><TextoEnLinea valor={texto} onGuardar={onCambiar} etiqueta="La visión del área" ayuda="Escribe la visión de esta área" maximo={600}
+            className="text-lg font-semibold leading-snug text-slate-800 [text-wrap:pretty] placeholder:text-slate-400 lg:text-[19px] lg:leading-[1.45]" /></div>
+        : <p className={clase}>{texto}</p>}
     </div>
   );
 }
@@ -191,13 +214,17 @@ function Vision({ area, texto }: { area: string; texto: string }) {
 // cards: name and key words in the first, the vision in the other two, and the tools underneath, all of them (same
 // day: «que no haya que darle al botón de ver más»). An area with a single tool puts that card in the third column,
 // beside a narrower vision, so the whole area is one row. On a tablet, name | vision; on a phone, one under the other.
-function SeccionArea({ id, area, nombre, lema, vision, filas, destino, nombreFila, estadoDe }: {
+function SeccionArea({ id, area, nombre, lema, vision, filas, destino, nombreFila, estadoDe, textosDe, editar, clave }: {
   id: string; area: string; nombre: string; lema: string; vision: VisionArea | null; filas: FilaPortada[];
   destino: (f: FilaPortada) => Destino | null; nombreFila: (f: FilaPortada) => string; estadoDe?: EstadoDe;
+  textosDe?: (f: FilaPortada) => TextosTarjeta; editar?: EdicionPortada | null; clave: string;
 }) {
+  // While editing, an area without a vision shows an empty one to write in (where the vision will be), not the motto.
+  const ed = editar && clave ? editar : null;
   const texto = vision?.texto || '';
+  const conVision = !!texto || !!ed;
   const una = filas.length === 1;
-  const tarjeta = (f: FilaPortada) => <li key={f.id}><Tarjeta f={f} area={area} destino={destino(f)} nombre={nombreFila(f)} estado={estadoDe?.(f) || null} /></li>;
+  const tarjeta = (f: FilaPortada) => <li key={f.id}><Tarjeta f={f} area={area} destino={destino(f)} nombre={nombreFila(f)} estado={estadoDe?.(f) || null} textos={textosDe?.(f)} editar={editar} /></li>;
   return (
     <section id={id} aria-labelledby={`${id}-t`} className="pt-10 sm:pt-14">
       <div className="grid grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -205,11 +232,11 @@ function SeccionArea({ id, area, nombre, lema, vision, filas, destino, nombreFil
           <h2 id={`${id}-t`} className="flex items-center gap-3 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
             <IconoArea area={area} className="hidden h-10 w-10 sm:block" />{nombre}
           </h2>
-          {texto
-            ? !!vision?.claves?.length && <Claves area={area} claves={vision.claves} />
+          {conVision
+            ? (ed || !!vision?.claves?.length) && <Claves area={area} claves={vision?.claves || []} onCambiar={ed ? c => ed.onClaves(clave, c) : undefined} />
             : lema && <p className="mt-1.5 text-base text-slate-600 sm:text-lg">{lema}</p>}
         </div>
-        {texto && <div className={cn('min-w-0', !una && 'lg:col-span-2')}><Vision area={area} texto={texto} /></div>}
+        {conVision && <div className={cn('min-w-0', !una && 'lg:col-span-2')}><Vision area={area} texto={texto} onCambiar={ed ? v => ed.onVision(clave, v) : undefined} /></div>}
         {una && <ul className="m-0 grid list-none content-start p-0">{filas.map(tarjeta)}</ul>}
       </div>
       {!una && (
@@ -227,10 +254,14 @@ function SeccionArea({ id, area, nombre, lema, vision, filas, destino, nombreFil
 // The state (2026-12-02, Eugenio: «que el estado aparezca en las tarjetas de la página de inicio») goes above the
 // title, not over the picture: the illustrations have their own words in their corners, and a pill on top of them
 // would cover them. Its dot takes the option's colour from the table, as on the project's page.
-function Tarjeta({ f, area, destino, nombre, estado }: { f: FilaPortada; area: string; destino: Destino | null; nombre: string; estado: EstadoTarjeta | null }) {
+function Tarjeta({ f, area, destino, nombre, estado, textos, editar }: {
+  f: FilaPortada; area: string; destino: Destino | null; nombre: string; estado: EstadoTarjeta | null;
+  textos?: TextosTarjeta; editar?: EdicionPortada | null;
+}) {
   const h = HERRAMIENTAS[f.id];
-  const titulo = h?.titulo || nombre;
-  const texto = h?.texto || (f.pagina?.descripcion || '').trim();
+  const titulo = textos?.titulo || h?.titulo || nombre;
+  const texto = textos?.frase || h?.texto || (f.pagina?.descripcion || '').trim();
+  if (editar) return <TarjetaEditable f={f} area={area} destino={destino} titulo={titulo} texto={texto} estado={estado} editar={editar} />;
   const Visual: ComponentType | null = h?.Visual || null;
   const cuerpo: ReactNode = (
     <>
@@ -259,6 +290,40 @@ function Tarjeta({ f, area, destino, nombre, estado }: { f: FilaPortada; area: s
   return destino.fuera
     ? <a href={destino.href} className={clases} aria-label={`${titulo}${estado ? ` (${estado.label})` : ''}: ver más`}>{cuerpo}</a>
     : <Link to={destino.href} className={clases} aria-label={`${titulo}${estado ? ` (${estado.label})` : ''}: ver más`}>{cuerpo}</Link>;
+}
+
+// ── The same card while the site's team edits the home page in place (2026-12-02) ──
+// Identical box, picture and type. The card stops being a link (a click on its title must type, not leave): a small
+// «Abrir» over the picture goes to the project. The state is a list, the title and the line are written where they are
+// and saved into the table on leaving them («Título en portada», «Frase en portada», «Estado»).
+function TarjetaEditable({ f, area, destino, titulo, texto, estado, editar }: {
+  f: FilaPortada; area: string; destino: Destino | null; titulo: string; texto: string; estado: EstadoTarjeta | null; editar: EdicionPortada;
+}) {
+  const h = HERRAMIENTAS[f.id];
+  const Visual: ComponentType | null = h?.Visual || null;
+  return (
+    <div className="group block h-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <span className={cn('relative block h-36 overflow-hidden border-b border-slate-100', h?.fondo || 'bg-gradient-to-br from-slate-50 via-white to-sky-50')}>
+        {Visual ? <Visual /> : <span className="grid h-full place-items-center"><IconoArea area={area} className="h-16 w-16" /></span>}
+        {destino && (destino.fuera
+          ? <a href={destino.href} className="absolute right-2 top-2 inline-flex h-7 items-center gap-1 rounded-full bg-white/95 px-2.5 text-xs font-bold text-slate-700 shadow-sm hover:bg-white">Abrir <ArrowRight className="h-3.5 w-3.5" /></a>
+          : <Link to={destino.href} className="absolute right-2 top-2 inline-flex h-7 items-center gap-1 rounded-full bg-white/95 px-2.5 text-xs font-bold text-slate-700 shadow-sm hover:bg-white">Abrir <ArrowRight className="h-3.5 w-3.5" /></Link>)}
+      </span>
+      <span className="block px-4 pb-4 pt-3">
+        {editar.opcionesEstado.length > 0 && (
+          <span className="mb-1 flex text-[12.5px]">
+            <EstadoEditable estado={estado} opciones={editar.opcionesEstado} onCambiar={id => editar.onEstado(f, id)} />
+          </span>
+        )}
+        <TextoEnLinea valor={titulo} onGuardar={v => editar.onTitulo(f, v)} etiqueta="Título de la tarjeta" obligatorio maximo={90}
+          className="text-[17px] font-bold leading-snug text-slate-900" />
+        <div className="mt-1">
+          <TextoEnLinea valor={texto} onGuardar={v => editar.onFrase(f, v)} etiqueta="Frase de la tarjeta" ayuda="Una frase que diga qué es" maximo={200} lineas={2}
+            className="text-[13.5px] leading-snug text-slate-600 placeholder:text-slate-400" />
+        </div>
+      </span>
+    </div>
+  );
 }
 
 // ── The communities that already enjoy those inventions ──
