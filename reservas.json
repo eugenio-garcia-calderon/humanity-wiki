@@ -1,3 +1,10 @@
 {
-  "reservas": []
+  "reservas": [
+    {
+      "agente": "prog1",
+      "ruta": "drizzle/0255_mapas_retos_orden.sql",
+      "motivo": "Mapas de los retos: capturas en dos filas",
+      "desde": "2026-12-02T17:07:44.201Z"
+    }
+  ]
 }
