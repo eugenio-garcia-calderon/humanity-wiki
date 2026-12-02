@@ -2,7 +2,7 @@ import { useEffect, type ComponentType } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { cn } from '../utils/cn';
-import { VisualDemocracia, VisualEconomia, VisualGeometria, VisualObservatorio, VisualOrganica, VisualPerfiles } from '../components/politica/VisualesHerramientas';
+import { VisualDemocracia, VisualEconomia, VisualGeometria, VisualMapasRetos, VisualObservatorio, VisualOrganica, VisualPerfiles } from '../components/politica/VisualesHerramientas';
 
 // ============================================================================
 // POLÍTICA: LAS HERRAMIENTAS, EN TARJETAS (2026-11-24, Eugenio)
@@ -26,6 +26,9 @@ import { VisualDemocracia, VisualEconomia, VisualGeometria, VisualObservatorio, 
 //                                 open humanity.wiki/economia-publica-optimizada, so it always goes there.
 //   democracia-organica           the sixth (2026-11-28, «en /politica este sexto bloque»): the study framed
 //                                 (DemocraciaOrganica.tsx, migration 0251).
+//   mapas-de-los-retos-sociales   the seventh (2026-12-02): a page with screenshots and a big button that opens
+//                                 the challenges map at humanity.wiki/mapa (migration 0254).
+// Seven cards: three on the first row, then two and two, wider.
 //
 // The page's blocks link the five pages as subpages: that is what makes them hang
 // from /politica for the server, the sitemap and the HTML that search engines read.
@@ -43,7 +46,7 @@ type Herramienta = {
   Visual: ComponentType;
   /** Tailwind classes for the picture's background and the card's hover border. */
   acento: { fondo: string; borde: string };
-  /** Width on large screens: three cards per row (two rows since the sixth tool, 2026-11-28). */
+  /** Width on large screens: three on the first row, two wider on each of the next two (seven since 2026-12-02). */
   ancho: string;
 };
 
@@ -68,17 +71,22 @@ export const HERRAMIENTAS_POLITICA: Herramienta[] = [
   {
     destino: 'democracia-directa', titulo: 'Democracia directa', Visual: VisualDemocracia,
     texto: 'Votar cosas concretas, no colores: ver el estado de cada tema con sus datos y decidir cuánto subir, bajar, abrir o cerrar.',
-    acento: { fondo: 'bg-gradient-to-br from-emerald-50 via-white to-sky-50', borde: 'hover:border-emerald-300' }, ancho: 'lg:col-span-2',
+    acento: { fondo: 'bg-gradient-to-br from-emerald-50 via-white to-sky-50', borde: 'hover:border-emerald-300' }, ancho: 'lg:col-span-3',
   },
   {
     destino: MODELO, titulo: 'Economía pública optimizada', Visual: VisualEconomia,
     texto: 'Un solo impuesto repartido entre ocho escalas, de la persona al planeta: recaudación, pensiones, presupuestos, deuda y servicios, comparados con la España de hoy.',
-    acento: { fondo: 'bg-gradient-to-br from-yellow-50 via-white to-teal-50', borde: 'hover:border-teal-300' }, ancho: 'lg:col-span-2',
+    acento: { fondo: 'bg-gradient-to-br from-yellow-50 via-white to-teal-50', borde: 'hover:border-teal-300' }, ancho: 'lg:col-span-3',
   },
   {
     destino: 'democracia-organica', titulo: 'Democracia orgánica moderna', Visual: VisualOrganica,
     texto: 'Todos votan lo común; cada oficio regula lo suyo con sus tecnócratas, consulta pública y el voto de sus profesionales. Justicia, seguridad y medios, sin mando de partido.',
-    acento: { fondo: 'bg-gradient-to-br from-violet-50 via-white to-amber-50', borde: 'hover:border-violet-300' }, ancho: 'lg:col-span-2',
+    acento: { fondo: 'bg-gradient-to-br from-violet-50 via-white to-amber-50', borde: 'hover:border-violet-300' }, ancho: 'lg:col-span-3',
+  },
+  {
+    destino: 'mapas-de-los-retos-sociales', titulo: 'Mapas de los retos sociales', Visual: VisualMapasRetos,
+    texto: 'Los retos de cada territorio en un mapa —agua, vivienda, salud, empleo, energía…— con sus indicadores, del mundo a España y sus comunidades autónomas.',
+    acento: { fondo: 'bg-gradient-to-br from-teal-50 via-white to-sky-50', borde: 'hover:border-teal-300' }, ancho: 'lg:col-span-3',
   },
 ];
 
