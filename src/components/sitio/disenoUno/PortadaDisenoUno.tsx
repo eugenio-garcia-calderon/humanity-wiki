@@ -27,12 +27,12 @@ export type FilaPortada = { id: string; pagina_id?: string | null; orden: number
 /** The future an area works towards (`sitio.sectores[].vision`, `sitio.visionOtros`), 2026-11-28. */
 export type VisionArea = { texto?: string; claves?: string[] };
 export type GrupoPortada = { titulo: string; icono?: string; vision?: VisionArea | null; filas: FilaPortada[] };
-type Destino = { href: string; fuera: boolean };
+export type Destino = { href: string; fuera: boolean };
 type EstadoDe = (f: FilaPortada) => EstadoTarjeta | null;
 
-const plano = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+export const plano = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 /** «Innovación en el sector energético» → «Energía» is not derivable: the area's own name comes from AREAS. */
-const sinInnovacion = (t: string) => t.replace(/^Innovaci[oó]n en (?:el sector (?:de la |de los |del |de )?)?/i, '').replace(/^./, l => l.toUpperCase());
+export const sinInnovacion = (t: string) => t.replace(/^Innovaci[oó]n en (?:el sector (?:de la |de los |del |de )?)?/i, '').replace(/^./, l => l.toUpperCase());
 
 
 export default function PortadaDisenoUno({ grupos, beneficiarias, destino, nombreFila, estadoDe }: {
@@ -152,7 +152,7 @@ function Flecha({ lado, onClick }: { lado: 'izq' | 'der'; onClick: () => void })
 
 // ── One area: its name big, its vision, and all its tools ──
 /** Per area: the colour of the vision's bar, its eyebrow and its key words. Literal classes, for Tailwind. */
-const TINTA: Record<string, { barra: string; texto: string; chip: string }> = {
+export const TINTA: Record<string, { barra: string; texto: string; chip: string }> = {
   energia: { barra: 'border-amber-400', texto: 'text-amber-600', chip: 'bg-amber-50 text-amber-800 ring-amber-200' },
   movilidad: { barra: 'border-sky-400', texto: 'text-sky-600', chip: 'bg-sky-50 text-sky-800 ring-sky-200' },
   vivienda: { barra: 'border-emerald-400', texto: 'text-emerald-600', chip: 'bg-emerald-50 text-emerald-800 ring-emerald-200' },
@@ -267,7 +267,7 @@ function Tarjeta({ f, area, destino, nombre, estado }: { f: FilaPortada; area: s
 // vivienda, agricultura…». So: one grid in the table's order (not one row per area), each tile the cover photo of
 // the community's page with its name over it and a small area tag in the corner. These are real photographs: the
 // tools above are illustrated, the people who use them are not.
-function Beneficiarias({ grupos, destino, nombreFila }: { grupos: GrupoPortada[]; destino: (f: FilaPortada) => Destino | null; nombreFila: (f: FilaPortada) => string }) {
+export function Beneficiarias({ grupos, destino, nombreFila }: { grupos: GrupoPortada[]; destino: (f: FilaPortada) => Destino | null; nombreFila: (f: FilaPortada) => string }) {
   const todas = grupos
     .flatMap(g => { const area = areaDeIcono(g.icono || '', g.titulo); return g.filas.map(f => ({ f, area })); })
     .sort((a, b) => a.f.orden - b.f.orden);
