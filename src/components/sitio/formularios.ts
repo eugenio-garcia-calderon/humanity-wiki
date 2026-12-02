@@ -84,10 +84,11 @@ const marcada = (v: unknown) => v === true || v === 'on' || v === 'true' || v ==
  *  `textoLegal('privacidad')` (`sitioWeb.ts`). Si eso cambia, cambia aquí. */
 export function capaBasica(finalidad: 'mensaje' | 'boletin', responsable: string): string {
   const para = finalidad === 'mensaje' ? 'responder a tu mensaje y organizar tu colaboración' : 'enviarte el boletín';
+  // Shorter on 2026-12-02 (Eugenio: «más escueta»), with the same five points the first layer of information must
+  // carry (RGPD art. 13 / LOPDGDD art. 11): who, what for, on what basis, to whom, and the rights.
   return `Responsable: ${responsable}. Finalidad: ${para}. Legitimación: tu consentimiento. `
-    // «EE. UU.» con un espacio que no se parte: en el teléfono quedaba «EE.» al final de una línea y «UU.» en la otra.
-    + 'Destinatarios: no se ceden datos a terceros, salvo obligación legal; un proveedor técnico puede tratarlos en EE. UU. con garantías adecuadas. '
-    + 'Derechos: acceso, rectificación, supresión y los demás que explica la política de privacidad.';
+    + 'Destinatarios: nadie, salvo obligación legal (un proveedor técnico en EE. UU., con garantías). '
+    + 'Derechos: acceso, rectificación, supresión y más, en la política de privacidad.';
 }
 
 /** Los días que se guarda un alta en el boletín que nadie confirma, contados

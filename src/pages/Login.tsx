@@ -34,6 +34,15 @@ export default function Login() {
   const [busy, setBusy] = useState(false);
   const { login, register, refresh } = useAuth();
   const navigate = useNavigate();
+  // WHERE TO GO AFTER ENTERING (2026-12-02): `?volver=/paginas/…` brings back to the page that sent you here — the
+  // hidden team access of luzhumanidad.com opens the site's editor. Only a path of this same site («/…», never
+  // «//otro.sitio» or «https://…»): an open redirect after a login is a phishing tool.
+  const volver = (() => {
+    try {
+      const v = new URLSearchParams(window.location.search).get('volver') || '';
+      return /^\/(?![\/\\])/.test(v) ? v : '/';
+    } catch { return '/'; }
+  })();
 
   // ---------------------------------------------------------------------------
   // Login con Google (Fase 13): si el servidor tiene GOOGLE_CLIENT_ID
@@ -67,7 +76,7 @@ export default function Login() {
               body: JSON.stringify({ credential: resp.credential }),
             });
             const json = await res.json();
-            if (res.ok) { await refresh(); navigate('/'); }
+            if (res.ok) { await refresh(); navigate(volver); }
             else setError(json.error || 'No se pudo iniciar sesión con Google.');
           } finally {
             setBusy(false);
@@ -94,7 +103,7 @@ export default function Login() {
     try {
       if (mode === 'login') {
         const r = await login(email, password);
-        if (r.ok) navigate('/'); else setError(r.error || 'No se pudo iniciar sesión.');
+        if (r.ok) navigate(volver); else setError(r.error || 'No se pudo iniciar sesión.');
       } else if (mode === 'register') {
         const r = await register(email, password, name);
         if (r.ok) navigate('/'); else setError(r.error || 'No se pudo crear la cuenta.');

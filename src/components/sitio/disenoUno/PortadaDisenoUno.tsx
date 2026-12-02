@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '../../../utils/cn';
 import { HERRAMIENTAS, AREAS, areaDeIcono } from './herramientas';
 import { IconoArea } from './visuales/iconosAreas';
@@ -32,8 +32,6 @@ const plano = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerC
 /** «Innovación en el sector energético» → «Energía» is not derivable: the area's own name comes from AREAS. */
 const sinInnovacion = (t: string) => t.replace(/^Innovaci[oó]n en (?:el sector (?:de la |de los |del |de )?)?/i, '').replace(/^./, l => l.toUpperCase());
 
-/** How many cards an area shows before «Ver más herramientas». */
-const PRIMERAS = 3;
 
 export default function PortadaDisenoUno({ grupos, beneficiarias, destino, nombreFila }: {
   grupos: GrupoPortada[];
@@ -148,7 +146,7 @@ function Flecha({ lado, onClick }: { lado: 'izq' | 'der'; onClick: () => void })
   );
 }
 
-// ── One area: its name big, one line, three cards and «Ver más herramientas» for the rest ──
+// ── One area: its name big, its vision, and all its tools ──
 /** Per area: the colour of the vision's bar, its eyebrow and its key words. Literal classes, for Tailwind. */
 const TINTA: Record<string, { barra: string; texto: string; chip: string }> = {
   energia: { barra: 'border-amber-400', texto: 'text-amber-600', chip: 'bg-amber-50 text-amber-800 ring-amber-200' },
@@ -163,60 +161,59 @@ const TINTA: Record<string, { barra: string; texto: string; chip: string }> = {
   seguridad: { barra: 'border-blue-400', texto: 'text-blue-700', chip: 'bg-blue-50 text-blue-800 ring-blue-200' },
 };
 
-/** The vision: big, right under the area's name, with its key words. */
-function Vision({ area, vision }: { area: string; vision: VisionArea }) {
+/** The key words of a vision, as pills in the area's colour. */
+function Claves({ area, claves }: { area: string; claves: string[] }) {
   const t = TINTA[area] || TINTA.informatica;
   return (
-    <div className={cn('mt-4 border-l-4 pl-4 sm:pl-5', t.barra)}>
+    <ul className="mt-3 flex list-none flex-wrap gap-1.5 p-0">
+      {claves.map(c => <li key={c} className={cn('rounded-full px-3 py-1 text-[13px] font-semibold ring-1 ring-inset', t.chip)}>{c}</li>)}
+    </ul>
+  );
+}
+
+/** The vision: the sentence, big, behind a bar in the area's colour. */
+function Vision({ area, texto }: { area: string; texto: string }) {
+  const t = TINTA[area] || TINTA.informatica;
+  return (
+    <div className={cn('border-l-4 pl-4 sm:pl-5', t.barra)}>
       <p className={cn('text-xs font-black uppercase tracking-[0.18em]', t.texto)}>La visión</p>
-      <p className="mt-1.5 max-w-4xl text-lg font-semibold leading-snug text-slate-800 [text-wrap:pretty] sm:text-[21px] sm:leading-[1.4]">{vision.texto}</p>
-      {!!vision.claves?.length && (
-        <ul className="mt-3 flex list-none flex-wrap gap-1.5 p-0">
-          {vision.claves.map(c => <li key={c} className={cn('rounded-full px-3 py-1 text-[13px] font-semibold ring-1 ring-inset', t.chip)}>{c}</li>)}
-        </ul>
-      )}
+      <p className="mt-1.5 text-lg font-semibold leading-snug text-slate-800 [text-wrap:pretty] lg:text-[19px] lg:leading-[1.45]">{texto}</p>
     </div>
   );
 }
 
+// 2026-12-02, Eugenio: «para ahorrar espacio vertical, la visión puede estar a la derecha, y el título y los valores a
+// la izquierda; en todas las áreas de innovación». On a computer the area is laid on the same three columns as the
+// cards: name and key words in the first, the vision in the other two, and the tools underneath, all of them (same
+// day: «que no haya que darle al botón de ver más»). An area with a single tool puts that card in the third column,
+// beside a narrower vision, so the whole area is one row. On a tablet, name | vision; on a phone, one under the other.
 function SeccionArea({ id, area, nombre, lema, vision, filas, destino, nombreFila }: {
   id: string; area: string; nombre: string; lema: string; vision: VisionArea | null; filas: FilaPortada[];
   destino: (f: FilaPortada) => Destino | null; nombreFila: (f: FilaPortada) => string;
 }) {
-  const [todas, setTodas] = useState(false);
-  const vistas = todas ? filas : filas.slice(0, PRIMERAS);
-  const conVision = !!vision?.texto;
-  const cabecera = (
-    <>
-      <h2 id={`${id}-t`} className="flex items-center gap-3 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
-        <IconoArea area={area} className="hidden h-10 w-10 sm:block" />{nombre}
-      </h2>
-      {conVision ? <Vision area={area} vision={vision!} /> : lema && <p className="mt-1.5 text-base text-slate-600 sm:text-lg">{lema}</p>}
-    </>
-  );
+  const texto = vision?.texto || '';
+  const una = filas.length === 1;
   const tarjeta = (f: FilaPortada) => <li key={f.id}><Tarjeta f={f} area={area} destino={destino(f)} nombre={nombreFila(f)} /></li>;
-  // One tool: the title and the vision take two columns and the card the third.
-  if (filas.length === 1) return (
-    <section id={id} aria-labelledby={`${id}-t`} className="pt-10 sm:pt-14">
-      <div className="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
-        <div className="min-w-0 sm:col-span-1 lg:col-span-2">{cabecera}</div>
-        <ul className="m-0 grid list-none content-start p-0">{filas.map(tarjeta)}</ul>
-      </div>
-    </section>
-  );
   return (
     <section id={id} aria-labelledby={`${id}-t`} className="pt-10 sm:pt-14">
-      {cabecera}
-      {conVision && <p className="mt-6 text-sm font-semibold text-slate-500">Los proyectos que nos acercan a esa visión</p>}
-      <ul className={cn('grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3', conVision ? 'mt-3' : 'mt-5')}>
-        {vistas.map(tarjeta)}
-      </ul>
-      {filas.length > PRIMERAS && (
-        <button type="button" onClick={() => setTodas(v => !v)} aria-expanded={todas}
-          className="mt-4 inline-flex h-10 items-center gap-2 rounded-full border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800 shadow-sm transition hover:border-slate-500 hover:text-slate-950">
-          {todas ? 'Ver menos' : `Ver más herramientas de ${nombre.toLowerCase()} (${filas.length - PRIMERAS})`}
-          <ChevronDown aria-hidden className={cn('h-4 w-4 transition-transform', todas && 'rotate-180')} />
-        </button>
+      <div className="grid grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="min-w-0">
+          <h2 id={`${id}-t`} className="flex items-center gap-3 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
+            <IconoArea area={area} className="hidden h-10 w-10 sm:block" />{nombre}
+          </h2>
+          {texto
+            ? !!vision?.claves?.length && <Claves area={area} claves={vision.claves} />
+            : lema && <p className="mt-1.5 text-base text-slate-600 sm:text-lg">{lema}</p>}
+        </div>
+        {texto && <div className={cn('min-w-0', !una && 'lg:col-span-2')}><Vision area={area} texto={texto} /></div>}
+        {una && <ul className="m-0 grid list-none content-start p-0">{filas.map(tarjeta)}</ul>}
+      </div>
+      {!una && (
+        <ul className="mt-5 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3">
+          {/* Every tool of the area, no «Ver más» (2026-12-02, Eugenio: «por defecto muestra todas las herramientas y
+              proyectos debajo de cada área de innovación, que no haya que darle al botón de ver más»). */}
+          {filas.map(tarjeta)}
+        </ul>
       )}
     </section>
   );

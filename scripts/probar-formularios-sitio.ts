@@ -61,7 +61,7 @@ await ok('el alta normaliza el correo y exige la casilla', () => {
 await ok('la capa básica y el consentimiento nombran al responsable, la finalidad, la base y la transferencia', () => {
   const t = textoConsentimiento('boletin', 'Asociación de Prueba');
   assert.ok(t.startsWith(`${TEXTO_CASILLA}. Responsable: Asociación de Prueba. Finalidad: enviarte el boletín. Legitimación: tu consentimiento.`));
-  assert.match(t, /Destinatarios: no se ceden datos a terceros, salvo obligación legal; un proveedor técnico puede tratarlos en EE\. UU\. con garantías adecuadas\./);
+  assert.match(t, /Destinatarios: nadie, salvo obligación legal \(un proveedor técnico en EE\.\sUU\., con garantías\)\./);
   assert.match(capaBasica('mensaje', 'X'), /responder a tu mensaje/);
   assert.equal(responsableDe(CFG), 'Asociación de Prueba');
   assert.equal(responsableDe({ seo: { organizacion: 'Org' } }), 'Org');

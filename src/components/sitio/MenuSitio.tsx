@@ -409,6 +409,14 @@ function PieSitio({ s, rutas, logo, nombre }: { s: Sitio; rutas: Rutas; logo?: s
           </span>
         )}
       </div>
+      {/* LOS DATOS DE LA ENTIDAD, EN UNA LÍNEA (2026-12-02, Eugenio, sobre la sección «Transparencia» de «Quiénes
+          somos»: «esto ponlo de forma más compacta en el footer»). Titular, NIF, domicilio y registro, si los hay; los
+          textos legales y el correo ya van justo encima. Solo en un escaparate: los demás sitios no la tenían. */}
+      {s.escaparate && (s.titular.nombre || s.titular.nif) && (
+        <p data-titular-pie className="mx-auto max-w-[calc(576px+50vw)] px-5 pb-4 text-center text-[12.5px] leading-relaxed opacity-60 @2xl:px-8">
+          {[s.titular.nombre, s.titular.nif && `NIF ${s.titular.nif}`, s.titular.domicilio, s.titular.registro].filter(Boolean).join(' · ')}
+        </p>
+      )}
       {aviso}
     </footer>
   );

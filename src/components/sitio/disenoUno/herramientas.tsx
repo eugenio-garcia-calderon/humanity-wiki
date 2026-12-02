@@ -22,7 +22,7 @@ function DemocraciaCompacta() {
 // ============================================================================
 // One entry per row of the «Proyectos» table of luzhumanidad.com (`BDTMUOOFFNGJIEG`), by row id: the drawing,
 // a short title, ONE line of subtitle («la gente se va a quedar con lo básico del titular y subtitular») and its
-// place in its area (`orden`: the three lowest are the ones shown before «Ver más herramientas»).
+// place in its area (`orden`; since 2026-12-02 every tool is shown, there is no «Ver más»).
 // A row that is not here still shows, with its area's icon and its page's description.
 // Texts are Spanish only: unlike `sitio.*` they are not translated on lighthumanity.org.
 
