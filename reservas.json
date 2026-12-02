@@ -1,3 +1,10 @@
 {
-  "reservas": []
+  "reservas": [
+    {
+      "agente": "prog1",
+      "ruta": "drizzle/0256_textos_tarjeta_portada.sql",
+      "motivo": "Título y frase de la tarjeta en la portada, editables",
+      "desde": "2026-12-02T20:09:55.413Z"
+    }
+  ]
 }
