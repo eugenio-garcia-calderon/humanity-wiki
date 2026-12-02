@@ -336,10 +336,12 @@ export async function datosSeccion<S extends SeccionEscaparate>(db: any, base: B
         const titular = cfg.titular || {}, seo = cfg.seo || {};
         const legal = linea(titular.nombre, 160);
         // «También nos conocen como»: solo los otros nombres, sin el principal (el que firma toda la
-        // página), el legal (va en su fila), el de la web ni su lema (revisión del 2026-11-07).
+        // página), el legal (va en su fila) ni el lema (revisión del 2026-11-07). El nombre de la web sí puede ir:
+        // 2026-12-02, Eugenio: «no es Luz de Humanidad, sino Luz & Humanidad, como también somos conocidos» (y
+        // «Luz & Humanidad» es justo el nombre de la web, que hasta ahora se quitaba de esta línea).
         const nombres = (Array.isArray(seo.otrosNombres) ? seo.otrosNombres : [])
           .map((n: unknown) => linea(n, 120))
-          .filter((n: string | null): n is string => !!n && n !== legal && n !== base.lema && n !== base.marca && n !== linea(seo.organizacion, 120))
+          .filter((n: string | null): n is string => !!n && n !== legal && n !== base.lema && n !== linea(seo.organizacion, 120))
           .filter((n: string, i: number, a: string[]) => a.indexOf(n) === i);
         const fundador = linea(seo.fundador, 160);
         // El correo no va aquí: está en «Transparencia» y en el pie de todas las páginas.

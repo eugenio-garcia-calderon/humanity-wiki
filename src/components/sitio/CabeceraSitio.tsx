@@ -7,7 +7,6 @@ import { VistasMenu, vistasDe, type Vista } from './VistaMapaSitio';
 import SelectorIdioma from './SelectorIdioma';
 import { enlaceColabora } from './PresentacionSitio';
 import { useSitio } from './ContextoSitio';
-import { useDiseno, elegirDiseno, type Diseno } from './disenoUno/diseno';
 import { useBarraOculta } from './barraAlBajar';
 import { Menu, X } from 'lucide-react';
 import { cn } from '../../utils/cn';
@@ -39,33 +38,24 @@ export function raizDe(id: string) {
   return p;
 }
 
-// EUGINI FETTUCCINI (2026-11-25, Eugenio: «un botón arriba a la derecha muy pequeñito y difícil de ver; si lo pulsas
-// se cambia el logo de Luz y Humanidad y, con ese mismo logo, pone Eugini Fettuccini, y debajo, como eslogan, Los
-// inventos locos»). Solo en la barra del escaparate; se recuerda en este navegador y vale en todas sus pestañas.
-const LOCO = 'eugini-fettuccini';
-const NOMBRE_LOCO = 'Eugini Fettuccini', ESLOGAN_LOCO = 'Los inventos locos';
-function leerLoco() { try { return window.localStorage.getItem(LOCO) === '1'; } catch { return false; } }
-function useNombreLoco(): [boolean, () => void] {
-  const [loco, setLoco] = useState(leerLoco);
-  useEffect(() => {
-    const oir = () => setLoco(leerLoco());
-    window.addEventListener(LOCO, oir); window.addEventListener('storage', oir);
-    return () => { window.removeEventListener(LOCO, oir); window.removeEventListener('storage', oir); };
-  }, []);
-  const cambiar = () => {
-    try { window.localStorage.setItem(LOCO, leerLoco() ? '0' : '1'); } catch { /* sin almacenamiento: solo esta vez */ }
-    setLoco(v => !v); window.dispatchEvent(new Event(LOCO));
-  };
-  return [loco, cambiar];
-}
-/** El botón casi invisible: un puntito gris que apenas se ve. */
-function BotonLoco({ loco, cambiar }: { loco: boolean; cambiar: () => void }) {
+// (2026-12-02, Eugenio: «quita el botón oculto al lado de los idiomas» and «ya puedes eliminar el "Diseño 2" que
+// aparece al hacer click en el logo». The hidden dot no longer switches the bar to «Eugini Fettuccini» (minutes later
+// it became the team's access, `AccesoEquipo`) and the logo menu «Diseño 1 / Diseño 2» is gone; the logo goes home.
+// A browser that had the name switched keeps a key in localStorage that nothing reads any more.)
+
+/** EL ACCESO DEL EQUIPO (2026-12-02, Eugenio: «ese botón oculto, ahora haz que sea un portal para iniciar sesión…
+ *  y acceder al back de la web y poder editar los textos, imágenes y todo»). The same almost invisible dot that used
+ *  to switch the name, now a link to the platform's login, which then opens this site's root page in the editor
+ *  (`/paginas/:raiz`, where its owner edits texts, pictures, projects…). The showcase has no login of its own
+ *  (2026-11-06: «quita la opción de iniciar sesión»), so this does not add one: it only shortens the way there.
+ *  Who can edit is decided by the platform's permissions, as always, not by knowing where the dot is. */
+function AccesoEquipo({ raizId }: { raizId: string }) {
+  const href = `https://humanity.wiki/login?volver=${encodeURIComponent(`/paginas/${raizId}`)}`;
   return (
-    <button type="button" onClick={cambiar} data-boton-loco aria-pressed={loco}
-      aria-label={loco ? 'Volver a Luz & Humanidad' : 'Eugini Fettuccini'} title={loco ? 'Luz & Humanidad' : '¿?'}
+    <a href={href} data-acceso-equipo aria-label="Acceso del equipo" title="Acceso del equipo"
       className="grid h-5 w-5 shrink-0 place-items-center rounded-full opacity-25 transition-opacity hover:opacity-70 focus-visible:opacity-100">
       <span className="h-1.5 w-1.5 rounded-full bg-slate-400" />
-    </button>
+    </a>
   );
 }
 
@@ -90,48 +80,8 @@ function MenuMovil({ children }: { children: ReactNode }) {
       </button>
       {abierto && (
         <div onClick={e => { if ((e.target as HTMLElement).closest('a')) setAbierto(false); }}
-          className="absolute right-0 top-full z-50 mt-2 flex w-56 flex-col items-stretch gap-2 rounded-2xl border border-slate-200 bg-white p-3 shadow-xl [&>a]:justify-center [&>button]:self-center [&>nav]:justify-center">
+          className="absolute right-0 top-full z-50 mt-2 flex w-56 flex-col items-stretch gap-2 rounded-2xl border border-slate-200 bg-white p-3 shadow-xl [&>a]:justify-center [&>[data-acceso-equipo]]:self-center">
           {children}
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** The logo as a button: a small menu to try the two designs of the home page (disenoUno/diseno.ts). */
-function SelectorDiseno({ titulo, children }: { titulo: string; children: ReactNode }) {
-  const diseno = useDiseno();
-  const [abierto, setAbierto] = useState(false);
-  const caja = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!abierto) return;
-    const fuera = (e: MouseEvent) => { if (!caja.current?.contains(e.target as Node)) setAbierto(false); };
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setAbierto(false); };
-    document.addEventListener('mousedown', fuera); document.addEventListener('keydown', esc);
-    return () => { document.removeEventListener('mousedown', fuera); document.removeEventListener('keydown', esc); };
-  }, [abierto]);
-  const opcion = (d: Diseno, nombre: string, nota: string) => (
-    <button type="button" role="menuitemradio" aria-checked={diseno === d}
-      onClick={() => { elegirDiseno(d); setAbierto(false); if (window.location.pathname !== '/') window.location.assign('/'); }}
-      className={`flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-slate-50 ${diseno === d ? 'bg-slate-100' : ''}`}>
-      <span className={`mt-1 grid h-4 w-4 shrink-0 place-items-center rounded-full border-2 ${diseno === d ? 'border-slate-900' : 'border-slate-300'}`}>
-        {diseno === d && <span className="h-1.5 w-1.5 rounded-full bg-slate-900" />}
-      </span>
-      <span><span className="block text-sm font-bold text-slate-900">{nombre}</span><span className="block text-xs text-slate-500">{nota}</span></span>
-    </button>
-  );
-  return (
-    <div ref={caja} className="relative shrink-0">
-      <button type="button" onClick={() => setAbierto(v => !v)} aria-haspopup="menu" aria-expanded={abierto}
-        aria-label={`${titulo ? `Logo de ${titulo}: ` : ''}elegir diseño de la portada`} title="Elegir diseño"
-        className="block rounded-lg transition-transform hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900">
-        {children}
-      </button>
-      {abierto && (
-        <div role="menu" aria-label="Diseño de la portada" className="absolute left-1/2 top-full z-50 mt-2 w-60 -translate-x-1/2 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl">
-          <p className="px-3 pb-1 pt-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Diseño de la portada</p>
-          {opcion('1', 'Diseño 1', 'Herramientas por área, con ilustraciones')}
-          {opcion('2', 'Diseño 2', 'El diseño anterior')}
         </div>
       )}
     </div>
@@ -150,7 +100,6 @@ export default function CabeceraSitio({ raizId, ruta, simple = false, vistaInici
 }) {
   const [raiz, setRaiz] = useState<Raiz | null>(null);
   const sitio = useSitio();
-  const [loco, cambiarLoco] = useNombreLoco();
   const oculta = useBarraOculta();
   useEffect(() => { let vivo = true; raizDe(raizId).then(r => { if (vivo) setRaiz(r); }); return () => { vivo = false; }; }, [raizId]);
   const c = raiz?.config || {}, icono: string | null = c.icono || null;
@@ -173,7 +122,7 @@ export default function CabeceraSitio({ raizId, ruta, simple = false, vistaInici
   const participa = colabora && (colabora.fuera
     ? <a href={colabora.href} target="_blank" rel="noopener noreferrer" className={botonColabora}>Participa</a>
     : <Link to={colabora.href} data-interno="" className={botonColabora}>Participa</Link>);
-  if (escaparate && proyecto) return <CabeceraProyecto raiz={raiz && loco ? { ...raiz, titulo: NOMBRE_LOCO } : raiz} icono={icono} proyecto={proyecto} participa={participa} oculta={oculta} />;
+  if (escaparate && proyecto) return <CabeceraProyecto raiz={raiz} icono={icono} proyecto={proyecto} participa={participa} oculta={oculta} />;
   // EN EL MÓVIL, UNA SOLA LÍNEA (2026-11-28, Eugenio: «en la versión móvil colapsa el menú de participa, donde pone
   // también lo de los idiomas, para que solo se quede arriba el logotipo, un poquito más pequeño, un menú colapsado
   // con 3 rayas a la derecha y la barra de buscar, todo en primera línea, que no haya 2 líneas»): logo | buscar | ☰.
@@ -190,14 +139,14 @@ export default function CabeceraSitio({ raizId, ruta, simple = false, vistaInici
       <div className="flex min-w-0 items-center justify-center gap-1.5 [grid-area:marca] sm:gap-3">
         {/* TOCANDO EL LOGO SE ELIGE EL DISEÑO (2026-11-27, Eugenio): the picture opens «Diseño 1 / Diseño 2»;
             the name still goes home. */}
-        {icono && <SelectorDiseno titulo={raiz?.titulo || ''}>{(/^(https?:|\/)/.test(icono)
+        {icono && <Link to="/" className="shrink-0 rounded-lg transition-transform hover:scale-105" aria-hidden tabIndex={-1}>{(/^(https?:|\/)/.test(icono)
           ? <img src={miniatura(icono, 128)} alt={raiz ? `Logo de ${raiz.titulo}` : ''} className="h-[30px] w-[30px] shrink-0 rounded-lg object-contain sm:h-[44px] sm:w-[44px] lg:h-[48px] lg:w-[48px]" />
-          : <span className="text-[1.6rem] leading-none">{icono}</span>)}</SelectorDiseno>}
+          : <span className="text-[1.6rem] leading-none">{icono}</span>)}</Link>}
       <Link to="/" className="flex min-w-0 items-center" aria-label={raiz ? `${raiz.titulo} · inicio` : 'Inicio'}>
         {raiz && (
           <span className="inline-grid min-w-0 leading-none">
-            <span className="whitespace-nowrap text-[1rem] font-black tracking-tight text-slate-900 min-[380px]:text-[1.08rem] sm:text-[1.76rem] lg:text-[2rem]">{loco ? NOMBRE_LOCO : raiz.titulo}</span>
-            {(loco || eslogan) && <Eslogan key={loco ? 'loco' : 'luz'} texto={loco ? ESLOGAN_LOCO : eslogan!} />}
+            <span className="whitespace-nowrap text-[1rem] font-black tracking-tight text-slate-900 min-[380px]:text-[1.08rem] sm:text-[1.76rem] lg:text-[2rem]">{raiz.titulo}</span>
+            {eslogan && <Eslogan texto={eslogan} />}
           </span>
         )}
       </Link>
@@ -205,12 +154,12 @@ export default function CabeceraSitio({ raizId, ruta, simple = false, vistaInici
       <div className="hidden min-w-0 items-center justify-end gap-2 [grid-area:acciones] sm:flex">
         {participa}
         <SelectorIdioma />
-        <BotonLoco loco={loco} cambiar={cambiarLoco} />
+        <AccesoEquipo raizId={raizId} />
       </div>
       <MenuMovil>
         {participa}
-        <SelectorIdioma />
-        <BotonLoco loco={loco} cambiar={cambiarLoco} />
+        <SelectorIdioma enMenu />
+        <AccesoEquipo raizId={raizId} />
       </MenuMovil>
     </header>
   );
@@ -350,7 +299,7 @@ function CabeceraProyecto({ raiz, icono, proyecto, participa, oculta }: {
       </div>
       <MenuMovil>
         {participa}
-        <SelectorIdioma />
+        <SelectorIdioma enMenu />
       </MenuMovil>
     </header>
   );

@@ -178,19 +178,20 @@ export default function AltaBoletin({ raizId, nombre, responsable, oscuro = true
   return (
     <section ref={refSeccion} aria-labelledby="boletin-titulo" data-boletin data-fondo-oscuro={oscuro ? '' : undefined}>
       {/* La línea de abajo va DENTRO del contenedor, como la de la barra legal del pie: las dos miden lo mismo. */}
+      {/* DE ARRIBA ABAJO Y MÁS ESCUETA (2026-12-02, Eugenio: «esta sección haz que sea más escueta y de arriba a abajo en
+          vez de izquierda y derecha»): one centred column, the title smaller, one short line, then the form. */}
       <div style={colorLinea ? { borderColor: colorLinea } : undefined}
-        className={cn('mx-auto grid max-w-[calc(576px+50vw)] gap-6 border-b px-5 py-9 @2xl:px-8 @2xl:py-12 @4xl:grid-cols-[minmax(0,1fr)_minmax(0,29rem)] @4xl:items-center @4xl:gap-14', !colorLinea && t.borde)}>
-        <div className="min-w-0">
+        className={cn('mx-auto max-w-[calc(576px+50vw)] border-b px-5 py-8 @2xl:px-8 @2xl:py-10', !colorLinea && t.borde)}>
+        <div className="mx-auto grid max-w-xl gap-4">
+        <div className="min-w-0 text-center">
           <p className={cn('inline-flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.18em]', t.marca)}>
             <Mail className="h-3.5 w-3.5" aria-hidden /> Boletín
           </p>
-          <h2 id="boletin-titulo" className={cn('mt-2 text-balance text-[22px] font-black leading-tight tracking-tight @2xl:text-[28px]', t.titulo)}>
+          <h2 id="boletin-titulo" className={cn('mt-1.5 text-balance text-[20px] font-black leading-tight tracking-tight @2xl:text-[24px]', t.titulo)}>
             {/* El nombre del sitio no se parte en dos líneas («Luz & / Humanidad»), si es corto. */}
             Las novedades de {nombre.length <= 24 ? nombre.replace(/ /g, '\u00a0') : nombre}, en tu correo
           </h2>
-          <p className={cn('mt-2 max-w-md text-[15px] leading-relaxed', t.texto)}>
-            Lo nuevo de los proyectos, cuando haya algo que contar. Te das de baja cuando quieras.
-          </p>
+          <p className={cn('mt-1.5 text-[14px] leading-relaxed', t.texto)}>Lo nuevo de los proyectos. Te das de baja cuando quieras.</p>
         </div>
 
         <div className="min-w-0">
@@ -240,7 +241,7 @@ export default function AltaBoletin({ raizId, nombre, responsable, oscuro = true
                 </label>
               </div>
               {errores.consentimiento && <p id="boletin-error-acepto" className={cn('mt-1 pl-9 text-sm font-semibold', t.error)}>{errores.consentimiento}</p>}
-              <p id="boletin-capa" className={cn('mt-2 pl-9 text-xs leading-relaxed', t.suave)}>{capaBasica('boletin', responsable)}</p>
+              <p id="boletin-capa" className={cn('mt-1.5 pl-9 text-[11.5px] leading-snug', t.suave)}>{capaBasica('boletin', responsable)}</p>
 
               {/* El campo trampa (ver `formularios.ts`). */}
               <div aria-hidden="true" className="absolute -left-[10000px] h-px w-px overflow-hidden">
@@ -249,6 +250,7 @@ export default function AltaBoletin({ raizId, nombre, responsable, oscuro = true
               <input type="hidden" name="inicio" value={inicio} />
             </form>
           )}
+        </div>
         </div>
       </div>
       {dialogo && raizId && <DialogoBoletin {...dialogo} raizId={raizId} nombre={nombre} onCerrar={() => { setDialogo(null); limpiarAncla(); }} />}
