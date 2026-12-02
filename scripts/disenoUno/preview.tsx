@@ -29,9 +29,22 @@ const grupos0 = [
 const grupos = grupos0.map(g => ({ ...g, vision: VISIONES[g.icono] || null }));
 const FOTOS = ['bosque-sintropico/portada.jpg', 'observatorio-polarizacion/portada.jpg', 'estudio-conciencia/mapa-teoria-sintergica.jpg', ''];
 const conFoto = (f: any, i: number) => ({ ...f, orden: i, pagina: { ...f.pagina, imagen: FOTOS[i % 4] ? `file://${process.cwd()}/public/${FOTOS[i % 4]}` : null } });
+// Summaries as production had them on 2026-12-02 (pagina.resumen), for the impact line of the gallery.
+const RESUMEN: Record<string, string> = {
+  'Luz para Kenia': 'Luz para Kenia: 20.000 euros para llevar energía solar a familias rurales sin electricidad',
+  'Luz del Amazonas': 'Lámparas solares en vez de queroseno para más de 3.000 familias del Amazonas brasileño',
+  'Cañada Solar': 'Cañada Solar llevó energía solar a unas 100 familias de la Cañada Real sin luz',
+  'Hogar Lázaro Solar': 'Un préstamo colectivo llevó placas solares y aerotermia al hogar Lázaro de Madrid',
+  'Comunidad Solar Mazarrón': 'Autoconsumo remoto en Mazarrón: placas solares para quien no puede ponerlas en casa',
+  'Comunidad Villalbilla': 'Comunidad energética de Villalbilla: un colegio público ya reparte energía solar entre sus vecinos',
+  'Comunidad Ikigaia': 'Ikigaia, la ecoaldea intergeneracional que se forma en 240 hectáreas de Periana (Málaga)',
+  'Comunidad Oasis del Jarama': 'Oasis del Jarama, la comunidad de vivienda natural que Light Humanity impulsa en Madrid',
+  'Comunidad y Ecoaldea Villabosque': 'La ecoaldea Villabosque nació en un antiguo campo de paintball de Villaviciosa de Odón',
+};
+const conResumen = (f: any) => ({ ...f, pagina: { ...f.pagina, resumen: RESUMEN[f.pagina.titulo] || '' } });
 const benef = [
-  { titulo: 'Innovación en Energía', icono: 'Energía', filas: ['Luz para Kenia', 'Luz del Amazonas', 'Cañada Solar', 'Hogar Lázaro Solar', 'Comunidad Solar Mazarrón', 'Comunidad Villalbilla'].map((t, i) => conFoto(F('B' + i, t), i * 2)) },
-  { titulo: 'Innovación en Vivienda', icono: 'Vivienda', filas: ['Comunidad Ikigaia', 'Comunidad Oasis del Jarama', 'Comunidad y Ecoaldea Villabosque'].map((t, i) => conFoto(F('V' + i, t), i * 2 + 1)) },
+  { titulo: 'Innovación en Energía', icono: 'Energía', filas: ['Luz para Kenia', 'Luz del Amazonas', 'Cañada Solar', 'Hogar Lázaro Solar', 'Comunidad Solar Mazarrón', 'Comunidad Villalbilla'].map((t, i) => conResumen(conFoto(F('B' + i, t), i * 2))) },
+  { titulo: 'Innovación en Vivienda', icono: 'Vivienda', filas: ['Comunidad Ikigaia', 'Comunidad Oasis del Jarama', 'Comunidad y Ecoaldea Villabosque'].map((t, i) => conResumen(conFoto(F('V' + i, t), i * 2 + 1))) },
 ];
 const principios = { titulo: 'Nuestros principios', texto: 'Los valores que guían cada innovación del laboratorio.', lista: [
   { id: 'a', icono: 'escalas', titulo: 'De abajo hacia arriba', resumen: 'Innovamos desde la persona hacia el planeta.' },
