@@ -115,9 +115,14 @@ export default function PortadaDisenoDos({ grupos, beneficiarias, destino, nombr
 
   return (
     <div data-diseno="2" className="pb-10">
-      <section aria-label="Áreas de innovación" className="grid items-center gap-x-10 gap-y-6 pt-4 sm:pt-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-        <Rueda secciones={secciones} actual={actual} abierta={abierta} elegir={elegir} logo={logo} marca={marca}
-          destino={destino} nombreFila={nombreFila} estadoDe={estadoDe} />
+      {/* Top-aligned, and on a computer the wheel stays in view while the column beside it is read: an area with a
+          long vision and seven projects makes that column taller than the screen, and centred the wheel slid down out
+          of sight (seen in production with Política, 2026-12-02). */}
+      <section aria-label="Áreas de innovación" className="grid items-start gap-x-10 gap-y-6 pt-4 sm:pt-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+        <div className="min-w-0 lg:sticky lg:top-24">
+          <Rueda secciones={secciones} actual={actual} abierta={abierta} elegir={elegir} logo={logo} marca={marca}
+            destino={destino} nombreFila={nombreFila} estadoDe={estadoDe} />
+        </div>
         <div id="rueda-panel" className="min-w-0">
           {actual
             ? <PanelArea s={actual} otras={secciones.filter(s => s !== actual)} elegir={elegir} destino={destino} nombreFila={nombreFila} estadoDe={estadoDe} />
@@ -143,7 +148,7 @@ function Rueda({ secciones, actual, abierta, elegir, logo, marca, destino, nombr
   const c = actual ? colorDe(actual.area) : null;
 
   return (
-    <div className="relative mx-auto aspect-square w-full max-w-[min(680px,82vh)] select-none [container-type:inline-size]">
+    <div className="relative mx-auto aspect-square w-full max-w-[min(680px,calc(100vh-130px))] select-none [container-type:inline-size]">
       {/* The circumference and the spokes */}
       <svg viewBox="0 0 100 100" aria-hidden className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
         <circle cx={50} cy={50} r={ANILLO} fill="none" strokeWidth={0.3}
