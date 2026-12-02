@@ -1,4 +1,4 @@
-# Generates src/components/politica/regionesEspana.ts: the 17 peninsular/insular communities (no Canarias, Ceuta,
+# Generates src/components/politica/regionesEspana.ts: the 16 communities left (no Canarias, Ceuta,
 # Melilla) as simplified SVG paths for the «Mapas de los retos sociales» card, from public/geo/spain_regions.json.
 # Projection: x = lon * cos(40°), y = -lat, fitted into a box; Douglas-Peucker in degrees.
 import json, math
