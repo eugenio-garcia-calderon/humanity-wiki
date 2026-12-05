@@ -11,6 +11,7 @@ const INDICE: { id: string; titulo: string }[] = [
   { id: 'que-es', titulo: 'Qué es' },
   { id: 'cuenta', titulo: 'Tu cuenta y tu primer plan' },
   { id: 'activos', titulo: 'Activos e inversión' },
+  { id: 'inversiones', titulo: 'Todas las inversiones' },
   { id: 'ingresos', titulo: 'Ingresos' },
   { id: 'gastos', titulo: 'Gastos fijos y variables' },
   { id: 'resumen', titulo: 'El resumen financiero' },
@@ -83,6 +84,16 @@ export default function Manual() {
             </ul>
             <p><strong>«Añadir activo»</strong> abre una ventana con su formulario: nombre, tipo, descripción, ubicación, valor, vida útil, imagen, la primera partida de inversión, cómo gana dinero (con lo que ingresaría el primer año) y sus gastos al mes. No se crea nada hasta pulsar «Crear activo»; después se abre su página, donde todo se puede cambiar y completar.</p>
             <p>El orden de los activos se cambia con las flechas de cada tarjeta.</p>
+          </S>
+
+          <S id="inversiones" titulo="Todas las inversiones">
+            <ul>
+              <li>La pestaña <strong>«Inversiones»</strong> reúne todas las partidas del proyecto: las de cada activo (son las mismas que en su página; cambiarlas aquí o allí es lo mismo) y las <strong>independientes</strong>, que no son de ningún activo: un estudio, una licencia, la marca, la web…</li>
+              <li>Arriba, el total, lo que va a activos, lo independiente y lo ya pagado; debajo, a dónde va el dinero y en qué punto está cada presupuesto.</li>
+              <li>La tabla agrupa las partidas por activo, con filtros por activo y por presupuesto. Cada una se cambia ahí mismo, y con su selector «Activo» se pasa a otro activo o se hace independiente; las tareas unidas a ella van con ella.</li>
+              <li>Una inversión independiente tiene su propia <strong>vida útil</strong> (5 años si no la cambias; 0 = no se amortiza, como una fianza). Cuenta en la inversión total, la caja, la amortización, la TIR y el VAN, pero no en el resultado de ningún activo.</li>
+              <li>«Añadir inversión» abre una ventana para crearla, de un activo o independiente. Una tarea puede ir unida a una inversión independiente eligiendo «Todo el proyecto» como activo.</li>
+            </ul>
           </S>
 
           <S id="ingresos" titulo="Ingresos">

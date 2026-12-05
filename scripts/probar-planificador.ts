@@ -1,6 +1,6 @@
 // Checks the engine of the Planificador económico de proyectos (src/components/planificador/modelo.ts).
 // Run: npx tsx scripts/probar-planificador.ts
-import { calcular, limpiarPlan, planNuevo, activoNuevo, ingresoNuevo, gastoNuevo, partidaNueva, rondaNueva, tir, ingresoEn, planParaInversores, plazoTexto, nivelRiesgo, sumarMeses, mesesEntre, ESTACIONALIDAD_PLANA, type Plan } from '../src/components/planificador/modelo';
+import { calcular, limpiarPlan, planNuevo, activoNuevo, ingresoNuevo, gastoNuevo, partidaNueva, rondaNueva, tir, ingresoEn, planParaInversores, plazoTexto, nivelRiesgo, inversionNueva, moverPartida, sumarMeses, mesesEntre, ESTACIONALIDAD_PLANA, type Plan } from '../src/components/planificador/modelo';
 
 let fallos = 0, pasan = 0;
 const cerca = (a: number, b: number, tol = 0.01) => Math.abs(a - b) <= tol;
@@ -92,6 +92,26 @@ ok(rInv.length === 1 && rInv[0].id === 'r1' && rInv[0].responsable === null && r
 ok(conRiesgos.riesgos[2].enDossier === false && conRiesgos.riesgos[2].probabilidad === 'medio', 'un riesgo sin un sí claro se queda dentro');
 ok(nivelRiesgo({ probabilidad: 'alto', gravedad: 'medio' }) === 'alto' && nivelRiesgo({ probabilidad: 'bajo', gravedad: 'alto' }) === 'medio' && nivelRiesgo({ probabilidad: 'bajo', gravedad: 'bajo' }) === 'bajo', 'nivel de un riesgo');
 ok(Array.isArray(limpiarPlan({}).riesgos) && limpiarPlan({}).riesgos.length === 0, 'un plan antiguo tiene la lista de riesgos vacía');
+
+// 7c. Independent investments
+const conGenerales = limpiarPlan(JSON.parse(JSON.stringify(p)));
+const rAntes = calcular(conGenerales);
+const gen = inversionNueva(conGenerales.proyecto.inicio, 'Estudio de viabilidad', 12000); gen.proveedor = 'Consultora'; gen.notas = 'interna'; gen.vidaUtil = 4;
+conGenerales.inversiones.push(gen);
+const rDespues = calcular(conGenerales);
+ok(cerca(rDespues.inversionTotal - rAntes.inversionTotal, 12000), 'una inversión independiente suma a la inversión total');
+ok(cerca(rDespues.anos[0].inversion - rAntes.anos[0].inversion, 12000) && cerca(rDespues.anos[1].amortizacion - rAntes.anos[1].amortizacion, 3000), 'sale de la caja en su mes y se amortiza en su vida útil', `${rDespues.anos[1].amortizacion - rAntes.anos[1].amortizacion}`);
+ok(rDespues.activos.every((a, i) => cerca(a.inversion, rAntes.activos[i].inversion)), 'no cambia la inversión de ningún activo');
+const invGen = planParaInversores(conGenerales).inversiones[0];
+ok(invGen.proveedor === '' && invGen.notas === '' && invGen.importe === 12000, 'al dossier llega sin proveedor ni notas');
+const tareaGen = { id: 'tg', titulo: '', descripcion: '', activoId: null, objetivoId: null, partidaId: gen.id, responsable: null, colaboradores: [], inicio: '2027-01-01', fin: '2027-01-01', estado: 'pendiente' as const };
+conGenerales.tareas.push(tareaGen);
+const destino = conGenerales.activos[0].id;
+moverPartida(conGenerales, gen.id, destino);
+ok(conGenerales.inversiones.length === 0 && conGenerales.activos[0].partidas.some(x => x.id === gen.id) && conGenerales.tareas.find(t => t.id === 'tg')!.activoId === destino, 'mover a un activo: la partida y su tarea van con él');
+moverPartida(conGenerales, gen.id, null);
+ok(conGenerales.inversiones[0]?.id === gen.id && conGenerales.inversiones[0].vidaUtil === conGenerales.activos[0].vidaUtil && !conGenerales.activos[0].partidas.some(x => x.id === gen.id), 'y de vuelta al proyecto, con la vida útil del activo');
+ok(limpiarPlan({}).inversiones.length === 0, 'un plan antiguo no tiene inversiones independientes');
 
 // 8. Payback in words
 ok(plazoTexto(2.4) === '2 años y 5 meses' && plazoTexto(0.999) === '1 año' && plazoTexto(null) === 'Más allá del plan', 'plazo de recuperación en palabras', `${plazoTexto(2.4)} | ${plazoTexto(0.999)}`);

@@ -304,7 +304,7 @@ function Firmas() {
       </div>
       {lista && !lista.length && <p className="mt-4 text-sm text-slate-500">Todavía no ha firmado nadie.</p>}
       {lista && lista.length > 0 && (
-        <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200">
+        <div className="mt-4 relative overflow-x-auto rounded-xl border border-slate-200">
           <table className="w-full min-w-[54rem] border-collapse text-sm">
             <caption className="sr-only">Préstamos firmados</caption>
             <thead><tr className="bg-slate-50 text-left text-[13px] text-slate-600">

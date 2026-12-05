@@ -26,7 +26,7 @@ export default function Activos() {
 }
 
 function Lista() {
-  const { plan, r, cambiar, soloLectura } = usePlanAbierto();
+  const { id, plan, r, cambiar, soloLectura } = usePlanAbierto();
   // A new asset is filled in a window first (NuevoActivo) and created only when it is saved.
   const [nuevo, setNuevo] = useState(false);
   const anadir = () => setNuevo(true);
@@ -72,7 +72,8 @@ function Lista() {
         )}
       {plan.activos.length > 0 && (
         <p className="mt-6 text-sm text-slate-600">
-          Total: <strong className="tabular-nums text-slate-900">{euros(r.inversionTotal)}</strong> de inversión y <strong className="tabular-nums text-slate-900">{euros(r.valorActivos)}</strong> de valor de los activos hoy.
+          Total: <strong className="tabular-nums text-slate-900">{euros(plan.activos.reduce((t, a) => t + a.partidas.reduce((u, q) => u + q.importe, 0), 0))}</strong> de inversión en activos y <strong className="tabular-nums text-slate-900">{euros(r.valorActivos)}</strong> de valor de los activos hoy.
+          {plan.inversiones.length > 0 && <> Además, <strong className="tabular-nums text-slate-900">{euros(plan.inversiones.reduce((t, q) => t + q.importe, 0))}</strong> de inversiones independientes del proyecto.</>} Todas las partidas juntas, en <Link to={`/planificador/${id}/inversiones`} className="font-semibold text-emerald-700 underline">Inversiones</Link>.
         </p>
       )}
     </div>
@@ -149,7 +150,7 @@ function Detalle() {
 
         {ra && ra.anos.length > 0 && (
           <Tarjeta titulo="Año a año">
-            <div className="overflow-x-auto rounded-xl border border-slate-200">
+            <div className="relative overflow-x-auto rounded-xl border border-slate-200">
               <table className="w-full border-collapse text-sm">
                 <caption className="sr-only">Ingresos, gastos y resultado de {a.nombre} por año</caption>
                 <thead><tr className="bg-slate-50"><th scope="col" className="sticky left-0 bg-slate-50 px-3 py-2 text-left font-semibold text-slate-600">{a.nombre || 'Activo'}</th>{ra.anos.map((_, y) => <th key={y} scope="col" className="whitespace-nowrap px-3 py-2 text-right font-semibold text-slate-600">Año {y + 1}</th>)}</tr></thead>
@@ -181,7 +182,7 @@ function Partidas({ a, con }: { a: Activo; con: (f: (x: Activo) => void) => void
   const conP = (pid: string, f: (q: Activo['partidas'][number]) => void) => con(x => { const q = x.partidas.find(y => y.id === pid); if (q) f(q); });
   if (!a.partidas.length) return <p className="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600">Sin partidas. Añade la compra, la obra, el equipamiento, las licencias…</p>;
   return (
-    <div className="overflow-x-auto">
+    <div className="relative overflow-x-auto">
       <table className="w-full min-w-[56rem] border-collapse text-sm">
         <caption className="sr-only">Partidas de inversión de {a.nombre}</caption>
         <thead>

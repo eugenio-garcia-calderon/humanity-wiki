@@ -100,8 +100,8 @@ export default function DossierContenido({ plan, r, paginaId, bloques = [], edit
           </Seccion>
         )}
 
-        {plan.activos.length > 0 && (
-          <Seccion id="activos" titulo="Los activos">
+        {(plan.activos.length > 0 || plan.inversiones.length > 0) && (
+          <Seccion id="activos" titulo={plan.activos.length ? 'Los activos' : 'La inversión'}>
             <div className="grid grid-cols-1 gap-6">
               {plan.activos.map(a => {
                 const ra = r.activos.find(x => x.id === a.id);
@@ -134,6 +134,21 @@ export default function DossierContenido({ plan, r, paginaId, bloques = [], edit
                   </article>
                 );
               })}
+              {plan.inversiones.length > 0 && (
+                // The project's own investments, tied to no asset (`plan.inversiones`): with «partidas» off, only the total.
+                <article className="rounded-2xl border border-slate-200 p-5 print:break-inside-avoid">
+                  <div className="flex flex-wrap items-baseline justify-between gap-3">
+                    <h3 className="text-xl font-bold text-slate-900">{plan.activos.length ? 'Otras inversiones del proyecto' : 'Inversiones del proyecto'}</h3>
+                    <p className="text-lg font-bold tabular-nums text-slate-900">{euros(plan.inversiones.reduce((t, q) => t + q.importe, 0))}</p>
+                  </div>
+                  <p className="mt-1 text-sm text-slate-500">Las que no son de ningún activo: estudios, licencias, la marca…</p>
+                  {d.partidas && (
+                    <ul className="mt-3 grid list-none gap-1 p-0 text-sm">
+                      {plan.inversiones.map(q => <li key={q.id} className="flex justify-between gap-4 border-b border-slate-100 py-1"><span className="text-slate-700">{q.concepto || 'Partida'} <span className="text-slate-400">· {nombreMes(q.mes)}</span></span><span className="tabular-nums text-slate-900">{euros(q.importe)}</span></li>)}
+                    </ul>
+                  )}
+                </article>
+              )}
             </div>
           </Seccion>
         )}
@@ -149,7 +164,7 @@ export default function DossierContenido({ plan, r, paginaId, bloques = [], edit
 
         {plan.deudas.length > 0 && (
           <Seccion id="deuda" titulo="Deuda del proyecto">
-            <div className="overflow-x-auto rounded-xl border border-slate-200">
+            <div className="relative overflow-x-auto rounded-xl border border-slate-200">
               <table className="w-full border-collapse text-sm">
                 <caption className="sr-only">Deudas y préstamos del proyecto</caption>
                 <thead><tr className="bg-slate-50 text-left text-slate-600"><th scope="col" className="px-3 py-2 font-semibold">Concepto</th><th scope="col" className="px-3 py-2 text-right font-semibold">Importe</th><th scope="col" className="px-3 py-2 text-right font-semibold">Interés</th><th scope="col" className="px-3 py-2 font-semibold">Desde</th><th scope="col" className="px-3 py-2 font-semibold">Vence</th><th scope="col" className="px-3 py-2 font-semibold">Garantía</th></tr></thead>

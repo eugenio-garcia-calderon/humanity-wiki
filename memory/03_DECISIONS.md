@@ -2626,3 +2626,6 @@ Eugenio wants to edit the showcase on luzhumanidad.com itself, seeing exactly th
 
 ### 2026-12-05 — Planificador: risks live in the plan, private by default, filtered on the server
 The register is `plan.riesgos` (no table, like the rest of the plan). Each risk carries `enDossier`, false unless explicitly true; `planParaInversores` drops the others and blanks `responsable` and `descripcion` (internal notes), so an internal risk never leaves the server, rather than being hidden by the page. Probability and severity are three steps each; their product sorts the dossier. Alternative: a free 1–5 score (finer, but people do not agree on what a 3 means). The register is not re-sorted while editing (a card would jump away from whoever types in it); the dossier shows the most serious first.
+
+### 2026-12-05 — Planificador: independent investments in their own list, not a `null` asset
+`plan.inversiones` holds investments tied to no asset, each with its own `vidaUtil`; asset lines stay inside their asset. Alternative: one flat list of lines with an optional `activoId` (one place to edit, but every asset page and the engine would filter it, and the useful life would have to be copied onto each line). Moving a line between the two is `moverPartida`, which also re-points its tasks. Cost of switching later: a migration of `config.plan` (≈ 1 hour).

@@ -13676,3 +13676,15 @@ Eugenio: «cuando se añada un nuevo activo, que se haga un pop-up con un formul
 - Nada se guarda hasta «Crear activo»: cancelar no deja activos vacíos. Sin nombre no se crea y lo dice. Al crearlo se abre su página con un aviso de que todo se puede cambiar allí.
 - Arreglado de paso: los paneles (la tarea, el contrato) devolvían el foco al primer campo cada vez que se guardaba el plan, porque su efecto dependía de una función nueva en cada render. Ahora el foco se queda donde está, y al abrir una ventana va a su primer campo, no a la cruz de cerrar.
 - Probado en local con servidor real y Chrome sin ventana, también a 390 px.
+
+### 2026-12-05 — Planificador: pestaña «Inversiones», con las de cada activo y las independientes
+
+Eugenio: «añade una pestaña que agregue todas las inversiones ligadas a un activo o inversiones que puedan ser independientes».
+
+- **Pestaña «Inversiones»** (tras «Activos»): total, en activos, independientes y ya pagado; a dónde va el dinero y en qué punto está cada presupuesto; una tabla agrupada por activo con filtros por activo y por presupuesto, editable en el sitio. Las partidas de un activo son las mismas de su página, no copias.
+- **Inversiones independientes** (`plan.inversiones`): las del proyecto sin activo (estudios, licencias, la marca, la web), con su propia vida útil (5 años por defecto; 0 = no se amortiza). Cuentan en la inversión total, la caja, la amortización, la TIR, el VAN y los presupuestos, no en el resultado de ningún activo.
+- **Mover una partida** entre activos o al proyecto con su selector «Activo» (`moverPartida`): sus tareas van con ella; al salir de un activo se lleva su vida útil para que las cifras no salten.
+- Tareas y calendario aceptan inversiones independientes; el dossier las enseña como «Otras inversiones del proyecto» (sin proveedor ni notas; con «partidas» apagado, solo el total). «Añadir inversión» abre una ventana.
+- Arreglado de paso, ya en producción: en el móvil, la página de un activo con partidas y la nueva tabla se alejaban (zoom) porque las etiquetas ocultas de las tablas (`sr-only`, en posición absoluta) se salían de su contenedor con barra. Todos los contenedores con barra de las tablas son ahora `relative`.
+- Pestañas más cortas para que quepan las once: «Tareas», «Dossier».
+- `probar-planificador.ts`: 39 comprobaciones. Probado en local con servidor real y Chrome sin ventana, también a 390 px (ninguna pestaña más ancha que la pantalla).
