@@ -1,0 +1,43 @@
+# The list of improvements sent through the planner's «¿Qué mejorarías?» button,
+# exported once a week (2026-12-05).
+#
+# The weekly improvements agent runs in a cloud session whose network cannot
+# reach humanity.wiki. GitHub's runners can, so this job reads the public list
+# (`GET /api/sitio/opiniones`, the same one the pop-up shows) and leaves it as
+# an artifact the agent downloads with `gh run download`. It writes nothing
+# anywhere: read-only permissions, no secrets.
+#
+# It runs on Monday before the agent, and can be started by hand
+# (`gh workflow run mejoras-pendientes.yml`) when a fresher list is needed.
+name: Mejoras pendientes del planificador
+
+on:
+  schedule:
+    - cron: '17 7 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  exportar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Leer la lista pública
+        run: |
+          curl -fsS --retry 3 --retry-delay 10 --max-time 30 \
+            "https://humanity.wiki/api/sitio/opiniones?contexto=Planificador%20econ%C3%B3mico%20de%20proyectos" \
+            -o mejoras-planificador.json
+          node -e '
+            const l = require("./mejoras-planificador.json");
+            if (!Array.isArray(l)) { console.error("La respuesta no es una lista"); process.exit(1); }
+            const pend = l.filter(m => m.estado !== "hecha");
+            console.log(`${l.length} notas; ${pend.length} sin hacer`);
+            for (const m of pend) console.log(m.estado.padEnd(10), m.id, m.texto.replace(/\s+/g, " ").slice(0, 140));
+          '
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mejoras-planificador
+          path: mejoras-planificador.json
+          retention-days: 14

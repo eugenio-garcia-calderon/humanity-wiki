@@ -24,6 +24,53 @@ import BotonMicrofono from '../ai/BotonMicrofono';
 
 const MAX_IMAGENES = 3;
 
+// ══ PENDIENTES Y HECHAS (2026-12-05, el Planificador) ══════════════════════
+// Eugenio: «añade dentro de qué mejorarías cuando se abre ese pop-up, permite
+// ver también las mejoras que están pendientes o las mejoras que ya se han hecho
+// para poder hacer un seguimiento del estado de las tareas de mejora». Solo con
+// `contexto` (una herramienta concreta): la lista sale de `/api/sitio/opiniones`,
+// que devuelve las notas del Hormiguero que llegaron por este mismo botón.
+type Seguida = {
+  id: string; texto: string; estado: 'propuesta' | 'esperando' | 'bloqueada' | 'hecha';
+  respuesta: string | null; necesita: string | null; creada: string; actualizada: string;
+};
+const ESTADO_MEJORA: Record<Seguida['estado'], { nombre: string; ayuda: string; clase: string }> = {
+  propuesta: { nombre: 'Recibida', ayuda: 'Está por revisar.', clase: 'bg-slate-200 text-slate-800' },
+  esperando: { nombre: 'En cola', ayuda: 'Aprobada; está por hacer.', clase: 'bg-sky-100 text-sky-900' },
+  bloqueada: { nombre: 'En pausa', ayuda: 'Necesita una decisión antes de hacerse.', clase: 'bg-amber-100 text-amber-900' },
+  hecha: { nombre: 'Hecha', ayuda: 'Ya está hecha.', clase: 'bg-emerald-100 text-emerald-900' },
+};
+const fecha = (x: string) => {
+  const d = new Date(x);
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
+};
+
+function Mejora({ m }: { m: Seguida }) {
+  const [entera, setEntera] = useState(false);
+  const e = ESTADO_MEJORA[m.estado] || ESTADO_MEJORA.propuesta;
+  const larga = m.texto.length > 260;
+  return (
+    <li className="rounded-2xl border border-slate-200 bg-slate-50 p-3" data-mejora={m.estado}>
+      <div className="mb-1.5 flex flex-wrap items-center gap-2">
+        <span title={e.ayuda} className={`rounded-full px-2.5 py-0.5 text-xs font-black ${e.clase}`}>{e.nombre}</span>
+        <span className="text-xs text-slate-500">{m.estado === 'hecha' ? `Hecha el ${fecha(m.actualizada)}` : `Enviada el ${fecha(m.creada)}`}</span>
+      </div>
+      <p className={`whitespace-pre-line break-words text-[15px] leading-snug text-slate-900 ${larga && !entera ? 'line-clamp-4' : ''}`}>{m.texto || 'Opinión con imágenes'}</p>
+      {larga && (
+        <button type="button" onClick={() => setEntera(v => !v)} className="mt-1 text-xs font-bold text-slate-600 underline underline-offset-2 hover:text-slate-900">
+          {entera ? 'Ver menos' : 'Ver entera'}
+        </button>
+      )}
+      {m.estado === 'bloqueada' && m.necesita && (
+        <p className="mt-2 break-words text-sm text-amber-900"><span className="font-bold">Por qué está en pausa:</span> {m.necesita}</p>
+      )}
+      {m.respuesta && (
+        <p className="mt-2 break-words rounded-xl bg-white px-3 py-2 text-sm text-slate-700"><span className="font-bold text-slate-900">Respuesta:</span> {m.respuesta}</p>
+      )}
+    </li>
+  );
+}
+
 /** Reduce una imagen a 1.600 px de lado como mucho y la devuelve como JPEG en `data:`. */
 function reducir(archivo: File): Promise<string> {
   return new Promise((ok, mal) => {
@@ -45,7 +92,8 @@ function reducir(archivo: File): Promise<string> {
 }
 
 /** `lado = 'derecha'` (2026-12-05, el Planificador: «un botón de abajo a la derecha de feedback»): abajo a la derecha, y
- *  la caja se abre desde ahí. `contexto` va delante del texto, para saber en el Hormiguero de qué herramienta viene. */
+ *  la caja se abre desde ahí. `contexto` va delante del texto, para saber en el Hormiguero de qué herramienta viene;
+ *  con él la caja tiene también las pestañas «Pendientes» y «Hechas» (arriba, `ESTADO_MEJORA`). */
 export default function BotonOpinion({ lado = 'centro', contexto }: { lado?: 'centro' | 'derecha'; contexto?: string } = {}) {
   const { pathname, search } = useLocation();
   const [abierto, setAbierto] = useState(false);
@@ -54,6 +102,9 @@ export default function BotonOpinion({ lado = 'centro', contexto }: { lado?: 'ce
   const [trampa, setTrampa] = useState('');
   const [estado, setEstado] = useState<'escribiendo' | 'enviando' | 'hecho'>('escribiendo');
   const [fallo, setFallo] = useState<string | null>(null);
+  const [vista, setVista] = useState<'proponer' | 'pendientes' | 'hechas'>('proponer');
+  const [lista, setLista] = useState<Seguida[] | null>(null);
+  const [listaFallo, setListaFallo] = useState(false);
   const campo = useRef<HTMLTextAreaElement>(null);
   const caja = useRef<HTMLDivElement>(null);
   const selector = useRef<HTMLInputElement>(null);
@@ -67,7 +118,20 @@ export default function BotonOpinion({ lado = 'centro', contexto }: { lado?: 'ce
     if (esFinal) base.current = base.current + sep + t;
   });
 
-  useEffect(() => { if (abierto) campo.current?.focus(); }, [abierto]);
+  useEffect(() => { if (abierto && vista === 'proponer') campo.current?.focus(); }, [abierto, vista]);
+  // La lista se pide cada vez que se abre: entre una vez y otra alguna puede haber cambiado de estado.
+  useEffect(() => {
+    if (!abierto || !contexto) return;
+    const corte = new AbortController();
+    setListaFallo(false);
+    fetch(`/api/sitio/opiniones?contexto=${encodeURIComponent(contexto)}`, { signal: corte.signal })
+      .then(r => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((l: Seguida[]) => setLista(Array.isArray(l) ? l : []))
+      .catch(e => { if (e?.name !== 'AbortError') setListaFallo(true); });
+    return () => corte.abort();
+  }, [abierto, contexto]);
+  const pendientes = (lista || []).filter(m => m.estado !== 'hecha').sort((a, b) => b.creada.localeCompare(a.creada));
+  const hechas = (lista || []).filter(m => m.estado === 'hecha').sort((a, b) => b.actualizada.localeCompare(a.actualizada));
   // Escape o un clic fuera la cierran (lo escrito se queda por si se vuelve a abrir).
   useEffect(() => {
     if (!abierto) return;
@@ -112,7 +176,7 @@ export default function BotonOpinion({ lado = 'centro', contexto }: { lado?: 'ce
           onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); anadir(e.dataTransfer.files); }}>
           {estado === 'hecho' ? (
             <p className="flex items-center justify-center gap-2 py-8 text-base font-bold text-emerald-700" data-opinion-hecha>
-              <Check className="h-5 w-5" /> ¡Gracias! La leeremos para mejorar.
+              <Check className="h-5 w-5" /> ¡Gracias! La leeremos para mejorar.{contexto ? ' La verás en «Pendientes».' : ''}
             </p>
           ) : (
             <>
@@ -120,6 +184,35 @@ export default function BotonOpinion({ lado = 'centro', contexto }: { lado?: 'ce
                 <p className="text-base font-black text-slate-900">¿Qué mejorarías?</p>
                 <button type="button" onClick={() => setAbierto(false)} aria-label="Cerrar" className="grid h-8 w-8 place-items-center rounded-full text-slate-500 hover:bg-slate-100 hover:text-slate-900"><X className="h-4 w-4" /></button>
               </div>
+              {contexto && (
+                <div role="tablist" aria-label="Mejoras" className="mb-3 flex gap-1 rounded-full bg-slate-100 p-1">
+                  {([['proponer', 'Proponer', null], ['pendientes', 'Pendientes', lista ? pendientes.length : null], ['hechas', 'Hechas', lista ? hechas.length : null]] as const).map(([v, nombre, n]) => (
+                    <button key={v} type="button" role="tab" aria-selected={vista === v} onClick={() => setVista(v)} data-pestana-opinion={v}
+                      className={`inline-flex min-w-0 flex-auto items-center justify-center gap-1.5 rounded-full px-2 py-1.5 text-sm font-bold transition-colors ${vista === v ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}>
+                      <span className="truncate">{nombre}</span>
+                      {n !== null && <span className={`rounded-full px-1.5 text-xs tabular-nums ${vista === v ? 'bg-slate-900 text-white' : 'bg-slate-200 text-slate-700'}`}>{n}</span>}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {contexto && vista !== 'proponer' ? (
+                <div role="tabpanel" className="max-h-[min(55vh,28rem)] overflow-y-auto overscroll-contain" data-lista-mejoras={vista}>
+                  {listaFallo ? (
+                    <p className="py-6 text-center text-sm font-semibold text-red-600">No se ha podido cargar la lista. Prueba a cerrar y abrir otra vez.</p>
+                  ) : !lista ? (
+                    <p className="flex items-center justify-center gap-2 py-6 text-sm text-slate-500"><Loader2 className="h-4 w-4 animate-spin" /> Cargando…</p>
+                  ) : (vista === 'pendientes' ? pendientes : hechas).length === 0 ? (
+                    <div className="py-6 text-center text-sm text-slate-600">
+                      <p>{vista === 'pendientes' ? 'No hay mejoras pendientes ahora mismo.' : 'Todavía no hay ninguna mejora hecha.'}</p>
+                      <button type="button" onClick={() => setVista('proponer')} className="mt-2 font-bold text-slate-900 underline underline-offset-2">Proponer una mejora</button>
+                    </div>
+                  ) : (
+                    <ul className="space-y-2">
+                      {(vista === 'pendientes' ? pendientes : hechas).map(m => <Mejora key={m.id} m={m} />)}
+                    </ul>
+                  )}
+                </div>
+              ) : (<>
               <div className="flex items-stretch gap-2">
                 {/* El cuadro, con el micrófono y el botón de imágenes dentro, abajo a la derecha. */}
                 <div className="relative min-w-0 flex-1">
@@ -160,6 +253,7 @@ export default function BotonOpinion({ lado = 'centro', contexto }: { lado?: 'ce
               {fallo && <p className="mt-2 text-xs font-semibold text-red-600">{fallo}</p>}
               {/* Campo trampa: invisible para las personas; los robots lo rellenan y su envío se descarta. */}
               <input type="text" tabIndex={-1} autoComplete="off" aria-hidden value={trampa} onChange={e => setTrampa(e.target.value)} className="absolute -left-[9999px] h-0 w-0 opacity-0" />
+              </>)}
             </>
           )}
         </div>

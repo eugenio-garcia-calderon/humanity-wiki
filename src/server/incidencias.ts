@@ -18,6 +18,7 @@ import type { Express, Request, Response } from 'express';
 import { sql } from 'drizzle-orm';
 import { quienEscribe } from './agentesIA';
 import { guardarArchivo } from './uploads';
+import { aplicarAtendidas } from './mejorasAtendidas';
 
 // ══ LOS CUATRO ESTADOS ═══════════════════════════════════════════════════════
 // `propuesta` es de 2026-08-22 (Eugenio: «las creadas por otros usuarios cada X
@@ -377,6 +378,57 @@ export function registerIncidenciasRoutes(app: Express, db: any) {
       res.status(500).json({ error: 'No se ha podido enviar. Prueba otra vez.' });
     }
   });
+
+  // ══ EL SEGUIMIENTO DENTRO DE «¿QUÉ MEJORARÍAS?» (2026-12-05) ═════════════
+  // Eugenio: «permite ver también las mejoras que están pendientes o las
+  // mejoras que ya se han hecho para poder hacer un seguimiento del estado de
+  // las tareas de mejora». Solo las que llegaron por el botón de una
+  // herramienta con `contexto` (el planificador): su título empieza por
+  // `[contexto]`, que es como `BotonOpinion` las envía.
+  //
+  // QUÉ SALE Y QUÉ NO. El Hormiguero ya es de lectura pública, así que esto no
+  // abre nada nuevo; aun así devuelve MENOS que él: el texto, el estado, la
+  // respuesta y las fechas. Ni quién la escribió, ni desde qué página, ni las
+  // imágenes. Y nunca el tablero de seguridad (`area = 'general'`).
+  app.get('/api/sitio/opiniones', async (req: Request, res: Response) => {
+    const contexto = String(req.query.contexto || '').trim().slice(0, 80);
+    if (contexto.length < 3) return res.status(400).json({ error: 'Falta de qué herramienta son.' });
+    const prefijo = `[${contexto}]`;
+    // `LIKE` trata `%` y `_` como comodines: se escapan para que el contexto se compare tal cual.
+    const patron = `${prefijo.replace(/[\\%_]/g, m => `\\${m}`)}%`;
+    try {
+      const r = await db.execute(sql`
+        -- Las fechas salen como «2026-12-05T18:14:52»: la columna no lleva zona y el formato con espacio
+        -- que da el driver no lo lee Safari (new Date devuelve «Invalid Date»).
+        SELECT id, titulo, detalle, estado, respuesta, necesita,
+          to_char(created_at, 'YYYY-MM-DD"T"HH24:MI:SS') AS creada,
+          to_char(updated_at, 'YYYY-MM-DD"T"HH24:MI:SS') AS actualizada
+        FROM incidencias
+        WHERE archived_at IS NULL AND area = 'general' AND titulo LIKE ${patron}
+        ORDER BY updated_at DESC
+        LIMIT 200
+      `);
+      res.json(r.rows.map((i: any) => {
+        // `detalle` es el texto completo seguido de las imágenes y de «— Opinión enviada desde…»: se queda el texto.
+        const d = String(i.detalle || '');
+        const cortes = ['\n\nImágenes:\n', '\n\n— Opinión enviada desde '].map(c => d.indexOf(c)).filter(n => n >= 0);
+        const cuerpo = (cortes.length ? d.slice(0, Math.min(...cortes)) : d) || String(i.titulo || '');
+        const texto = cuerpo.startsWith(prefijo) ? cuerpo.slice(prefijo.length) : cuerpo;
+        return {
+          id: i.id, texto: texto.trim().slice(0, 1200), estado: i.estado,
+          respuesta: i.respuesta || null, necesita: i.estado === 'bloqueada' ? i.necesita || null : null,
+          creada: i.creada, actualizada: i.actualizada,
+        };
+      }));
+    } catch (e: any) {
+      console.error('opiniones GET:', e?.cause?.message || e);
+      res.status(500).json({ error: 'No se ha podido cargar la lista.' });
+    }
+  });
+
+  // Las notas que el agente semanal ha atendido en el repositorio pasan a su estado al arrancar
+  // (`mejorasAtendidas.ts`). No bloquea el arranque: si falla, se dice en el registro y ya está.
+  aplicarAtendidas(db).catch((e: any) => console.error('[mejoras] no se han podido aplicar:', e?.cause?.message || e?.message || e));
 
   app.get('/api/incidencias/cuenta', async (_req: Request, res: Response) => {
     try {
