@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Mail, Trash2, UserPlus, Users } from 'lucide-react';
+import { Check, Link2, Mail, Trash2, UserPlus, Users } from 'lucide-react';
 import { usePlanAbierto } from '../Shell';
 import { useSesion } from '../AppPlanificador';
 import { Boton, BotonIcono, Campo, EntradaTexto, Insignia, Selector, Tarjeta } from '../ui';
@@ -34,6 +34,12 @@ function Accesos() {
   const leer = useCallback(async () => { const r = await leerEquipo(id); if (r.ok) { setEquipo(r.datos); setFallo(null); } else setFallo(r.error); }, [id]);
   useEffect(() => { void leer(); }, [leer]);
 
+  const [copiado, setCopiado] = useState<string | null>(null);
+  const copiar = async (invId: string, enlace: string) => {
+    try { await navigator.clipboard.writeText(enlace); setCopiado(invId); window.setTimeout(() => setCopiado(c => (c === invId ? null : c)), 2500); }
+    catch { window.prompt('Copia este enlace y pásaselo:', enlace); }
+  };
+
   const enviar = async () => {
     if (!correos.trim()) return;
     setEnviando(true); setHecho(null); setFallo(null);
@@ -42,7 +48,7 @@ function Accesos() {
     if (!r.ok) { setFallo(r.error); return; }
     const d = r.datos;
     const partes = [d.concedidos ? `${cuantos(d.concedidos, 'persona con cuenta ya tiene', 'personas con cuenta ya tienen')} acceso` : '', d.invitados ? `${cuantos(d.invitados, 'invitación', 'invitaciones')} para crear cuenta` : ''].filter(Boolean);
-    setHecho(`${partes.join(' y ') || 'Hecho'}.${d.correoActivo ? ` Se ${d.correos === 1 ? 'ha' : 'han'} enviado ${cuantos(d.correos, 'correo', 'correos')}.` : ' El correo no está activo ahora: avísales tú y pásales el enlace de este plan.'}`);
+    setHecho(`${partes.join(' y ') || 'Hecho'}.${d.correoActivo ? ` Se ${d.correos === 1 ? 'ha' : 'han'} enviado ${cuantos(d.correos, 'correo', 'correos')}.` : ' El correo no está activo ahora: pásales tú su enlace de invitación (botón del enlace, junto a cada invitación).'}`);
     setCorreos(''); void leer();
   };
 
@@ -71,6 +77,8 @@ function Accesos() {
               <span className="min-w-0"><span className="font-semibold text-slate-700">{x.email}</span><span className="block text-xs text-slate-500">Invitación pendiente desde el {new Date(x.created_at).toLocaleDateString('es-ES')}</span></span>
               <span className="flex items-center gap-2">
                 <Insignia tono="ambar">{ROLES[x.rol] || x.rol} · pendiente</Insignia>
+                {/* The same link the e-mail carries: whoever opens it only gives a name and a password (2026-12-05). */}
+                {equipo.puedeGestionar && x.enlace && <BotonIcono etiqueta={copiado === x.id ? 'Enlace copiado' : `Copiar el enlace de invitación de ${x.email}`} onClick={() => void copiar(x.id, x.enlace!)}>{copiado === x.id ? <Check className="h-4 w-4" /> : <Link2 className="h-4 w-4" />}</BotonIcono>}
                 {equipo.puedeGestionar && <BotonIcono etiqueta={`Anular la invitación a ${x.email}`} peligro onClick={async () => { const r = await anularInvitacion(id, x.id); if (r.ok) void leer(); else setFallo(r.error); }}><Trash2 className="h-4 w-4" /></BotonIcono>}
               </span>
             </li>
