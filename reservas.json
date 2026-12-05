@@ -1,10 +1,3 @@
 {
-  "reservas": [
-    {
-      "agente": "prog1",
-      "ruta": "src/components/sitio/BotonOpinion.tsx",
-      "motivo": "Pendientes y hechas dentro de ¿Qué mejorarías?",
-      "desde": "2026-12-05T17:11:18.628Z"
-    }
-  ]
+  "reservas": []
 }
