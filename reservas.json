@@ -1,3 +1,10 @@
 {
-  "reservas": []
+  "reservas": [
+    {
+      "agente": "prog1",
+      "ruta": "drizzle/0257_planificador_economico.sql",
+      "motivo": "Planificador económico de proyectos: cuentas abiertas en luzhumanidad.com, proyecto y página",
+      "desde": "2026-12-05T09:34:34.589Z"
+    }
+  ]
 }
