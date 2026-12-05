@@ -13730,3 +13730,16 @@ Eugenio: «no veo el botón de "hacer préstamo" en el link web del dossier». E
 - **Pestaña Dossier**: un aviso dice qué hace el botón ahora mismo («lleva a firmar la ronda abierta» o «hasta que abras una ronda solo dice que aún no hay ninguna», con cuántas hay en borrador) y enlaza a Financiación › Rondas.
 - Manual: la apertura de la ronda lo explica.
 - Probado en local con servidor real y Chrome sin ventana, en escritorio y a 390 px: dossier publicado sin ronda (dos botones, cierre «sin ronda», la página del préstamo lo dice) y con ronda abierta (tres botones, como antes).
+
+### 2026-12-05 — Planificador: pegar una imagen donde se pide una
+
+Eugenio: «permite pegar una imagen cuando se piden imágenes de proyectos o activos».
+
+- **`SubirImagen`** (`planificador/ui.tsx`), que es el único campo de imagen del planificador (portada en el cuestionario y en Ajustes, imagen en la página del activo y en la ventana «Añadir activo»):
+  - **Pegar en cualquier parte de la pantalla** (Ctrl+V / ⌘V) cuando ese es el único campo de imagen montado, que hoy es siempre así. Si el pegado cae en un campo de texto y lleva texto, se deja: es alguien escribiendo.
+  - **Pegar con el recuadro de la imagen seleccionado** (se puede pulsar y tiene foco visible), por si algún día hay dos.
+  - **Botón «Pegar»**, que lee el portapapeles: es la forma en el móvil. Si el navegador no lo permite, dice cómo hacerlo con el teclado.
+  - **Arrastrar** un archivo al recuadro.
+  - El recuadro vacío lo dice: «Pégala aquí (Ctrl+V) o arrástrala».
+- Manual: la sección de activos lo explica.
+- Probado en local con Chrome sin ventana: pegar sin foco en Ajustes (portada), pegar texto en un campo (no se toca la imagen), pegar con el recuadro seleccionado en un activo, el botón «Pegar» leyendo el portapapeles, y pegar mientras se escribe el nombre en «Añadir activo» (va a la imagen de la ventana).

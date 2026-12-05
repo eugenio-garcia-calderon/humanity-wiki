@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
-import { ImagePlus, Loader2, Trash2, X } from 'lucide-react';
+import { ClipboardPaste, ImagePlus, Loader2, Trash2, X } from 'lucide-react';
 import { cn } from '../../utils/cn';
 import { miniatura } from '../../utils/miniatura';
 import { subirImagen } from './api';
@@ -164,28 +164,93 @@ export function Interruptor({ activo, onCambio, etiqueta, descripcion, disabled 
   );
 }
 
-/** A picture with «change» and «remove». Uploads on choosing. */
+// ── PASTING A PICTURE (2026-12-05, Eugenio: «permite pegar una imagen cuando se piden imágenes de proyectos o
+// activos») ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+// Three ways in, besides «Añadir»: paste anywhere on the screen when this is the only picture field on it (the cover in
+// Ajustes and the questionnaire, an asset's page, the new-asset window: always one); paste with the picture's box
+// focused (click it); or the «Pegar» button, which reads the clipboard and is the way on a phone. Dropping a file on
+// the box works too. A paste into a text field that carries text is left alone: that is someone writing.
+const camposImagen = new Set<symbol>();
+const esEditable = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+function imagenDe(datos: DataTransfer | null): File | null {
+  if (!datos) return null;
+  const f = [...datos.files].find(x => x.type.startsWith('image/'));
+  if (f) return f;
+  const item = [...datos.items].find(i => i.kind === 'file' && i.type.startsWith('image/'));
+  return item?.getAsFile() ?? null;
+}
+const ATAJO = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘V' : 'Ctrl+V';
+
+/** A picture with «change», «paste» and «remove». Uploads on choosing. */
 export function SubirImagen({ url, onCambio, etiqueta = 'Imagen', alto = 'h-40', disabled }: { url: string | null; onCambio: (url: string | null) => void; etiqueta?: string; alto?: string; disabled?: boolean }) {
   const [subiendo, setSubiendo] = useState(false);
   const [fallo, setFallo] = useState<string | null>(null);
+  const [encima, setEncima] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  const elegir = async (f: File | undefined) => {
+  const caja = useRef<HTMLDivElement>(null);
+  const elegir = async (f: File | null | undefined) => {
     if (!f) return;
     setSubiendo(true); setFallo(null);
     const r = await subirImagen(f);
     setSubiendo(false);
     if (r.ok) onCambio(r.datos); else setFallo(r.error);
   };
+  const elegirRef = useRef(elegir);
+  elegirRef.current = elegir;
+
+  // Paste anywhere on the screen, while this is the only picture field mounted.
+  useEffect(() => {
+    if (disabled) return;
+    const yo = Symbol('imagen');
+    camposImagen.add(yo);
+    const pegar = (e: ClipboardEvent) => {
+      if (e.defaultPrevented || camposImagen.size !== 1) return;
+      if (esEditable(e.target) && e.clipboardData?.getData('text/plain')) return;
+      const f = imagenDe(e.clipboardData);
+      if (!f) return;
+      e.preventDefault();
+      caja.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      void elegirRef.current(f);
+    };
+    document.addEventListener('paste', pegar);
+    return () => { camposImagen.delete(yo); document.removeEventListener('paste', pegar); };
+  }, [disabled]);
+
+  const pegarConBoton = async () => {
+    setFallo(null);
+    try {
+      if (!navigator.clipboard?.read) throw new Error('sin portapapeles');
+      for (const item of await navigator.clipboard.read()) {
+        const tipo = item.types.find(t => t.startsWith('image/'));
+        if (tipo) { const b = await item.getType(tipo); await elegir(new File([b], `pegada.${tipo.split('/')[1] || 'png'}`, { type: tipo })); return; }
+      }
+      setFallo('No hay ninguna imagen copiada. Copia la imagen (botón derecho › «Copiar imagen») y vuelve a pulsar «Pegar».');
+    } catch {
+      setFallo(`Este navegador no deja pegar con el botón: pulsa en el recuadro de la imagen y pega con ${ATAJO}.`);
+    }
+  };
+
   return (
     <div className="grid grid-cols-1 gap-1.5">
-      <div className={cn('group relative overflow-hidden rounded-xl border border-slate-200 bg-slate-50', alto)}>
+      <div ref={caja} tabIndex={disabled ? undefined : 0} aria-label={disabled ? undefined : `${etiqueta}: pulsa aquí y pega una imagen con ${ATAJO}, o arrástrala`}
+        onPaste={disabled ? undefined : e => { const f = imagenDe(e.clipboardData); if (f) { e.preventDefault(); void elegir(f); } }}
+        onDragOver={disabled ? undefined : e => { if ([...e.dataTransfer.items].some(i => i.kind === 'file')) { e.preventDefault(); setEncima(true); } }}
+        onDragLeave={() => setEncima(false)}
+        onDrop={disabled ? undefined : e => { setEncima(false); const f = imagenDe(e.dataTransfer); if (f) { e.preventDefault(); void elegir(f); } }}
+        data-subir-imagen
+        className={cn('group relative overflow-hidden rounded-xl border bg-slate-50 outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus:border-slate-900', encima ? 'border-slate-900 ring-2 ring-slate-900' : 'border-slate-200', alto)}>
         {url ? <img src={miniatura(url, 800)} alt="" className="h-full w-full object-cover" />
-          : <div className="grid h-full place-items-center text-sm text-slate-400"><span className="flex flex-col items-center gap-1"><ImagePlus className="h-7 w-7" aria-hidden />Sin imagen</span></div>}
+          : <div className="grid h-full place-items-center px-3 text-center text-sm text-slate-400">
+              <span className="flex flex-col items-center gap-1"><ImagePlus className="h-7 w-7" aria-hidden />Sin imagen
+                {!disabled && <span className="text-xs">Pégala aquí ({ATAJO}) o arrástrala</span>}</span>
+            </div>}
+        {!disabled && url && <span aria-hidden className="pointer-events-none absolute inset-x-2 bottom-2 hidden rounded-lg bg-slate-900/80 px-2 py-1 text-center text-xs font-semibold text-white group-focus:block">Pega otra imagen con {ATAJO} para cambiarla</span>}
         {subiendo && <div className="absolute inset-0 grid place-items-center bg-white/70"><Loader2 className="h-6 w-6 animate-spin text-slate-600" aria-label="Subiendo" /></div>}
       </div>
       {!disabled && (
         <div className="flex flex-wrap gap-2">
           <Boton tamano="pequeno" onClick={() => input.current?.click()} disabled={subiendo}><ImagePlus className="h-4 w-4" aria-hidden />{url ? `Cambiar ${etiqueta.toLowerCase()}` : `Añadir ${etiqueta.toLowerCase()}`}</Boton>
+          <Boton tamano="pequeno" onClick={() => void pegarConBoton()} disabled={subiendo} title="Pegar una imagen copiada"><ClipboardPaste className="h-4 w-4" aria-hidden />Pegar</Boton>
           {url && <Boton tamano="pequeno" variante="fantasma" onClick={() => onCambio(null)}><Trash2 className="h-4 w-4" aria-hidden />Quitar</Boton>}
           <input ref={input} type="file" accept="image/*" className="sr-only" aria-label={`Elegir ${etiqueta.toLowerCase()}`} onChange={e => { void elegir(e.target.files?.[0]); e.target.value = ''; }} />
         </div>

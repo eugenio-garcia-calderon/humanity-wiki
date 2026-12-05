@@ -77,7 +77,7 @@ export default function Manual() {
           <S id="activos" titulo="Activos e inversión">
             <p>Un <strong>activo</strong> es cada cosa en la que invierte el proyecto: un terreno, un edificio, un albergue, un restaurante, un equipamiento, un vehículo… Cada uno tiene:</p>
             <ul>
-              <li><strong>Nombre, tipo, descripción, ubicación e imagen.</strong> La descripción y la imagen salen en el dossier.</li>
+              <li><strong>Nombre, tipo, descripción, ubicación e imagen.</strong> La descripción y la imagen salen en el dossier. Cualquier imagen (la del activo o la portada del proyecto) se puede elegir de tus archivos, arrastrar al recuadro o <strong>pegar</strong>: copia la imagen y pulsa Ctrl+V (⌘V en Mac) en esa pantalla, o el botón «Pegar» en el móvil.</li>
               <li><strong>Valor hoy:</strong> lo que vale ahora según vuestra valoración o una tasación. La suma es el «valor de los activos».</li>
               <li><strong>Vida útil:</strong> los años en que se amortiza su inversión. Se propone según el tipo (33 años una edificación, 10 un negocio o un equipamiento, 6 un vehículo, 0 un terreno, que no se amortiza).</li>
               <li><strong>Partidas de inversión:</strong> cada gasto concreto, con su <strong>concepto</strong>, <strong>importe</strong>, <strong>con quién</strong> (proveedor), el <strong>estado de su presupuesto</strong> (por pedir, pedido, recibido, aceptado, pagado), la <strong>fecha prevista</strong> (mes) y notas.</li>
