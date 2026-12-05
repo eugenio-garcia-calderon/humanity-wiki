@@ -4,6 +4,7 @@ import { AlertTriangle, Construction } from 'lucide-react';
 import { esBloqueDatos, TIPOS_BLOQUE_DATOS, type Bloque, type TipoBloqueDatos } from '../../utils/bloques';
 import type { OpcionBloque } from '../knowledge/SelectorBloques';
 import type { DefinicionBloque, PropsEditor } from './tipos';
+import { esPiezaDeOtraVersion } from '../../utils/recargaPorVersion';
 
 // ============================================================================
 // EL REGISTRO DE BLOQUES DE DATOS (2026-10-18, Wikiproducts, frente W0)
@@ -73,12 +74,20 @@ export const OPCIONES_BLOQUES_DATOS: (OpcionBloque & { tipo: TipoBloqueDatos })[
 /** Los `datos` con los que nace un bloque de este tipo. */
 export const datosIniciales = (tipo: unknown) => bloqueRegistrado(tipo)?.datosIniciales?.();
 
-class Aislado extends Component<{ tipo: string; children: ReactNode }, { fallo: boolean }> {
-  state = { fallo: false };
-  static getDerivedStateFromError() { return { fallo: true }; }
+class Aislado extends Component<{ tipo: string; children: ReactNode }, { fallo: boolean; version: boolean }> {
+  state = { fallo: false, version: false };
+  // A piece of an older build (the tab was open across a deploy, 2026-12-05): the page normally reloads by itself
+  // (`utils/recargaPorVersion.ts`); if it already tried, the block says what happened and how to fix it.
+  static getDerivedStateFromError(e: unknown) { return { fallo: true, version: esPiezaDeOtraVersion(e) }; }
   componentDidCatch(e: unknown) { console.error(`[bloquesDatos:${this.props.tipo}]`, e); }
   render() {
     if (!this.state.fallo) return this.props.children;
+    if (this.state.version) return (
+      <p className="flex flex-wrap items-center gap-1.5 text-sm text-slate-500" data-bloque-version-vieja>
+        <AlertTriangle className="h-3.5 w-3.5" /> Hay una versión nueva de la web.
+        <button type="button" onClick={() => window.location.reload()} className="font-semibold text-slate-700 underline underline-offset-2">Recarga la página</button>
+      </p>
+    );
     return (
       <p className="flex items-center gap-1.5 text-sm text-slate-400">
         <AlertTriangle className="h-3.5 w-3.5" /> Este bloque no se ha podido mostrar.

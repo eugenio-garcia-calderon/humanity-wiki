@@ -9,7 +9,10 @@ import {registrarPWA} from './pwa.ts';
 import {instalarAutoscrollArrastre} from './utils/autoscrollArrastre.ts';
 import {instalarRespuestasAmables} from './utils/respuestasAmables.ts';
 import {precargarBloquesDePagina} from './components/bloquesDatos/precarga.ts';
+import {instalarRecargaPorVersion} from './utils/recargaPorVersion.ts';
 
+// First of all: a tab older than the last deploy reloads instead of showing broken blocks (see the file).
+instalarRecargaPorVersion();
 instalarRespuestasAmables();
 instalarAutoscrollArrastre();
 
