@@ -43,7 +43,8 @@ export default function AppPlanificador() {
   const [cargando, setCargando] = useState(true);
   const recargar = useCallback(async () => { setSesion(await miSesion()); setCargando(false); }, []);
   useEffect(() => { void recargar(); }, [recargar]);
-  useEffect(() => { document.documentElement.lang = 'es'; }, []);
+  // The tab says which tool this is (the site's own title is the Lab's). The dossier puts the project's name instead.
+  useEffect(() => { document.documentElement.lang = 'es'; document.title = 'Planificador económico de proyectos · Luz & Humanidad'; }, []);
   const { pathname } = useLocation();
   const esDossier = pathname.includes('/planificador/inversores/');
 
