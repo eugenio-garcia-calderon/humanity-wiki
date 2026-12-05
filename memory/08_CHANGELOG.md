@@ -13743,3 +13743,13 @@ Eugenio: «permite pegar una imagen cuando se piden imágenes de proyectos o act
   - El recuadro vacío lo dice: «Pégala aquí (Ctrl+V) o arrástrala».
 - Manual: la sección de activos lo explica.
 - Probado en local con Chrome sin ventana: pegar sin foco en Ajustes (portada), pegar texto en un campo (no se toca la imagen), pegar con el recuadro seleccionado en un activo, el botón «Pegar» leyendo el portapapeles, y pegar mientras se escribe el nombre en «Añadir activo» (va a la imagen de la ventana).
+
+### 2026-12-05 — Una pestaña abierta antes de un despliegue se recarga sola en vez de enseñar bloques rotos
+
+Eugenio, en luzhumanidad.com: el perfil de María Roca enseñaba «Este bloque no se ha podido mostrar» en lugar del nombre, la foto y las áreas (y por eso salía la pestaña «Áreas» de abajo, que el perfil esconde cuando se pinta).
+
+- **La causa no era la página** (abierta de nuevo con `?sw=off`, se ve bien): cada bloque se descarga en su propio trozo la primera vez que hace falta, y cada despliegue monta una imagen que solo tiene los trozos nuevos. Una pestaña abierta antes pide los nombres viejos (`Lectura-BcnUyl8s.js` antes del despliegue de las 19:00, `Lectura-CzJtr-e9.js` después, sin tocar el perfil) y recibe «Failed to fetch dynamically imported module». Ese día hubo ocho despliegues.
+- **`utils/recargaPorVersion.ts`**, instalado lo primero en `main.tsx`: con `vite:preloadError` la página se recarga, una vez por minuto como mucho (si vuelve a fallar no es una pestaña vieja y recargar sin fin lo escondería). Sin `sessionStorage` no recarga, para no arriesgar un bucle. Vale para los bloques y para cualquier pantalla cargada a trozos (el planificador, las rutas perezosas).
+- **El bloque que aun así no carga** (`bloquesDatos/registro.tsx`, `Aislado`) dice «Hay una versión nueva de la web. Recarga la página», con el botón, en vez de «no se ha podido mostrar», cuando el fallo es un trozo de otra versión.
+- Probado con la compilación de producción en local y Chrome sin ventana: con la pestaña abierta se quita el trozo del Manual del planificador (como hace un despliegue) y al pulsar «Manual» la página se recarga una vez; un segundo fallo antes de un minuto no recarga otra vez; con el trozo de vuelta, el manual se ve.
+- **Las pestañas abiertas antes de este despliegue todavía no tienen el arreglo**: esas hay que recargarlas a mano una vez.

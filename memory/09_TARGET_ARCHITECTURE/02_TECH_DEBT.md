@@ -1239,3 +1239,6 @@ Saved designs from before 2026-11-27 have no `parametros.proyecto`: `proyectoDeD
 - **The weekly agent is a scheduled task in Claude, not in the repository.** If it is deleted or stops, nothing here says so; pending notes just stop moving. The pop-up makes no promise about how often they are reviewed, on purpose.
 - **The list is matched by title prefix** (`[Planificador económico de proyectos]`). Renaming the tool's `contexto` in `AppPlanificador.tsx` splits the history in two, and the workflow's URL has the same string. A `contexto` column on `incidencias` would fix it (≈ 1 hour with the migration).
 - **`mejorasAtendidas.ts` grows forever** (entries are never removed; re-applying is a no-op). At a few hundred entries, prune those older than a year (5 min).
+
+### 2026-12-05 — Deploys delete the previous build's chunks
+Each deploy builds an image with only the new `dist/`, so a tab opened before it cannot load any lazy chunk it had not loaded yet. Today's fix is client-side (`utils/recargaPorVersion.ts`: reload once on `vite:preloadError`). The server-side fix is to keep the last two or three builds' `dist/assets` on a volume and serve the union (≈ 1–2 hours, Dockerfile + compose + a cleanup step); with it a stale tab keeps working without reloading at all.
