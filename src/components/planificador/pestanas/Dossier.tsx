@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Check, Copy, ExternalLink, Eye, Printer } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Check, Copy, ExternalLink, Eye, HandCoins, Printer } from 'lucide-react';
 import { usePlanAbierto } from '../Shell';
 import { Boton, Interruptor, Tarjeta } from '../ui';
 import { CabeceraPestana, Editable } from './comun';
@@ -10,7 +11,9 @@ import { calcular, planParaInversores } from '../modelo';
 // link, print it to PDF, and write its texts on the preview itself, which is exactly what investors will see.
 
 export default function Dossier() {
-  const { plan, cambiar, dossier, soloLectura, estado } = usePlanAbierto();
+  const { id, plan, cambiar, dossier, soloLectura, estado } = usePlanAbierto();
+  const abiertas = plan.rondas.filter(x => x.estado === 'abierta').length;
+  const borradores = plan.rondas.filter(x => x.estado === 'borrador').length;
   const [copiado, setCopiado] = useState(false);
   const inv = useMemo(() => planParaInversores(plan), [plan]);
   const r = useMemo(() => calcular(inv), [inv]);
@@ -47,6 +50,16 @@ export default function Dossier() {
             )}
           </div>
         </Editable>
+        {/* What «Hacer un préstamo» does right now, so the owner is never surprised by it (2026-12-05). */}
+        <p className="mt-5 flex items-start gap-2 rounded-xl bg-amber-50 px-3 py-2.5 text-sm text-amber-950" data-estado-prestamo={abiertas ? 'abierta' : 'sin-ronda'}>
+          <HandCoins className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+          <span>
+            {abiertas
+              ? <>El botón <strong>«Hacer un préstamo»</strong> del dossier lleva al formulario para prestar y firmar {abiertas === 1 ? 'la ronda abierta' : `las ${abiertas} rondas abiertas`}.</>
+              : <>El botón <strong>«Hacer un préstamo»</strong> sale siempre en el dossier, pero hasta que abras una ronda solo dice que aún no hay ninguna abierta y cómo contactar{borradores ? ` (tienes ${borradores === 1 ? 'una ronda' : `${borradores} rondas`} en borrador)` : ''}. </>}
+            {!abiertas && <Link to={`/planificador/${id}/financiacion/rondas`} className="font-bold underline underline-offset-2">Abrir una ronda en Financiación</Link>}
+          </span>
+        </p>
       </Tarjeta>
 
       <section aria-label="Vista previa del dossier" className="overflow-hidden rounded-2xl border border-slate-300 shadow-sm">
