@@ -21,7 +21,7 @@ export default function Dossier() {
   return (
     <div className="grid grid-cols-1 gap-6">
       <CabeceraPestana titulo="Dossier para inversores"
-        texto="El plan como lo lee un inversor: portada, cifras, activos, gráficos, deuda, rondas para firmar, equipo y riesgos. Sin el menú de la herramienta, sin tareas, proveedores, notas ni nombres de acreedores. Escribe los textos directamente sobre la vista previa." />
+        texto="El plan como lo lee un inversor: portada, cifras, activos, gráficos, deuda, rondas para firmar, equipo y los riesgos que elijas. Sin el menú de la herramienta, sin tareas, proveedores, notas, nombres de acreedores ni riesgos internos. Escribe los textos directamente sobre la vista previa." />
 
       <Tarjeta>
         <Editable solo={soloLectura} className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_auto] lg:items-start">

@@ -1,6 +1,6 @@
 import { createContext, lazy, Suspense, useContext, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom';
-import { AlertTriangle, BookOpen, Building2, CalendarDays, Check, ChevronDown, CircleDollarSign, Cloud, CloudOff, FileText, Landmark, LayoutDashboard, LineChart, Loader2, LogOut, Receipt, Settings, Users } from 'lucide-react';
+import { AlertTriangle, BookOpen, Building2, CalendarDays, Check, ChevronDown, CircleDollarSign, Cloud, CloudOff, FileText, Landmark, LayoutDashboard, LineChart, Loader2, LogOut, Receipt, Settings, ShieldAlert, Users } from 'lucide-react';
 import { cn } from '../../utils/cn';
 import { useSesion, Cargando } from './AppPlanificador';
 import { usePlan, useResultado, type EstadoGuardado } from './usePlan';
@@ -16,6 +16,7 @@ const Activos = lazy(() => import('./pestanas/Activos'));
 const Gastos = lazy(() => import('./pestanas/Gastos'));
 const Tareas = lazy(() => import('./pestanas/Tareas'));
 const Financiacion = lazy(() => import('./pestanas/Financiacion'));
+const Riesgos = lazy(() => import('./pestanas/Riesgos'));
 const Equipo = lazy(() => import('./pestanas/Equipo'));
 const DossierPestana = lazy(() => import('./pestanas/Dossier'));
 const Ajustes = lazy(() => import('./pestanas/Ajustes'));
@@ -33,6 +34,7 @@ const PESTANAS = [
   { ruta: 'gastos', nombre: 'Gastos fijos', icono: Receipt },
   { ruta: 'tareas', nombre: 'Tareas y calendario', icono: CalendarDays },
   { ruta: 'financiacion', nombre: 'Financiación', icono: Landmark },
+  { ruta: 'riesgos', nombre: 'Riesgos', icono: ShieldAlert },
   { ruta: 'equipo', nombre: 'Equipo', icono: Users },
   { ruta: 'dossier', nombre: 'Dossier inversores', icono: FileText },
   { ruta: 'ajustes', nombre: 'Ajustes', icono: Settings },
@@ -190,6 +192,7 @@ export default function Shell() {
             <Route path="gastos" element={<Gastos />} />
             <Route path="tareas" element={<Tareas />} />
             <Route path="financiacion" element={<Financiacion />} />
+            <Route path="riesgos" element={<Riesgos />} />
             <Route path="equipo" element={<Equipo />} />
             <Route path="dossier" element={<DossierPestana />} />
             <Route path="ajustes" element={<Ajustes />} />

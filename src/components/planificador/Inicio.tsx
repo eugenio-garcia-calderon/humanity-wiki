@@ -22,7 +22,7 @@ const FUNCIONES = [
   { icono: Building2, titulo: 'Activos e inversiones', texto: 'Cada tierra, edificio o actividad con sus partidas: importe, con quién, si el presupuesto está pedido o cerrado y cuándo.' },
   { icono: LineChart, titulo: 'Ingresos que se calculan', texto: 'Plazas × precio × ocupación con temporadas, unidades vendidas o cuotas fijas, con su crecimiento año a año.' },
   { icono: Wallet, titulo: 'Resumen financiero', texto: 'Inversión, ingresos, gastos fijos y variables, beneficio, caja, TIR, VAN y plazo de recuperación.' },
-  { icono: CalendarDays, titulo: 'Tareas y calendario', texto: 'Objetivos y tareas con responsable, colaboradores, fechas y su partida de presupuesto.' },
+  { icono: CalendarDays, titulo: 'Tareas, calendario y riesgos', texto: 'Objetivos y tareas con responsable, colaboradores, fechas y su partida; y los riesgos, con su solución y su impacto.' },
   { icono: FileSignature, titulo: 'Financiación y firma', texto: 'Tus deudas y vencimientos, y rondas con contrato, garantías y firma online de cada inversor.' },
   { icono: Share2, titulo: 'Para tu equipo e inversores', texto: 'Comparte el plan con tu equipo por correo y el dossier con tus inversores, en web o en PDF.' },
 ];

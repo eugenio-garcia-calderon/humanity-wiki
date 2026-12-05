@@ -23,7 +23,7 @@ import { normalizarDominio } from './dominios';
 // WHAT INVESTORS SEE. Another page (its row never `publico`: see `sincronizarDossier`), made by this module and hung from the plan with a `subpagina` block (so it
 // inherits the plan's team: `madresValidas`): `config.aplicacion = 'planificador-dossier'`, `config.plan = <plan id>`,
 // and one `prestamo` block per published round. The dossier's data come from `/api/planificador/dossier/:pagina`,
-// which reads the plan and returns `planParaInversores` (no tasks, people, suppliers, notes or creditors), to anyone
+// which reads the plan and returns `planParaInversores` (no tasks, people, suppliers, notes, creditors or internal risks), to anyone
 // when the plan says `dossier.publicado`, to the team otherwise. Signatures go through
 // the platform's loan module (`prestamos.ts`, contract in `prestamo/contrato.ts`, mode `directo`): data, contract,
 // signature, transfer receipt, PDF and copies by e-mail. The plan's page is never made public.

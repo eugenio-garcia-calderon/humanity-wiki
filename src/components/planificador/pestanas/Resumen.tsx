@@ -7,6 +7,7 @@ import { usePlanAbierto } from '../Shell';
 import { Cifra, Tarjeta } from '../ui';
 import { GraficoCaja, GraficoResultados } from '../Graficos';
 import { TablaActivos, TablaCaja, TablaResultados } from '../Tablas';
+import { ResumenRiesgos } from './Riesgos';
 import { ESTADOS_PRESUPUESTO, euros, eurosCorto, nombreMes, partidasPorEstado, pct, plazoTexto, cuantos, type EstadoPresupuesto } from '../modelo';
 
 // The financial summary: what the plan adds up to. Every figure comes from `calcular()` (modelo.ts); «Cómo se
@@ -114,6 +115,8 @@ export default function Resumen() {
           <p className="mt-3 text-xs text-slate-500">Los gastos fijos se editan en «Gastos fijos»; los de cada activo (como su gerente o sus suministros), dentro del activo.</p>
         </Tarjeta>
       </div>
+
+      <ResumenRiesgos />
 
       <details className="group rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
         <summary className="cursor-pointer text-base font-bold text-slate-900">Cómo se calcula</summary>

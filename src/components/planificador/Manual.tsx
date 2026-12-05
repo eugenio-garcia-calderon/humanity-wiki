@@ -16,6 +16,7 @@ const INDICE: { id: string; titulo: string }[] = [
   { id: 'resumen', titulo: 'El resumen financiero' },
   { id: 'tareas', titulo: 'Tareas, objetivos y calendario' },
   { id: 'financiacion', titulo: 'Financiación: deudas y rondas' },
+  { id: 'riesgos', titulo: 'Riesgos' },
   { id: 'firma', titulo: 'Cómo firma un inversor' },
   { id: 'equipo', titulo: 'Trabajar en equipo' },
   { id: 'dossier', titulo: 'El dossier para inversores y el PDF' },
@@ -136,6 +137,14 @@ export default function Manual() {
             </ul>
           </S>
 
+          <S id="riesgos" titulo="Riesgos">
+            <ul>
+              <li>Cada riesgo lleva <strong>cómo se va a solucionar</strong> y <strong>el impacto si no se soluciona</strong>, su probabilidad y su gravedad (baja, media o alta), su estado (abierto, solución en marcha, resuelto), un responsable, el activo al que afecta y notas internas.</li>
+              <li>El nivel sale de la probabilidad y la gravedad: alto, medio o bajo. El resumen cuenta los que siguen sin resolver, por nivel.</li>
+              <li><strong>Todos son internos al crearlos.</strong> Con el botón de cada riesgo («Interno» / «En el dossier») eliges, uno a uno, cuáles ven los inversores. En el dossier salen los elegidos, los más graves primero, con su nivel, su estado, cómo se soluciona y su impacto; nunca el responsable ni las notas internas.</li>
+            </ul>
+          </S>
+
           <S id="firma" titulo="Cómo firma un inversor">
             <ul>
               <li>Abre el dossier con el enlace que le envías, lee las condiciones y los riesgos, y rellena sus datos y el importe.</li>
@@ -156,7 +165,7 @@ export default function Manual() {
 
           <S id="dossier" titulo="El dossier para inversores y el PDF">
             <ul>
-              <li>Es el plan como lo lee un inversor, en una página web <strong>sin el menú de la herramienta</strong>: portada, cifras clave, presentación, activos, gráficos y tablas, deuda, rondas para firmar, equipo, riesgos y contacto.</li>
+              <li>Es el plan como lo lee un inversor, en una página web <strong>sin el menú de la herramienta</strong>: portada, cifras clave, presentación, activos, gráficos y tablas, deuda, rondas para firmar, equipo, los riesgos que elijas y contacto.</li>
               <li>En la pestaña «Dossier» escribes sus textos <strong>directamente sobre la vista previa</strong> (los campos con fondo claro). Quien tiene permiso para editar también puede hacerlo desde el propio dossier, con «Editar textos». Las cifras se cambian en el plan.</li>
               <li><strong>Publicar</strong> crea su enlace: lo ve quien lo tenga, no se anuncia en ningún sitio ni lo indexan los buscadores. Sin publicar, solo lo ve tu equipo. Se puede despublicar cuando quieras.</li>
               <li><strong>PDF:</strong> el botón «PDF» abre el dossier con el diálogo de imprimir del navegador: elige «Guardar como PDF».</li>
@@ -174,7 +183,7 @@ export default function Manual() {
           <S id="privacidad" titulo="Qué ve cada uno">
             <ul>
               <li><strong>Tu plan es privado:</strong> solo lo ven las personas a las que das acceso.</li>
-              <li><strong>Los inversores</strong> ven el dossier: nunca las tareas, los objetivos, las personas, los proveedores, las notas, los nombres de los acreedores ni las condiciones de una ronda en borrador.</li>
+              <li><strong>Los inversores</strong> ven el dossier: nunca las tareas, los objetivos, las personas, los proveedores, las notas, los nombres de los acreedores, los riesgos internos ni las condiciones de una ronda en borrador.</li>
               <li><strong>Los datos de quien firma un préstamo</strong> los ve solo quien gestiona el plan.</li>
             </ul>
           </S>

@@ -1,6 +1,6 @@
 // Checks the engine of the Planificador económico de proyectos (src/components/planificador/modelo.ts).
 // Run: npx tsx scripts/probar-planificador.ts
-import { calcular, limpiarPlan, planNuevo, activoNuevo, ingresoNuevo, gastoNuevo, partidaNueva, rondaNueva, tir, ingresoEn, planParaInversores, plazoTexto, sumarMeses, mesesEntre, ESTACIONALIDAD_PLANA, type Plan } from '../src/components/planificador/modelo';
+import { calcular, limpiarPlan, planNuevo, activoNuevo, ingresoNuevo, gastoNuevo, partidaNueva, rondaNueva, tir, ingresoEn, planParaInversores, plazoTexto, nivelRiesgo, sumarMeses, mesesEntre, ESTACIONALIDAD_PLANA, type Plan } from '../src/components/planificador/modelo';
 
 let fallos = 0, pasan = 0;
 const cerca = (a: number, b: number, tol = 0.01) => Math.abs(a - b) <= tol;
@@ -80,6 +80,18 @@ ok(!!rb && rb.iban === '' && !rb.garantias.length && rb.nombre === 'Financiació
 ok(cerca(calcular(inv).anos.at(-1)!.cajaFinal, calcular(conBorrador).anos.at(-1)!.cajaFinal), 'la caja del dossier es la del plan');
 borrador.enPlan = false;
 ok(!planParaInversores(conBorrador).rondas.some(x => x.id === borrador.id), 'una ronda en borrador fuera del plan no llega');
+
+// 7b. Risks: internal unless chosen one by one
+const conRiesgos = limpiarPlan({ ...JSON.parse(JSON.stringify(p)), riesgos: [
+  { id: 'r1', titulo: 'Licencia', solucion: 'Pedirla ya', impacto: 'Abrir un año tarde', enDossier: true, responsable: 'h1', descripcion: 'nota interna' },
+  { id: 'r2', titulo: 'Socio que se va', solucion: 'Pacto de socios', impacto: 'Sin gerente' },
+  { id: 'r3', titulo: 'Sí en texto', enDossier: 'true', probabilidad: 'altisimo' },
+] });
+const rInv = planParaInversores(conRiesgos).riesgos;
+ok(rInv.length === 1 && rInv[0].id === 'r1' && rInv[0].responsable === null && rInv[0].descripcion === '', 'al dossier solo llegan los riesgos marcados, sin responsable ni notas', JSON.stringify(rInv));
+ok(conRiesgos.riesgos[2].enDossier === false && conRiesgos.riesgos[2].probabilidad === 'medio', 'un riesgo sin un sí claro se queda dentro');
+ok(nivelRiesgo({ probabilidad: 'alto', gravedad: 'medio' }) === 'alto' && nivelRiesgo({ probabilidad: 'bajo', gravedad: 'alto' }) === 'medio' && nivelRiesgo({ probabilidad: 'bajo', gravedad: 'bajo' }) === 'bajo', 'nivel de un riesgo');
+ok(Array.isArray(limpiarPlan({}).riesgos) && limpiarPlan({}).riesgos.length === 0, 'un plan antiguo tiene la lista de riesgos vacía');
 
 // 8. Payback in words
 ok(plazoTexto(2.4) === '2 años y 5 meses' && plazoTexto(0.999) === '1 año' && plazoTexto(null) === 'Más allá del plan', 'plazo de recuperación en palabras', `${plazoTexto(2.4)} | ${plazoTexto(0.999)}`);
