@@ -11,6 +11,12 @@
       "ruta": "src/server/cacheCorta.ts",
       "motivo": "Planificador: sus guardados no vacían la memoria corta",
       "desde": "2026-12-05T10:16:15.400Z"
+    },
+    {
+      "agente": "prog1",
+      "ruta": "src/AplicacionDeDominio.tsx",
+      "motivo": "Planificador: ruta /planificador en luzhumanidad.com",
+      "desde": "2026-12-05T10:16:18.292Z"
     }
   ]
 }
