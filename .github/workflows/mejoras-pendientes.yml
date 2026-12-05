@@ -3,9 +3,15 @@
 #
 # The weekly improvements agent runs in a cloud session whose network cannot
 # reach humanity.wiki. GitHub's runners can, so this job reads the public list
-# (`GET /api/sitio/opiniones`, the same one the pop-up shows) and leaves it as
-# an artifact the agent downloads with `gh run download`. It writes nothing
-# anywhere: read-only permissions, no secrets.
+# (`GET /api/sitio/opiniones`, the same one the pop-up shows) and prints it in
+# its log, on one line starting with `MEJORAS_JSON `:
+#
+#   gh run view <id> --log | grep -o 'MEJORAS_JSON .*' | sed 's/^MEJORAS_JSON //'
+#
+# The log and not only the artifact: from the agent's session the artifact
+# download goes to a storage host its network refuses (measured 2026-12-05),
+# while the log comes through the GitHub API. The artifact stays for people.
+# It writes nothing anywhere: read-only permissions, no secrets.
 #
 # It runs on Monday before the agent, and can be started by hand
 # (`gh workflow run mejoras-pendientes.yml`) when a fresher list is needed.
@@ -35,6 +41,7 @@ jobs:
             const pend = l.filter(m => m.estado !== "hecha");
             console.log(`${l.length} notas; ${pend.length} sin hacer`);
             for (const m of pend) console.log(m.estado.padEnd(10), m.id, m.texto.replace(/\s+/g, " ").slice(0, 140));
+            console.log("MEJORAS_JSON " + JSON.stringify(l));
           '
       - uses: actions/upload-artifact@v4
         with:
