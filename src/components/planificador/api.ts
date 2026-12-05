@@ -29,6 +29,9 @@ export const entrar = (email: string, clave: string) => pedir<{ user: any }>('/a
 export const registrarse = (nombre: string, email: string, clave: string) =>
   pedir<{ user: any }>('/api/auth/register', json('POST', { name: nombre.trim(), email: email.trim(), password: clave }));
 export const salir = () => pedir<unknown>('/api/auth/logout', { method: 'POST' });
+/** The invitation behind a sign-up link (`?invitacion=`): the invited address, the plan and who invited. */
+export type Invitacion = { email: string; rol: string; plan: string; titulo: string; de: string; yaTieneCuenta: boolean };
+export const leerInvitacion = (token: string) => pedir<Invitacion>(`/api/planificador/invitacion?t=${encodeURIComponent(token)}`);
 
 // ── Plans ──
 export type ResumenPlan = { id: string; title: string; updated_at: string; mio: boolean; portada: string | null; descripcion: string | null; rol: string };
@@ -61,7 +64,8 @@ export async function guardarPlan(id: string, plan: Plan, versionBase: number): 
 export type Equipo = {
   duenyo: { id: string; nombre: string; email?: string } | null;
   personas: { user_id: string; rol: string; nombre: string; email?: string }[];
-  invitaciones: { id: string; email: string; rol: string; created_at: string }[];
+  /** `enlace`: the signed sign-up link the invitation e-mail carries (null when the server cannot sign). */
+  invitaciones: { id: string; email: string; rol: string; created_at: string; enlace: string | null }[];
   puedeGestionar: boolean; correoActivo: boolean;
 };
 export const leerEquipo = (id: string) => pedir<Equipo>(`/api/planificador/planes/${encodeURIComponent(id)}/equipo`);

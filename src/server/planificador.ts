@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import express, { type Express, type Request, type Response } from 'express';
 import { sql } from 'drizzle-orm';
 import { limpiarPlan, planNuevo, planParaInversores, configPrestamoDeRonda, type Plan } from '../components/planificador/modelo';
@@ -37,6 +38,7 @@ import { normalizarDominio } from './dominios';
 //   GET    /api/planificador/planes/:id/equipo         people with access and pending invitations
 //   POST   /api/planificador/planes/:id/invitar        { emails, rol: 'editar' | 'ver' }
 //   DELETE /api/planificador/planes/:id/equipo/:user   / …/invitacion/:inv
+//   GET    /api/planificador/invitacion?t=…            public: the address and plan behind a signed invitation link
 //   GET    /api/planificador/dossier/:pagina           public: what investors see
 //   GET    /api/planificador/disponible                public: does this site (by host) have /planificador?
 
@@ -46,6 +48,24 @@ const nuevoId = (p: string) => `${p}${Date.now().toString(36).toUpperCase()}${Ma
 const BLOQUE_DOSSIER = 'BPLANDOSSIER1';
 
 /** Where the planner lives on the request's site, for links in e-mails and the loan panel. */
+// ── THE INVITATION LINK (2026-12-05, Eugenio: «con ese enlace no le hagas repetir el email, que solo ponga su nombre y
+// que cree una contraseña y listo») ─────────────────────────────────────────────────────────────────────────────────
+// The e-mail carries `?invitacion=<id>.<signature>`. The sign-up page asks the server for the address behind it and only
+// asks for a name and a password. Signed and not a bare id so nobody can walk the ids and read who was invited to what;
+// stateless (HMAC of id and address with `SESSION_SECRET`, no new column), so inviting the same address again gives the
+// same link and older e-mails keep working. Without the secret the e-mail falls back to the plain sign-up link.
+const SECRETO_INVITACION = () => process.env.SESSION_SECRET || '';
+const firmaInvitacion = (id: string, email: string) =>
+  crypto.createHmac('sha256', SECRETO_INVITACION()).update(`planificador-invitacion:${id}:${email}`).digest('base64url').slice(0, 27);
+/** The `invitacion` value for an invitation, or null when the server has no secret to sign it with. */
+export const tokenInvitacion = (id: string, email: string) => (SECRETO_INVITACION() ? `${id}.${firmaInvitacion(id, email)}` : null);
+const firmaValida = (id: string, email: string, firma: string) => {
+  const buena = Buffer.from(firmaInvitacion(id, email)), dada = Buffer.from(firma);
+  return buena.length === dada.length && crypto.timingSafeEqual(buena, dada);
+};
+const enlaceRegistro = (origen: string, planId: string, token: string | null) =>
+  `${origen}/planificador/registro?${token ? `invitacion=${encodeURIComponent(token)}&` : ''}volver=${encodeURIComponent(`/planificador/${planId}`)}`;
+
 const origenDe = (req: Request) => `https://${String(req.headers['x-forwarded-host'] || req.headers.host || 'luzhumanidad.com').split(',')[0].trim()}`;
 
 async function leerPlan(db: any, id: string): Promise<{ id: string; titulo: string; config: any; version: number; duenyo: string } | null> {
@@ -230,10 +250,14 @@ export function registrarPlanificador(app: Express, db: any) {
         FROM accesos_entidad a JOIN users u ON u.id = a.user_id
         WHERE a.entidad_tipo = 'pagina' AND a.entidad_id = ${id} ORDER BY a.created_at
       `)).rows;
-      const invitaciones = x.c.gestionar ? (await db.execute(sql`
+      const invitaciones = x.c.gestionar ? ((await db.execute(sql`
         SELECT id, email, rol, created_at FROM invitaciones_acceso
         WHERE entidad_tipo = 'pagina' AND entidad_id = ${id} AND cumplida_en IS NULL ORDER BY created_at
-      `)).rows : [];
+      `)).rows as any[]).map(i => {
+        // The same link the e-mail carries, for whoever manages the team to pass on by hand (when e-mail is off).
+        const token = tokenInvitacion(String(i.id), String(i.email));
+        return { ...i, enlace: token ? enlaceRegistro(origenDe(req), id, token) : null };
+      }) : [];
       // E-mail addresses are for whoever manages the team; the rest see names.
       const verCorreos = x.c.gestionar;
       res.json({
@@ -273,16 +297,21 @@ export function registrarPlanificador(app: Express, db: any) {
           await avisar(db, { paraQuien: u.id, dePartede: req.user!.id, tipo: 'acceso_concedido', entidadTipo: 'knowledge_windows', entidadId: id, datos: { titulo, rol } }).catch(() => {});
           if (await enviarCorreo({ para: email, asunto: `${de} te ha dado acceso al plan «${titulo}»`, texto: `${de} te ha dado acceso al plan económico «${titulo}» en el Planificador económico de proyectos.\n\nÁbrelo aquí, con tu cuenta de siempre:\n${enlace}\n` })) correos++;
         } else {
-          await db.execute(sql`
+          // RETURNING: inviting the same address again keeps the first row's id, and the link is signed with that one.
+          const inv = (await db.execute(sql`
             INSERT INTO invitaciones_acceso (id, entidad_tipo, entidad_id, email, rol, invitado_por)
             VALUES (${nuevoId('INV')}, 'pagina', ${id}, ${email}, ${rol}, ${req.user!.id})
             ON CONFLICT (entidad_tipo, entidad_id, email) WHERE cumplida_en IS NULL
             DO UPDATE SET rol = EXCLUDED.rol, invitado_por = EXCLUDED.invitado_por
-          `);
+            RETURNING id
+          `)).rows[0] as any;
           invitados++;
+          const token = tokenInvitacion(String(inv.id), email);
           if (await enviarCorreo({
             para: email, asunto: `${de} te invita al plan «${titulo}»`,
-            texto: `${de} te invita a trabajar en el plan económico «${titulo}» en el Planificador económico de proyectos de Luz & Humanidad.\n\nCrea tu cuenta gratis con este mismo correo y lo tendrás en tu lista:\n${origenDe(req)}/planificador/registro?volver=${encodeURIComponent(`/planificador/${id}`)}\n`,
+            texto: token
+              ? `${de} te invita a trabajar en el plan económico «${titulo}» en el Planificador económico de proyectos de Luz & Humanidad.\n\nSolo tienes que poner tu nombre y elegir una contraseña:\n${enlaceRegistro(origenDe(req), id, token)}\n`
+              : `${de} te invita a trabajar en el plan económico «${titulo}» en el Planificador económico de proyectos de Luz & Humanidad.\n\nCrea tu cuenta gratis con este mismo correo y lo tendrás en tu lista:\n${enlaceRegistro(origenDe(req), id, null)}\n`,
           })) correos++;
         }
       }
@@ -298,6 +327,28 @@ export function registrarPlanificador(app: Express, db: any) {
       await db.execute(sql`DELETE FROM accesos_entidad WHERE entidad_tipo = 'pagina' AND entidad_id = ${id} AND user_id = ${String(req.params.userId)} AND (rol <> 'admin' OR ${x.c.esDuenyo})`);
       res.json({ ok: true });
     } catch (e: any) { res.status(500).json({ error: 'No se ha podido quitar el acceso.' }); }
+  });
+
+  /** GET /api/planificador/invitacion?t=<id>.<firma> — who is invited, to what, by whom. Public: the signature is the key,
+   *  and it only reached the invited address (or whoever manages that plan). Never says anything about an invalid token. */
+  app.get('/api/planificador/invitacion', async (req: Request, res: Response) => {
+    try {
+      const [invId, firma] = String(req.query.t || '').split('.');
+      const nula = () => res.status(404).json({ error: 'Este enlace de invitación ya no vale.' });
+      if (!SECRETO_INVITACION() || !invId || !firma || !/^INV[A-Z0-9]{4,30}$/.test(invId)) return nula();
+      const i = (await db.execute(sql`
+        SELECT i.id, i.email, i.rol, i.entidad_id, i.cumplida_en, w.title, COALESCE(u.display_name, u.name) AS de
+        FROM invitaciones_acceso i
+        JOIN knowledge_windows w ON w.id = i.entidad_id AND w.deleted_at IS NULL AND w.config->>'aplicacion' = 'planificador'
+        LEFT JOIN users u ON u.id = i.invitado_por
+        WHERE i.id = ${invId} AND i.entidad_tipo = 'pagina'
+      `)).rows[0] as any;
+      if (!i || !firmaValida(i.id, i.email, firma)) return nula();
+      if (i.cumplida_en) return res.status(410).json({ error: 'Esta invitación ya se ha usado: entra con tu cuenta.', plan: i.entidad_id });
+      const cuenta = (await db.execute(sql`SELECT 1 FROM users WHERE lower(email) = ${i.email} AND archived_at IS NULL AND deleted_at IS NULL`)).rows.length > 0;
+      res.set('Cache-Control', 'no-store');
+      res.json({ email: i.email, rol: i.rol, plan: i.entidad_id, titulo: i.title || 'un plan', de: i.de || 'Alguien', yaTieneCuenta: cuenta });
+    } catch (e: any) { console.error('planificador: invitación', e?.message || e); res.status(500).json({ error: 'No se ha podido leer la invitación.' }); }
   });
 
   app.delete('/api/planificador/planes/:id/invitacion/:invId', async (req: Request, res: Response) => {

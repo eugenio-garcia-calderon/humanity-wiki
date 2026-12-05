@@ -4,47 +4,56 @@ import { euros, pct, type FilaAno, type Resultado } from './modelo';
 // The yearly tables: income statement and cash flow, and each asset's result. Shared by the Resumen tab, the investor
 // dossier and its PDF. A sticky first column, numbers right-aligned in tabular figures, negatives in red with a sign.
 
-type FilaTabla = { etiqueta: string; valor: (a: FilaAno) => number; fuerte?: boolean; signo?: -1 | 1; ayuda?: string };
+// ON A PHONE (2026-12-05, Eugenio: «la cuenta de resultados en versión móvil no se ve muy bien los números al ocupar
+// demasiado el concepto de la partida»): the concept column was one unbroken line, so «Resultado de explotación
+// (EBITDA)» took half the screen and left room for barely one year. Below `sm` the column is narrow (8.5rem), the text
+// may wrap and uses `corta`, a shorter name for the same line; the full name stays in the tooltip, on wider screens
+// and in the PDF.
+type FilaTabla = { etiqueta: string; corta?: string; valor: (a: FilaAno) => number; fuerte?: boolean; signo?: -1 | 1; ayuda?: string };
 
 const RESULTADOS: FilaTabla[] = [
   { etiqueta: 'Ingresos', valor: a => a.ingresos, fuerte: true },
-  { etiqueta: 'Gastos de los activos', valor: a => a.gastosActivos, signo: -1 },
-  { etiqueta: 'Gastos fijos del proyecto', valor: a => a.gastosFijos, signo: -1 },
-  { etiqueta: 'Resultado de explotación (EBITDA)', valor: a => a.ebitda, fuerte: true },
+  { etiqueta: 'Gastos de los activos', corta: 'Gastos activos', valor: a => a.gastosActivos, signo: -1 },
+  { etiqueta: 'Gastos fijos del proyecto', corta: 'Gastos fijos', valor: a => a.gastosFijos, signo: -1 },
+  { etiqueta: 'Resultado de explotación (EBITDA)', corta: 'EBITDA', valor: a => a.ebitda, fuerte: true },
   { etiqueta: 'Amortizaciones', valor: a => a.amortizacion, signo: -1, ayuda: 'El desgaste de lo invertido, repartido en su vida útil.' },
   { etiqueta: 'Intereses', valor: a => a.intereses, signo: -1 },
-  { etiqueta: 'Beneficio antes de impuestos', valor: a => a.bai },
-  { etiqueta: 'Impuesto sobre beneficios', valor: a => a.impuesto, signo: -1 },
+  { etiqueta: 'Beneficio antes de impuestos', corta: 'Antes de impuestos', valor: a => a.bai },
+  { etiqueta: 'Impuesto sobre beneficios', corta: 'Impuesto', valor: a => a.impuesto, signo: -1 },
   { etiqueta: 'Beneficio neto', valor: a => a.beneficioNeto, fuerte: true },
 ];
 const CAJA: FilaTabla[] = [
-  { etiqueta: 'Resultado de explotación (EBITDA)', valor: a => a.ebitda },
+  { etiqueta: 'Resultado de explotación (EBITDA)', corta: 'EBITDA', valor: a => a.ebitda },
   { etiqueta: 'Impuesto pagado', valor: a => a.impuesto, signo: -1 },
   { etiqueta: 'Inversión', valor: a => a.inversion, signo: -1 },
   { etiqueta: 'Flujo del proyecto', valor: a => a.flujoProyecto, fuerte: true, ayuda: 'Antes de la financiación: con él se calculan la TIR y el VAN.' },
-  { etiqueta: 'Financiación recibida', valor: a => a.entradaFinanciacion },
-  { etiqueta: 'Devolución de capital', valor: a => a.devolucionCapital, signo: -1 },
-  { etiqueta: 'Intereses pagados', valor: a => a.interesesPagados, signo: -1 },
+  { etiqueta: 'Financiación recibida', corta: 'Financiación', valor: a => a.entradaFinanciacion },
+  { etiqueta: 'Devolución de capital', corta: 'Devolución', valor: a => a.devolucionCapital, signo: -1 },
+  { etiqueta: 'Intereses pagados', corta: 'Intereses', valor: a => a.interesesPagados, signo: -1 },
   { etiqueta: 'Flujo de caja neto', valor: a => a.flujoNeto, fuerte: true },
-  { etiqueta: 'Caja al final del año', valor: a => a.cajaFinal, fuerte: true },
-  { etiqueta: 'Deuda viva al final del año', valor: a => a.deudaViva },
+  { etiqueta: 'Caja al final del año', corta: 'Caja final', valor: a => a.cajaFinal, fuerte: true },
+  { etiqueta: 'Deuda viva al final del año', corta: 'Deuda viva', valor: a => a.deudaViva },
 ];
 
 function Celda({ v, fuerte }: { v: number; fuerte?: boolean }) {
   const r = Math.round(v);
-  return <td className={cn('whitespace-nowrap px-3 py-2 text-right tabular-nums', fuerte && 'font-bold', r < 0 ? 'text-rose-700' : 'text-slate-800')}>{r === 0 ? '—' : euros(r)}</td>;
+  return <td className={cn('whitespace-nowrap px-2 py-2 text-right tabular-nums sm:px-3', fuerte && 'font-bold', r < 0 ? 'text-rose-700' : 'text-slate-800')}>{r === 0 ? '—' : euros(r)}</td>;
 }
+
+/** The sticky concept column: 8.5rem and wrapping on a phone, one line from `sm` up; the inset hairline on its right
+ *  edge travels with it, so the figures scrolling underneath never look like part of the label. */
+const CONCEPTO = 'sticky left-0 z-10 w-[8.5rem] min-w-[8.5rem] max-w-[8.5rem] px-2 py-2 text-left leading-tight shadow-[inset_-1px_0_0_var(--color-slate-200)] sm:w-auto sm:min-w-0 sm:max-w-none sm:whitespace-nowrap sm:px-3 sm:leading-normal';
 
 function TablaAnual({ titulo, filas, anos }: { titulo: string; filas: FilaTabla[]; anos: FilaAno[] }) {
   return (
     <div className="relative overflow-x-auto rounded-xl border border-slate-200">
-      <table className="w-full border-collapse text-sm">
+      <table className="w-full border-collapse text-[13px] sm:text-sm">
         <caption className="sr-only">{titulo}</caption>
         <thead>
           <tr className="bg-slate-50 text-left">
-            <th scope="col" className="sticky left-0 z-10 bg-slate-50 px-3 py-2 font-semibold text-slate-600">{titulo}</th>
-            {anos.map(a => <th key={a.ano} scope="col" className="whitespace-nowrap px-3 py-2 text-right font-semibold text-slate-600">Año {a.ano}</th>)}
-            <th scope="col" className="whitespace-nowrap px-3 py-2 text-right font-semibold text-slate-600">Total</th>
+            <th scope="col" className={cn(CONCEPTO, 'bg-slate-50 font-semibold text-slate-600')}>{titulo}</th>
+            {anos.map(a => <th key={a.ano} scope="col" className="whitespace-nowrap px-2 py-2 text-right font-semibold text-slate-600 sm:px-3">Año {a.ano}</th>)}
+            <th scope="col" className="whitespace-nowrap px-2 py-2 text-right font-semibold text-slate-600 sm:px-3">Total</th>
           </tr>
         </thead>
         <tbody>
@@ -53,9 +62,11 @@ function TablaAnual({ titulo, filas, anos }: { titulo: string; filas: FilaTabla[
             const total = filas === CAJA && /Caja al final|Deuda viva/.test(f.etiqueta) ? null : anos.reduce((t, a) => t + conSigno(a), 0);
             return (
               <tr key={f.etiqueta} className={cn('border-t border-slate-100', f.fuerte && 'bg-slate-50/60')}>
-                <th scope="row" title={f.ayuda} className={cn('sticky left-0 z-10 whitespace-nowrap px-3 py-2 text-left font-normal text-slate-700', f.fuerte ? 'bg-slate-50 font-semibold text-slate-900' : 'bg-white')}>{f.etiqueta}</th>
+                <th scope="row" title={f.ayuda || (f.corta ? f.etiqueta : undefined)} className={cn(CONCEPTO, 'font-normal text-slate-700', f.fuerte ? 'bg-slate-50 font-semibold text-slate-900' : 'bg-white')}>
+                  {f.corta ? <><span className="sm:hidden">{f.corta}</span><span className="hidden sm:inline">{f.etiqueta}</span></> : f.etiqueta}
+                </th>
                 {anos.map(a => <Celda key={a.ano} v={conSigno(a)} fuerte={f.fuerte} />)}
-                {total === null ? <td className="px-3 py-2 text-right text-slate-400">—</td> : <Celda v={total} fuerte={f.fuerte} />}
+                {total === null ? <td className="px-2 py-2 text-right text-slate-400 sm:px-3">—</td> : <Celda v={total} fuerte={f.fuerte} />}
               </tr>
             );
           })}

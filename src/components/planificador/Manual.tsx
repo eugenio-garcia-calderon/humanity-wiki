@@ -174,7 +174,7 @@ export default function Manual() {
 
           <S id="equipo" titulo="Trabajar en equipo">
             <ul>
-              <li><strong>Acceso al plan:</strong> invita a tus compañeros por correo, con permiso para <strong>editar</strong> o <strong>solo ver</strong>. Quien ya tiene cuenta lo ve al momento en «Mis planes»; quien no, recibe una invitación por correo y, al crear su cuenta con ese mismo correo, lo ve. (Si el correo de la plataforma no estuviera activo, la pantalla te lo dice: pásale tú el enlace.) Solo quien gestiona el plan invita o quita accesos y ve los correos.</li>
+              <li><strong>Acceso al plan:</strong> invita a tus compañeros por correo, con permiso para <strong>editar</strong> o <strong>solo ver</strong>. Quien ya tiene cuenta lo ve al momento en «Mis planes»; quien no, recibe una invitación por correo con un enlace en el que solo pone su nombre y elige una contraseña, y entra directamente en el plan. (Si el correo de la plataforma no estuviera activo, la pantalla te lo dice: copia su enlace con el botón junto a la invitación y pásaselo tú.) Solo quien gestiona el plan invita o quita accesos y ve los correos.</li>
               <li><strong>Personas del proyecto:</strong> para asignar tareas. No necesitan cuenta: pueden ser socios, la arquitecta o la constructora.</li>
               <li>Si dos personas editan a la vez, los cambios se juntan solos y no se pierde nada: quien guarda después ve un aviso. Si los dos cambian el mismo dato, queda el último.</li>
             </ul>
