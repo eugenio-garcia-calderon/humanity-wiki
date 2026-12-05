@@ -1,0 +1,223 @@
+import { lazy, Suspense, type ReactNode } from 'react';
+import { Building2, MapPin, ShieldAlert } from 'lucide-react';
+import { cn } from '../../utils/cn';
+import { miniatura } from '../../utils/miniatura';
+import type { Bloque } from '../../utils/bloques';
+import { GraficoCaja, GraficoResultados } from './Graficos';
+import { TablaActivos, TablaCaja, TablaResultados } from './Tablas';
+import { EntradaTexto } from './ui';
+import { cuantos, euros, eurosCorto, nombreMes, pct, plazoTexto, sumarMeses, TIPOS_ACTIVO, type Plan, type Resultado } from './modelo';
+import { RIESGOS_DIRECTO } from '../bloquesDatos/prestamo/contrato';
+
+const LecturaPrestamo = lazy(() => import('../bloquesDatos/prestamo/Lectura'));
+
+// The investor dossier: the project as an investor reads it, on the web and on paper. The same component draws the
+// public page (/planificador/inversores/:pagina), the preview in the «Dossier» tab and the PDF (the browser's print
+// of the public page). It receives the plan already filtered (`planParaInversores`): no tasks, people, suppliers,
+// notes, creditors or draft rounds ever reach it. With `editar`, the team writes the texts in place.
+
+export type EdicionDossier = { cambiar: (c: (p: Plan) => void) => void };
+
+function Seccion({ id, titulo, children, className }: { id?: string; titulo: string; children: ReactNode; className?: string }) {
+  return (
+    <section id={id} aria-labelledby={id ? `${id}-t` : undefined} className={cn('break-inside-avoid-page py-10 print:py-6', className)}>
+      <h2 id={id ? `${id}-t` : undefined} className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl print:text-xl">{titulo}</h2>
+      <div className="mt-5">{children}</div>
+    </section>
+  );
+}
+
+/** A text of the dossier: read as paragraphs, or a field when the team edits. */
+function Texto({ valor, editar, onCambio, placeholder, filas = 4, max = 8000 }: { valor: string; editar?: EdicionDossier; onCambio: (v: string) => void; placeholder: string; filas?: number; max?: number }) {
+  if (editar) return <EntradaTexto aria-label={placeholder} multilinea filas={filas} valor={valor} onCambio={onCambio} placeholder={placeholder} maxLength={max} className="bg-amber-50/40" />;
+  if (!valor.trim()) return null;
+  return <div className="grid grid-cols-1 gap-3 text-[17px] leading-relaxed text-slate-700 print:text-[12pt]">{valor.split(/\n{2,}/).map((t, i) => <p key={i} className="whitespace-pre-line">{t}</p>)}</div>;
+}
+
+function Dato({ etiqueta, valor, nota }: { etiqueta: string; valor: string; nota?: string }) {
+  return (
+    <div className="min-w-0 border-l-2 border-slate-200 pl-4">
+      <p className="text-[13px] font-semibold text-slate-500">{etiqueta}</p>
+      <p className="mt-0.5 break-words text-xl font-extrabold tabular-nums tracking-tight text-slate-900 sm:text-2xl print:text-lg">{valor}</p>
+      {nota && <p className="text-xs text-slate-500">{nota}</p>}
+    </div>
+  );
+}
+
+export default function DossierContenido({ plan, r, paginaId, bloques = [], editar, previa, actualizado }: {
+  plan: Plan; r: Resultado; paginaId?: string; bloques?: Bloque[]; editar?: EdicionDossier;
+  /** In the tab's preview: the rounds' signing form is not drawn (it only works on the real page). */
+  previa?: boolean; actualizado?: string;
+}) {
+  const p = plan.proyecto, d = plan.dossier;
+  const set = (f: (x: Plan) => void) => editar?.cambiar(f);
+  const rondas = plan.rondas.filter(x => x.estado !== 'borrador');
+  const buscando = rondas.filter(x => x.estado === 'abierta').reduce((t, x) => t + x.importe, 0);
+
+  return (
+    <article className="bg-white text-slate-900">
+      {/* Cover */}
+      <header className={cn('relative isolate overflow-hidden', p.portada ? 'min-h-[26rem] print:min-h-[16rem]' : 'bg-slate-900')}>
+        {p.portada && <>
+          <img src={miniatura(p.portada, 1600)} alt="" className="absolute inset-0 -z-10 h-full w-full object-cover" />
+          <div className="absolute inset-0 -z-10 bg-gradient-to-t from-slate-950/85 via-slate-950/45 to-slate-950/10" aria-hidden />
+        </>}
+        <div className="mx-auto flex h-full min-h-[inherit] max-w-5xl flex-col justify-end px-5 pb-10 pt-24 sm:px-8 print:pt-10">
+          <p className="text-sm font-bold uppercase tracking-[0.18em] text-amber-300">Dossier para inversores</p>
+          {editar
+            ? <EntradaTexto aria-label="Nombre del proyecto" valor={p.nombre} onCambio={v => set(x => { x.proyecto.nombre = v; })} maxLength={120} className="mt-2 h-auto bg-white/95 py-2 text-3xl font-extrabold" />
+            : <h1 className="mt-2 max-w-4xl text-4xl font-extrabold leading-[1.05] tracking-tight text-white sm:text-6xl print:text-4xl">{p.nombre}</h1>}
+          <div className="mt-4 max-w-3xl">
+            {editar
+              ? <EntradaTexto aria-label="Titular: el proyecto en una frase" valor={d.titular} onCambio={v => set(x => { x.dossier.titular = v; })} placeholder="El proyecto en una frase" maxLength={300} className="bg-white/95" />
+              : <p className="text-lg leading-relaxed text-slate-100 sm:text-xl">{d.titular || p.descripcion}</p>}
+          </div>
+          {p.ubicacion && <p className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-slate-200"><MapPin className="h-4 w-4" aria-hidden />{p.ubicacion}</p>}
+        </div>
+      </header>
+
+      <div className="mx-auto max-w-5xl px-5 sm:px-8">
+        <section aria-label="Cifras clave" className="grid grid-cols-2 gap-6 border-b border-slate-200 py-10 md:grid-cols-3 print:grid-cols-3 print:py-6">
+          <Dato etiqueta="Inversión total" valor={eurosCorto(r.inversionTotal)} />
+          <Dato etiqueta="Valor de los activos hoy" valor={eurosCorto(r.valorActivos)} />
+          <Dato etiqueta={`Beneficio neto en ${r.anos.length} años`} valor={eurosCorto(r.beneficioAcumulado)} />
+          <Dato etiqueta="TIR del proyecto" valor={pct(r.tir)} nota="Antes de financiación" />
+          <Dato etiqueta="Recupera la inversión en" valor={r.inversionTotal ? plazoTexto(r.recuperacion) : "—"} />
+          {buscando > 0 ? <Dato etiqueta="Financiación que busca" valor={eurosCorto(buscando)} nota={cuantos(rondas.filter(x => x.estado === 'abierta').length, 'ronda abierta', 'rondas abiertas')} />
+            : <Dato etiqueta={`Ingresos del año ${r.anos.length}`} valor={eurosCorto(r.anos.at(-1)?.ingresos ?? 0)} />}
+        </section>
+
+        {(editar || d.presentacion.trim() || p.descripcion.trim()) && (
+          <Seccion id="proyecto" titulo="El proyecto">
+            {editar ? <Texto editar={editar} valor={d.presentacion} onCambio={v => set(x => { x.dossier.presentacion = v; })} placeholder="Presenta el proyecto: qué es, por qué ahora, qué necesita y qué ofrece. Deja una línea en blanco entre párrafos." filas={8} />
+              : <Texto valor={d.presentacion || p.descripcion} onCambio={() => {}} placeholder="" />}
+          </Seccion>
+        )}
+
+        {plan.activos.length > 0 && (
+          <Seccion id="activos" titulo="Los activos">
+            <div className="grid grid-cols-1 gap-6">
+              {plan.activos.map(a => {
+                const ra = r.activos.find(x => x.id === a.id);
+                return (
+                  <article key={a.id} className="grid overflow-hidden rounded-2xl border border-slate-200 md:grid-cols-[18rem_1fr] print:grid-cols-[12rem_1fr] print:break-inside-avoid">
+                    <div className="h-48 bg-slate-100 md:h-full">
+                      {a.imagen ? <img src={miniatura(a.imagen, 800)} alt="" className="h-full w-full object-cover" /> : <div className="grid h-full place-items-center text-slate-300"><Building2 className="h-10 w-10" aria-hidden /></div>}
+                    </div>
+                    <div className="p-5">
+                      <p className="text-xs font-bold uppercase tracking-wider text-slate-500">{TIPOS_ACTIVO[a.tipo].nombre}{a.ubicacion ? ` · ${a.ubicacion}` : ''}</p>
+                      <h3 className="mt-1 text-xl font-bold text-slate-900">{a.nombre}</h3>
+                      {editar
+                        ? <div className="mt-2"><EntradaTexto aria-label={`Descripción de ${a.nombre}`} multilinea filas={3} valor={a.descripcion} onCambio={v => set(x => { const y = x.activos.find(z => z.id === a.id); if (y) y.descripcion = v; })} placeholder="Describe el activo" maxLength={4000} className="bg-amber-50/40" /></div>
+                        : a.descripcion && <p className="mt-2 whitespace-pre-line leading-relaxed text-slate-700">{a.descripcion}</p>}
+                      <dl className="mt-4 grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
+                        <div><dt className="text-slate-500">Inversión</dt><dd className="font-bold tabular-nums">{euros(ra?.inversion ?? 0)}</dd></div>
+                        <div><dt className="text-slate-500">Valor hoy</dt><dd className="font-bold tabular-nums">{euros(a.valoracion)}</dd></div>
+                        <div><dt className="text-slate-500">Ingresos año {Math.min(3, r.anos.length)}</dt><dd className="font-bold tabular-nums">{euros(ra?.anos[Math.min(2, r.anos.length - 1)]?.ingresos ?? 0)}</dd></div>
+                        <div><dt className="text-slate-500">Rentabilidad media</dt><dd className="font-bold tabular-nums">{pct(ra?.rentabilidad ?? null)}</dd></div>
+                      </dl>
+                      {d.partidas && a.partidas.length > 0 && (
+                        <div className="mt-4">
+                          <p className="text-sm font-semibold text-slate-700">Partidas de la inversión</p>
+                          <ul className="mt-1 grid list-none gap-1 p-0 text-sm">
+                            {a.partidas.map(q => <li key={q.id} className="flex justify-between gap-4 border-b border-slate-100 py-1"><span className="text-slate-700">{q.concepto || 'Partida'} <span className="text-slate-400">· {nombreMes(q.mes)}</span></span><span className="tabular-nums text-slate-900">{euros(q.importe)}</span></li>)}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </Seccion>
+        )}
+
+        <Seccion id="cifras" titulo="Las cifras">
+          <p className="max-w-3xl text-slate-600">Proyección a {p.anos} años desde {nombreMes(p.inicio, true)}, calculada mes a mes. Gastos = los de cada activo más los fijos del proyecto; beneficio después de amortizaciones, intereses e impuestos ({pct(p.impuesto)}).</p>
+          <div className="mt-6 grid grid-cols-1 gap-10 lg:grid-cols-2 print:grid-cols-2">
+            <div><p className="mb-2 font-semibold text-slate-800">Ingresos, gastos y beneficio neto por año</p><GraficoResultados anos={r.anos} alto={280} /></div>
+            <div><p className="mb-2 font-semibold text-slate-800">Caja al final de cada año</p><GraficoCaja anos={r.anos} cajaInicial={p.cajaInicial} alto={280} /></div>
+          </div>
+          <div className="mt-8 grid grid-cols-1 gap-6 print:text-[9pt]"><TablaResultados anos={r.anos} /><TablaCaja anos={r.anos} /><TablaActivos r={r} /></div>
+        </Seccion>
+
+        {plan.deudas.length > 0 && (
+          <Seccion id="deuda" titulo="Deuda del proyecto">
+            <div className="overflow-x-auto rounded-xl border border-slate-200">
+              <table className="w-full border-collapse text-sm">
+                <caption className="sr-only">Deudas y préstamos del proyecto</caption>
+                <thead><tr className="bg-slate-50 text-left text-slate-600"><th scope="col" className="px-3 py-2 font-semibold">Concepto</th><th scope="col" className="px-3 py-2 text-right font-semibold">Importe</th><th scope="col" className="px-3 py-2 text-right font-semibold">Interés</th><th scope="col" className="px-3 py-2 font-semibold">Desde</th><th scope="col" className="px-3 py-2 font-semibold">Vence</th><th scope="col" className="px-3 py-2 font-semibold">Garantía</th></tr></thead>
+                <tbody>{plan.deudas.map(x => (
+                  <tr key={x.id} className="border-t border-slate-100"><td className="px-3 py-2 text-slate-800">{x.concepto || 'Préstamo'}</td><td className="px-3 py-2 text-right tabular-nums">{euros(x.capital)}</td><td className="px-3 py-2 text-right tabular-nums">{pct(x.interes, 2)}</td><td className="px-3 py-2 capitalize">{nombreMes(x.inicio)}</td><td className="px-3 py-2 capitalize">{nombreMes(x.vencimiento)}</td><td className="px-3 py-2 text-slate-600">{x.garantia || '—'}</td></tr>
+                ))}</tbody>
+              </table>
+            </div>
+          </Seccion>
+        )}
+
+        {rondas.length > 0 && (
+          <Seccion id="invertir" titulo="Invertir en el proyecto">
+            <div className="grid grid-cols-1 gap-8">
+              {rondas.map(x => {
+                const bloque = bloques.find(b => b.id === x.bloqueId);
+                return (
+                  <article key={x.id} className="rounded-2xl border border-slate-200 p-5 sm:p-6 print:break-inside-avoid">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <h3 className="text-xl font-bold text-slate-900">{x.nombre}</h3>
+                      <span className={cn('rounded-full px-3 py-1 text-sm font-bold', x.estado === 'abierta' ? 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200' : 'bg-slate-100 text-slate-700')}>{x.estado === 'abierta' ? 'Abierta' : 'Cerrada'}</span>
+                    </div>
+                    <dl className="mt-4 grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
+                      <div><dt className="text-slate-500">Se buscan</dt><dd className="text-lg font-bold tabular-nums">{euros(x.importe)}</dd></div>
+                      <div><dt className="text-slate-500">Interés anual</dt><dd className="text-lg font-bold tabular-nums">{pct(x.interes, 2)}</dd></div>
+                      <div><dt className="text-slate-500">Plazo</dt><dd className="text-lg font-bold tabular-nums">{x.plazoMeses} meses</dd></div>
+                      <div><dt className="text-slate-500">Se devuelve en</dt><dd className="text-lg font-bold capitalize">{nombreMes(sumarMeses(x.inicio, x.plazoMeses), true)}</dd></div>
+                    </dl>
+                    <p className="mt-3 text-sm text-slate-600">Desde {euros(x.importeMin)} hasta {euros(x.importeMax)} por persona. Capital e intereses (simples) se devuelven en un solo pago al vencer.</p>
+                    {x.destino && <p className="mt-3 text-slate-700"><strong>Para qué:</strong> {x.destino}</p>}
+                    {x.garantias.filter(Boolean).length > 0 && (
+                      <div className="mt-3"><p className="font-semibold text-slate-800">Garantías</p><ul className="mt-1 list-disc pl-5 text-slate-700">{x.garantias.filter(Boolean).map((g, i) => <li key={i}>{g}</li>)}</ul></div>
+                    )}
+                    <div className="mt-5 print:hidden">
+                      {previa ? <p className="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600">En la página publicada aquí está el formulario para leer el contrato, firmarlo y transferir.</p>
+                        : bloque && paginaId ? <Suspense fallback={<p className="text-sm text-slate-500">Cargando el formulario…</p>}><LecturaPrestamo bloque={bloque} datos={(bloque as any).datos ?? {}} paginaId={paginaId} /></Suspense>
+                        : null}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </Seccion>
+        )}
+
+        {(editar || d.equipo.trim()) && (
+          <Seccion id="equipo" titulo="El equipo">
+            <Texto editar={editar} valor={d.equipo} onCambio={v => set(x => { x.dossier.equipo = v; })} placeholder="Quién está detrás: experiencia, papel de cada uno, socios y apoyos." filas={6} />
+          </Seccion>
+        )}
+
+        <Seccion id="riesgos" titulo="Riesgos">
+          <Texto editar={editar} valor={d.riesgos} onCambio={v => set(x => { x.dossier.riesgos = v; })} placeholder="Los riesgos propios de este proyecto y cómo los cubrís (licencias, obra, demanda, temporada…)." filas={5} />
+          {rondas.length > 0 && (
+            <div className="mt-6 rounded-2xl bg-amber-50 p-5 ring-1 ring-amber-200">
+              <p className="flex items-center gap-2 font-bold text-amber-950"><ShieldAlert className="h-5 w-5 text-amber-700" aria-hidden />Antes de prestar dinero</p>
+              <ul className="mt-2 grid list-disc gap-1.5 pl-5 text-sm leading-relaxed text-amber-950">{RIESGOS_DIRECTO.map(t => <li key={t}>{t}</li>)}</ul>
+            </div>
+          )}
+        </Seccion>
+
+        {(editar || d.contacto.trim() || p.entidad.correo) && (
+          <Seccion id="contacto" titulo="Contacto">
+            {editar ? <Texto editar={editar} valor={d.contacto} onCambio={v => set(x => { x.dossier.contacto = v; })} placeholder="Cómo contactar: persona, correo, teléfono." filas={3} max={1000} />
+              : <Texto valor={d.contacto || p.entidad.correo} onCambio={() => {}} placeholder="" />}
+            {p.entidad.nombre && <p className="mt-3 text-sm text-slate-500">{p.entidad.nombre}{p.entidad.nif ? ` · NIF ${p.entidad.nif}` : ''}{p.entidad.domicilio ? ` · ${p.entidad.domicilio}` : ''}</p>}
+          </Seccion>
+        )}
+
+        <footer className="border-t border-slate-200 py-8 text-sm text-slate-500">
+          <p>Las cifras son proyecciones de la entidad promotora a partir de sus hipótesis: no son resultados garantizados.{actualizado ? ` Actualizado el ${new Date(actualizado).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}.` : ''}</p>
+          <p className="mt-1">Preparado con el <a href="/planificador" className="font-semibold text-slate-700 underline">Planificador económico de proyectos</a> de Luz & Humanidad.</p>
+        </footer>
+      </div>
+    </article>
+  );
+}

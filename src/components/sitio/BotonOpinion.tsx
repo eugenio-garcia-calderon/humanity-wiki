@@ -44,7 +44,9 @@ function reducir(archivo: File): Promise<string> {
   });
 }
 
-export default function BotonOpinion() {
+/** `lado = 'derecha'` (2026-12-05, el Planificador: «un botón de abajo a la derecha de feedback»): abajo a la derecha, y
+ *  la caja se abre desde ahí. `contexto` va delante del texto, para saber en el Hormiguero de qué herramienta viene. */
+export default function BotonOpinion({ lado = 'centro', contexto }: { lado?: 'centro' | 'derecha'; contexto?: string } = {}) {
   const { pathname, search } = useLocation();
   const [abierto, setAbierto] = useState(false);
   const [texto, setTexto] = useState('');
@@ -90,7 +92,7 @@ export default function BotonOpinion() {
     try {
       const r = await fetch('/api/sitio/opinion', {
         method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ texto: t, imagenes, pagina: `${pathname}${search}`, web: trampa }),
+        body: JSON.stringify({ texto: contexto ? `[${contexto}] ${t}` : t, imagenes, pagina: `${pathname}${search}`, web: trampa }),
       });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error || 'No se ha podido enviar. Prueba otra vez.');
@@ -103,7 +105,7 @@ export default function BotonOpinion() {
 
   const listo = texto.trim().length >= 3 || imagenes.length > 0;
   return (
-    <div ref={caja} data-boton-opinion className="pointer-events-none fixed inset-x-0 z-[9990] flex justify-center px-4"
+    <div ref={caja} data-boton-opinion className={`pointer-events-none fixed inset-x-0 z-[9990] flex px-4 ${lado === 'derecha' ? 'justify-end' : 'justify-center'}`}
       style={{ bottom: 'calc(16px + env(safe-area-inset-bottom))' }}>
       {abierto ? (
         <div role="dialog" aria-label="¿Qué mejorarías?" className="pointer-events-auto w-full max-w-2xl rounded-3xl border border-slate-200 bg-white p-4 shadow-[0_18px_50px_-12px_rgba(15,23,42,0.35)]"

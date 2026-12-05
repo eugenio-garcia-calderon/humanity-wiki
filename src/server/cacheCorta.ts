@@ -66,8 +66,10 @@ export function vaciarCaches() { for (const m of todas) m.clear(); }
 /** Escrituras que no cambian ni páginas, ni tablas, ni quién ve qué: contar una
  *  visita (cada página publicada manda una al abrirse), entrar, seguir, comentar,
  *  subir un archivo (aún no está en ninguna página)… Si vaciaran la memoria, cada
- *  visita la tiraría y no serviría de nada. */
-const NO_CAMBIAN = /^\/api\/(estadisticas|seguir|auth|uploads|voz|valoraciones|comments|comentarios|report|notifications|avisos|feedback|chat|ai|medicion|cesta|publicar\/favoritos|sitio-miembros\/[^/]+\/(entrar|salir|registro|enlace|pedir-acceso|guardados))(\/|$)/;
+ *  visita la tiraría y no serviría de nada. El planificador (2026-12-05) guarda solo
+ *  a cada cambio y sus páginas nunca son públicas (`planificador.ts`): ninguna
+ *  lectura guardada aquí las sirve. */
+const NO_CAMBIAN = /^\/api\/(estadisticas|seguir|auth|uploads|voz|valoraciones|comments|comentarios|report|notifications|avisos|feedback|chat|ai|medicion|cesta|planificador|publicar\/favoritos|sitio-miembros\/[^/]+\/(entrar|salir|registro|enlace|pedir-acceso|guardados))(\/|$)/;
 
 /** Cualquier otra escritura vacía la memoria (montado al principio, `modulos.ts`). */
 export function registrarVaciado(app: Express) {

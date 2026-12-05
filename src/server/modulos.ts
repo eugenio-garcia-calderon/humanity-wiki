@@ -132,6 +132,7 @@ import { registrarExpertos } from './expertos.js';
 import { registrarFormulariosSitio } from './formulariosSitio.js';
 import { registrarFiguras } from './figuras.js';
 import { registrarPrestamos } from './prestamos.js';
+import { registrarPlanificador } from './planificador.js';
 
 /**
  * Un módulo de la API.
@@ -502,6 +503,13 @@ export const MODULOS: Modulo[] = [
     nota: 'Formalizar un préstamo desde el bloque «Formalizar préstamo» (2026-11-10, SolarCrowd, migración 0180): firma, '
         + 'justificante, contrato en PDF y copia por correo. Solo rutas `/api/prestamo/…`; el envío trae su propio tipo '
         + '(`application/x-prestamo-json`) porque el JSON global de server.ts corta en 100 kB.',
+  },
+  {
+    nombre: 'planificador',
+    montar: (app, db) => registrarPlanificador(app, db),
+    nota: 'Planificador económico de proyectos (2026-12-05, luzhumanidad.com/planificador): cada plan es una página privada '
+        + '(`config.aplicacion = planificador`), su dossier para inversores otra pública con bloques «prestamo». Rutas '
+        + '`/api/planificador/…`; el guardado trae su tipo (`application/x-planificador-json`) por el tope de 100 kB.',
   },
   // EL ÚLTIMO A PROPÓSITO: su ampliación de la página tiene que pasar después de la
   // ficha de producto y de las valoraciones, que en un escaparate no aplican.

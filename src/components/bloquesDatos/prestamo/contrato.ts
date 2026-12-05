@@ -51,6 +51,19 @@ export type ConfigPrestamo = {
   correoEntidad: string;
   /** Contact shown to the lender for questions. */
   contacto: string;
+  // ── 2026-12-05, the Planificador económico de proyectos (planificador/, server/planificador.ts) ──
+  // A project that raises money from its own investors with a free tool has no supervisor: nobody vets it, nobody
+  // mediates, and Luz & Humanidad must not appear as if it did. `directo` writes the contract between the two
+  // parties only; the tool is named as a tool. SolarCrowd keeps `supervisado`, and its contract is unchanged.
+  modo: 'supervisado' | 'directo';
+  /** In `directo`, the tool's name, written where the contract says how it was signed. */
+  plataforma: string;
+  /** Guarantees the borrower offers, one paragraph each («Garantías» clause). Empty: no clause. */
+  garantias: string[];
+  /** Extra clauses, written before data protection. */
+  clausulas: { titulo: string; texto: string }[];
+  /** In `directo`, the borrower states a lawyer has reviewed this contract. Required to open. */
+  revisado: boolean;
 };
 
 export const CONFIG_POR_DEFECTO: ConfigPrestamo = {
@@ -63,6 +76,7 @@ export const CONFIG_POR_DEFECTO: ConfigPrestamo = {
   supervisor: 'Asociación Light for Humanity (SolarCrowd)', supervisorNif: 'G88040563',
   supervisorDomicilio: 'Calle Bahía de Almería 30, 28042 Madrid',
   avisar: '', correoEntidad: '', contacto: '',
+  modo: 'supervisado', plataforma: '', garantias: [], clausulas: [], revisado: false,
 };
 
 const txt = (v: unknown, max = 300) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '');
@@ -92,8 +106,22 @@ export function limpiarConfig(d: any): ConfigPrestamo {
     supervisor: txt(d?.supervisor, 200) || c.supervisor, supervisorNif: txt(d?.supervisorNif, 20) || c.supervisorNif,
     supervisorDomicilio: txt(d?.supervisorDomicilio, 200) || c.supervisorDomicilio,
     avisar: correoOVacio(d?.avisar), correoEntidad: correoOVacio(d?.correoEntidad), contacto: txt(d?.contacto, 200),
+    ...modoDirecto(d),
   };
 }
+
+/** The fields of `directo`; in it the supervisor's name is the tool's, so nothing prints SolarCrowd by default. */
+function modoDirecto(d: any): Pick<ConfigPrestamo, 'modo' | 'plataforma' | 'garantias' | 'clausulas' | 'revisado'> & Partial<ConfigPrestamo> {
+  const garantias = (Array.isArray(d?.garantias) ? d.garantias : []).map((g: unknown) => txtLargo(g, 1500)).filter(Boolean).slice(0, 20);
+  const clausulas = (Array.isArray(d?.clausulas) ? d.clausulas : [])
+    .map((c: any) => ({ titulo: txt(c?.titulo, 120), texto: txtLargo(c?.texto, 3000) })).filter((c: { titulo: string; texto: string }) => c.titulo && c.texto).slice(0, 20);
+  if (d?.modo !== 'directo') return { modo: 'supervisado', plataforma: '', garantias, clausulas, revisado: d?.revisado === true };
+  const plataforma = txt(d?.plataforma, 200) || 'Planificador económico de proyectos';
+  return { modo: 'directo', plataforma, garantias, clausulas, revisado: d?.revisado === true, supervisor: plataforma, supervisorNif: '', supervisorDomicilio: '' };
+}
+/** Like `txt`, keeping line breaks out but allowing a long paragraph. */
+const txtLargo = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '');
+export const esDirecto = (c: Pick<ConfigPrestamo, 'modo'>) => c.modo === 'directo';
 
 /** Why this config cannot take signatures yet, or `null` if it can. Shown to the publisher, not to visitors. */
 export function faltaParaAbrir(c: ConfigPrestamo): string | null {
@@ -104,6 +132,8 @@ export function faltaParaAbrir(c: ConfigPrestamo): string | null {
   // Public on the page and copied on every signature (Eugenio, 2026-11-10): the lender
   // deals with the entity directly, so the entity's address is part of the offer.
   if (!c.correoEntidad) return 'Falta el correo de la entidad: se publica en la página y recibe una copia de cada préstamo.';
+  if (esDirecto(c) && !c.entidadNif) return 'Falta el NIF de la entidad que recibe el préstamo.';
+  if (esDirecto(c) && !c.revisado) return 'Falta confirmar que un abogado ha revisado el contrato.';
   return null;
 }
 
@@ -186,14 +216,17 @@ export const interesesBrutos = (p: Pick<Prestamista, 'importe' | 'interes' | 'pl
 
 // ── What the lender accepts: three boxes, their exact words are stored ──────
 
-export const aceptaciones = (c: Pick<ConfigPrestamo, 'supervisor'>) => [
+export const aceptaciones = (c: Pick<ConfigPrestamo, 'supervisor'> & Partial<Pick<ConfigPrestamo, 'modo'>>) => [
   { id: 'contrato', texto: 'He leído el contrato de préstamo y acepto sus condiciones.' },
-  { id: 'riesgo', texto: `Entiendo que prestar tiene riesgo: puedo perder una parte o la totalidad del dinero, ningún fondo de garantía lo cubre y ${marca(c)} no garantiza su devolución.` },
+  { id: 'riesgo', texto: esDirecto(c as ConfigPrestamo)
+    ? 'Entiendo que prestar tiene riesgo: puedo perder una parte o la totalidad del dinero, ningún fondo de garantía lo cubre y solo la entidad prestataria responde de su devolución.'
+    : `Entiendo que prestar tiene riesgo: puedo perder una parte o la totalidad del dinero, ningún fondo de garantía lo cubre y ${marca(c)} no garantiza su devolución.` },
   { id: 'datos', texto: 'Acepto que mis datos se usen para formalizar, supervisar y gestionar este préstamo, como explica la información de protección de datos.' },
 ];
 /** The ids the server requires, all three. */
 export const IDS_ACEPTACION = ['contrato', 'riesgo', 'datos'] as const;
 
+/** The risks as SolarCrowd shows them (a supervised loan). `riesgos(c)` picks the right list. */
 export const RIESGOS = [
   'Puedes perder una parte o la totalidad del dinero prestado, y también los intereses, si la entidad no puede devolverlo.',
   'Ningún fondo de garantía de depósitos o de inversiones cubre este préstamo. El supervisor no es una entidad de crédito ni una plataforma de financiación participativa autorizada por la CNMV, y no presta asesoramiento financiero.',
@@ -202,7 +235,18 @@ export const RIESGOS = [
   'No prestes dinero que necesites a corto plazo ni que no estés dispuesto a perder. Reparte lo que prestes entre varios préstamos.',
 ];
 
+/** The risks of a direct loan: no supervisor, a tool that is not a crowdfunding platform. */
+export const RIESGOS_DIRECTO = [
+  'Puedes perder una parte o la totalidad del dinero prestado, y también los intereses, si la entidad no puede devolverlo.',
+  'Ningún fondo de garantía de depósitos o de inversiones cubre este préstamo. Nadie ha revisado a la entidad por ti: la herramienta en la que firmas no es una entidad de crédito ni una plataforma de financiación participativa autorizada por la CNMV, no supervisa el proyecto y no presta asesoramiento financiero.',
+  'No puedes recuperar el dinero antes del vencimiento, salvo que la entidad incumpla el contrato.',
+  'Las previsiones del plan financiero son estimaciones de la entidad, no resultados garantizados.',
+  'No prestes dinero que necesites a corto plazo ni que no estés dispuesto a perder. Reparte lo que prestes entre varios préstamos.',
+];
+export const riesgos = (c: Pick<ConfigPrestamo, 'modo'>) => (esDirecto(c) ? RIESGOS_DIRECTO : RIESGOS);
+
 export function textoDatos(c: ConfigPrestamo): string {
+  if (esDirecto(c)) return `Trata tus datos ${c.entidad || 'la entidad prestataria'}${c.entidadNif ? ` (NIF ${c.entidadNif})` : ''}, como parte del contrato y responsable del tratamiento, solo para formalizar y gestionar este préstamo y cumplir las obligaciones legales (art. 6.1.b y 6.1.c del RGPD). ${c.plataforma}, la herramienta en la que firmas, guarda tu firma y el justificante en una zona privada de su servidor, en la Unión Europea, por cuenta de la entidad (encargado del tratamiento), durante la vida del préstamo y los plazos que exige la ley; si pides borrarlos, las copias de seguridad pueden conservarlos unos meses más, hasta que se renuevan. No se ceden a nadie más, salvo obligación legal. Puedes ejercer tus derechos de acceso, rectificación, supresión, oposición, limitación y portabilidad escribiendo a ${c.correoEntidad || c.avisar || 'la entidad'}, y reclamar ante la Agencia Española de Protección de Datos (www.aepd.es).`;
   return `Tratan tus datos ${c.supervisor} (NIF ${c.supervisorNif}), como supervisor, y ${c.entidad || 'la entidad prestataria'}, como parte del contrato, solo para formalizar, supervisar y gestionar este préstamo y cumplir las obligaciones legales (art. 6.1.b y 6.1.c del RGPD). Se guardan tu firma y el justificante de la transferencia en una zona privada del servidor, en la Unión Europea, durante la vida del préstamo y los plazos que exige la ley; si pides borrarlos, las copias de seguridad del servidor pueden conservarlos unos meses más, hasta que se renuevan. No se ceden a nadie más, salvo obligación legal. Puedes ejercer tus derechos de acceso, rectificación, supresión, oposición, limitación y portabilidad escribiendo a ${c.avisar || c.contacto || 'la dirección de contacto de la web'}, y reclamar ante la Agencia Española de Protección de Datos (www.aepd.es).`;
 }
 
@@ -210,13 +254,17 @@ export function textoDatos(c: ConfigPrestamo): string {
 
 export type Seccion = { titulo: string; parrafos: string[] };
 
-const ORD = ['Primera', 'Segunda', 'Tercera', 'Cuarta', 'Quinta', 'Sexta', 'Séptima', 'Octava', 'Novena', 'Décima', 'Undécima', 'Duodécima'];
+const ORD = ['Primera', 'Segunda', 'Tercera', 'Cuarta', 'Quinta', 'Sexta', 'Séptima', 'Octava', 'Novena', 'Décima', 'Undécima', 'Duodécima',
+  'Decimotercera', 'Decimocuarta', 'Decimoquinta', 'Decimosexta', 'Decimoséptima', 'Decimoctava', 'Decimonovena', 'Vigésima',
+  'Vigesimoprimera', 'Vigesimosegunda', 'Vigesimotercera', 'Vigesimocuarta', 'Vigesimoquinta', 'Vigesimosexta', 'Vigesimoséptima', 'Vigesimoctava', 'Vigesimonovena', 'Trigésima',
+  'Trigesimoprimera', 'Trigesimosegunda', 'Trigesimotercera', 'Trigesimocuarta', 'Trigesimoquinta', 'Trigesimosexta'];
 
 /**
  * The full contract for this lender, in plain text sections. `p` may be partial while the lender
  * is still typing: what is missing reads «[…]», so the fold shows the contract taking shape.
  */
 export function contrato(c: ConfigPrestamo, p: Partial<Prestamista>, cuando?: Date): Seccion[] {
+  if (esDirecto(c)) return contratoDirecto(c, p, cuando);
   const o = (v: unknown, hueco: string) => (v === undefined || v === null || v === '' || (typeof v === 'number' && !Number.isFinite(v)) ? `[${hueco}]` : String(v));
   const fecha = cuando ? cuando.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Madrid' }) : '[fecha de la firma]';
   const entidad = c.entidad || '[entidad]';
@@ -272,8 +320,67 @@ export function contrato(c: ConfigPrestamo, p: Partial<Prestamista>, cuando?: Da
   return s;
 }
 
+/**
+ * The direct contract (2026-12-05, Planificador económico de proyectos): the lender and the borrower, nobody else.
+ * Same clauses as the supervised one where they apply (object, delivery, purpose, interest, term, taxes, delays,
+ * assignment, data, law), the borrower's guarantees and its own extra clauses, and the tool named only as the place
+ * where it was signed. A BASE TEXT: the round cannot open until the borrower says a lawyer has reviewed it.
+ */
+function contratoDirecto(c: ConfigPrestamo, p: Partial<Prestamista>, cuando?: Date): Seccion[] {
+  const o = (v: unknown, hueco: string) => (v === undefined || v === null || v === '' || (typeof v === 'number' && !Number.isFinite(v)) ? `[${hueco}]` : String(v));
+  const fecha = cuando ? cuando.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Madrid' }) : '[fecha de la firma]';
+  const entidad = c.entidad || '[entidad]';
+  const importe = typeof p.importe === 'number' && Number.isFinite(p.importe) ? euros(p.importe) : '[importe]';
+  const interes = typeof p.interes === 'number' && Number.isFinite(p.interes) ? p.interes : null;
+  const plazo = typeof p.plazo === 'number' && Number.isFinite(p.plazo) ? p.plazo : null;
+  const s: Seccion[] = [];
+  s.push({ titulo: 'Reunidos', parrafos: [
+    `En ${fecha}.`,
+    `De una parte, ${o(p.nombre, 'nombre y apellidos')}, mayor de edad, con documento ${o(p.documento, 'DNI/NIE')}, domicilio en ${o(p.domicilio, 'domicilio')}, correo ${o(p.email, 'correo')} y teléfono ${o(p.telefono, 'teléfono')}, que actúa en su propio nombre («la Persona Prestamista»).`,
+    `De otra parte, ${entidad}${c.entidadNif ? `, con NIF ${c.entidadNif}` : ''}${c.entidadDomicilio ? ` y domicilio en ${c.entidadDomicilio}` : ''}${c.representante ? `, representada por ${c.representante}` : ''} («la Entidad Prestataria»).`,
+    'Ambas partes se reconocen capacidad para obligarse y celebran este contrato de préstamo.',
+  ] });
+  s.push({ titulo: 'Exponen', parrafos: [
+    `I. Que la Entidad Prestataria necesita financiación para lo siguiente: ${c.destino || '[destino del préstamo]'}`,
+    `II. Que la Entidad Prestataria ha presentado a la Persona Prestamista su plan económico y ofrece este préstamo directamente, con las condiciones de este contrato. Para presentarlo y recoger las firmas usa ${c.plataforma}, una herramienta informática que no es parte del contrato, no recibe el dinero, no revisa ni supervisa a la Entidad Prestataria y no garantiza nada.`,
+    'III. Que la Persona Prestamista ha leído los riesgos, sabe que puede perder una parte o la totalidad del dinero prestado y desea prestar a la Entidad Prestataria la cantidad indicada.',
+  ] });
+  const cl: Array<[string, string[]]> = [
+    ['Objeto e importe', [`La Persona Prestamista presta a la Entidad Prestataria ${importe}, que esta recibe en concepto de préstamo (artículos 1740 y 1753 y siguientes del Código Civil). El préstamo se perfecciona con la entrega del dinero.`]],
+    ['Entrega del dinero, directamente a la entidad', [
+      `La Persona Prestamista transfiere el importe, desde una cuenta de la que es titular, a la cuenta de ${c.titularCuenta || entidad} con IBAN ${c.iban ? ibanBonito(c.iban) : '[IBAN de la entidad]'}, con el concepto «${conceptoTransferencia(c, p.nombre || '')}». El justificante de la transferencia, que adjunta al firmar, sirve de recibo. El préstamo cuenta desde la fecha en que el dinero llega a esa cuenta.`,
+      `${c.plataforma} no recibe, no custodia y no mueve el dinero en ningún momento.`,
+    ]],
+    ['Destino', [`La Entidad Prestataria destina el dinero exclusivamente a: ${c.destino || '[destino]'}`]],
+    ['Tipo de interés', [interes === null ? '[tipo de interés elegido]'
+      : interes === 0 ? 'Préstamo solidario, al 0 %: sin intereses. La Entidad Prestataria devuelve exactamente el importe recibido.'
+      : `Interés nominal anual del ${porcentaje(interes)}, simple (los intereses no generan intereses), calculado sobre el capital pendiente por los días que el dinero esté prestado, en base de 365 días.`]],
+    ['Duración y devolución', [
+      `El préstamo dura ${plazo === null ? '[número de]' : plazo} meses desde la entrega. La Entidad Prestataria devuelve el capital${interes ? ' y los intereses' : ''} en un único pago, como tarde al vencimiento, mediante transferencia a la cuenta de la Persona Prestamista con IBAN ${p.ibanDevolucion ? ibanBonito(p.ibanDevolucion) : '[IBAN de devolución]'}, de la que esta es titular.`,
+      `${c.anticipadaDesde > 0 ? `A partir del mes ${c.anticipadaDesde}, la` : 'La'} Entidad Prestataria puede devolver antes, total o parcialmente y sin penalización; los intereses se calculan hasta ese día. La Persona Prestamista no puede exigir la devolución antes del vencimiento, salvo incumplimiento o uso del dinero para otro fin.`,
+    ]],
+    ...(c.garantias.length ? [['Garantías', c.garantias] as [string, string[]]] : []),
+    ['Impuestos', [
+      'Los intereses, si los hay, son rendimientos del capital mobiliario de la Persona Prestamista en su IRPF. La Entidad Prestataria practica e ingresa, en su caso, la retención a cuenta que corresponda y le entrega el certificado.',
+      'El préstamo está sujeto pero exento del Impuesto sobre Transmisiones Patrimoniales (artículo 45.I.B.15 del Real Decreto Legislativo 1/1993). Si la normativa autonómica exige presentar la autoliquidación, la presenta la Entidad Prestataria.',
+    ]],
+    ['Obligación de informar', ['La Entidad Prestataria comunica a la Persona Prestamista, en 15 días como máximo, cualquier hecho que pueda afectar a la devolución, y al menos una vez al año, cómo avanza el proyecto.']],
+    ['Retrasos e incumplimiento', ['Si la Entidad Prestataria no paga al vencimiento, las partes intentan durante 60 días acordar un calendario de pago. Si no hay acuerdo o se incumple, la Persona Prestamista puede reclamar por las vías legales la cantidad debida y el interés legal del dinero desde el vencimiento (artículo 1108 del Código Civil).']],
+    ['Cesión', ['La Persona Prestamista puede ceder su derecho de cobro comunicándolo por escrito a la Entidad Prestataria. La Entidad Prestataria no puede ceder su obligación de devolver sin el consentimiento escrito de la Persona Prestamista.']],
+    ...c.clausulas.map(x => [x.titulo, [x.texto]] as [string, string[]]),
+    ['Protección de datos', [textoDatos(c)]],
+    ['Ley aplicable y firma', [
+      'Este contrato se rige por la legislación española. Para cualquier controversia, las partes se someten a los juzgados y tribunales que correspondan conforme a la ley, sin perjuicio de intentar antes un acuerdo.',
+      `La Persona Prestamista lo firma electrónicamente a través de ${c.plataforma}: su firma manuscrita digitalizada, la fecha y la hora y la huella del texto firmado constan en la copia que recibe por correo. La Entidad Prestataria recibe la misma copia, y su aceptación consta por haber publicado estas condiciones y recibir el dinero.`,
+    ]],
+  ];
+  cl.forEach(([t, ps], i) => s.push({ titulo: `${ORD[i] || `Cláusula ${i + 1}`}. ${t}`, parrafos: ps }));
+  return s;
+}
+
 /** What the lender writes as the transfer's concept. Shown on screen and written in the contract. */
-export const conceptoTransferencia = (c: Pick<ConfigPrestamo, 'supervisor'>, nombre: string) => `Préstamo ${marca(c)} – ${nombre.trim() || '[nombre y apellidos]'}`;
+export const conceptoTransferencia = (c: Pick<ConfigPrestamo, 'supervisor'> & Partial<Pick<ConfigPrestamo, 'modo' | 'entidad'>>, nombre: string) =>
+  `Préstamo ${c.modo === 'directo' ? (c.entidad || 'proyecto').slice(0, 40) : marca(c)} – ${nombre.trim() || '[nombre y apellidos]'}`;
 
 /** The contract as one plain text, for hashing and for the e-mail body. */
 export const contratoEnTexto = (secciones: Seccion[]) =>

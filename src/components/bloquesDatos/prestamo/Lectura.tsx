@@ -3,7 +3,7 @@ import { Check, ChevronDown, Copy, Download, FileUp, HandCoins, Loader2, Lock, M
 import type { PropsLectura } from '../tipos';
 import { cn } from '../../../utils/cn';
 import {
-  limpiarConfig, faltaParaAbrir, validarPrestamista, contrato, aceptaciones, IDS_ACEPTACION, marca, conceptoTransferencia, RIESGOS, textoDatos,
+  limpiarConfig, faltaParaAbrir, validarPrestamista, contrato, aceptaciones, IDS_ACEPTACION, marca, conceptoTransferencia, riesgos, textoDatos, esDirecto,
   LIMITES_ADJUNTOS, TIPOS_JUSTIFICANTE, CAMPO_TRAMPA, euros, porcentaje, ibanBonito, interesesBrutos, normalizarIban,
   type Errores,
 } from './contrato';
@@ -291,7 +291,7 @@ export default function Lectura({ bloque, datos, paginaId }: PropsLectura) {
             {paso >= 2 && (
               <div className="mt-4 space-y-3">
                 <div className="rounded-xl bg-slate-50 p-4 text-[15px] text-slate-800">
-                  <strong>En resumen:</strong> prestas {p ? euros(p.importe) : '—'} a {cfg.entidad}{p ? (p.interes === 0 ? ', sin intereses' : ` al ${porcentaje(p.interes)} anual`) : ''}, durante {p ? `${p.plazo} meses` : '—'}. Transfieres tú directamente a {cfg.entidad}, que te devuelve el dinero en un único pago, como tarde al vencimiento. {m} supervisa el contrato y media si hay cualquier problema.
+                  <strong>En resumen:</strong> prestas {p ? euros(p.importe) : '—'} a {cfg.entidad}{p ? (p.interes === 0 ? ', sin intereses' : ` al ${porcentaje(p.interes)} anual`) : ''}, durante {p ? `${p.plazo} meses` : '—'}. Transfieres tú directamente a {cfg.entidad}, que te devuelve el dinero en un único pago, como tarde al vencimiento. {esDirecto(cfg) ? `El contrato es solo entre tú y ${cfg.entidad}: nadie más lo supervisa ni garantiza.` : `${m} supervisa el contrato y media si hay cualquier problema.`}
                 </div>
                 <Pliegue titulo="Leer el contrato completo">
                   <div className="max-h-[60vh] space-y-3 overflow-y-auto pr-1">
@@ -303,7 +303,7 @@ export default function Lectura({ bloque, datos, paginaId }: PropsLectura) {
                     ))}
                   </div>
                 </Pliegue>
-                <Pliegue titulo="Los riesgos de prestar"><ul className="list-disc space-y-1 pl-5">{RIESGOS.map(r => <li key={r}>{r}</li>)}</ul></Pliegue>
+                <Pliegue titulo="Los riesgos de prestar"><ul className="list-disc space-y-1 pl-5">{riesgos(cfg).map(r => <li key={r}>{r}</li>)}</ul></Pliegue>
                 <Pliegue titulo="Qué pasa con tus datos"><p>{textoDatos(cfg)}</p></Pliegue>
                 <fieldset className="space-y-2 pt-1">
                   <legend className="sr-only">Lo que aceptas</legend>
@@ -331,7 +331,7 @@ export default function Lectura({ bloque, datos, paginaId }: PropsLectura) {
             <h4 className="flex items-center gap-3 text-lg font-black text-slate-900">{numero(3, paso >= 3)} Transferencia y justificante</h4>
             {paso >= 3 && (
               <div className="mt-4 space-y-4">
-                <p className="text-[15px] text-slate-700">Haz la transferencia desde tu banco con estos datos. El dinero va directamente a {cfg.entidad}: {m} no lo toca.</p>
+                <p className="text-[15px] text-slate-700">Haz la transferencia desde tu banco con estos datos. El dinero va directamente a {cfg.entidad}: {esDirecto(cfg) ? 'esta web' : m} no lo toca.</p>
                 <dl className="grid gap-3 rounded-xl bg-amber-50 p-4 text-[15px] sm:grid-cols-2">
                   <div><dt className="text-xs font-bold uppercase tracking-wider text-amber-900/70">Titular</dt><dd className="font-bold text-slate-900">{cfg.titularCuenta}</dd></div>
                   <div><dt className="text-xs font-bold uppercase tracking-wider text-amber-900/70">Importe</dt><dd className="font-bold text-slate-900">{p ? euros(p.importe) : '—'}</dd></div>
@@ -353,7 +353,7 @@ export default function Lectura({ bloque, datos, paginaId }: PropsLectura) {
                 <button type="button" onClick={formalizar} disabled={enviando} className={cn(BOTON, 'w-full bg-amber-300 text-slate-900 hover:bg-amber-400 sm:w-auto')}>
                   {enviando ? <Loader2 className="h-5 w-5 animate-spin" /> : <Check className="h-5 w-5" />} {enviando ? 'Formalizando…' : 'Formalizar préstamo'}
                 </button>
-                <p className="text-xs text-slate-500">Al pulsar, se guarda tu firma y se genera el contrato. Te llega una copia a tu correo, y otra a {cfg.entidad} ({cfg.correoEntidad}) y a {m}.</p>
+                <p className="text-xs text-slate-500">Al pulsar, se guarda tu firma y se genera el contrato. Te llega una copia a tu correo, y otra a {cfg.entidad} ({cfg.correoEntidad}){esDirecto(cfg) ? '' : ` y a ${m}`}.</p>
               </div>
             )}
           </section>

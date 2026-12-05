@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import MontarGraciasDonacion from './components/bloquesDatos/donacion/MontarGraciasDonacion';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { ProveedorSitio, sitioConAnfitrion } from './components/sitio/ContextoSitio';
@@ -16,6 +16,10 @@ const MapaDominio = lazy(() => import('./pages/MapaDominio'));
 // from an order e-mail, never on a first visit, so it should not make every
 // visitor download it (W5, 2026-10-18).
 const MiPedido = lazy(() => import('./pages/MiPedido'));
+
+// The second exception: the Planificador económico de proyectos (2026-12-05), a whole application of its own that
+// only luzhumanidad.com has and nobody opens on a first visit to a site.
+const AppPlanificador = lazy(() => import('./components/planificador/AppPlanificador'));
 
 // ── SIN `lazy` AQUÍ DENTRO (2026-10-01) ──────────────────────────────────────
 // Este fichero ya llega aparte de la plataforma (`main.tsx` lo importa a
@@ -90,41 +94,60 @@ export default function AplicacionDeDominio({ host }: { host: string }) {
   return (
     <BrowserRouter>
       <MontarGraciasDonacion />
-      <ProveedorSitio sitio={sitioConAnfitrion(raizId)}>
-        {/* Editing the site on its own domain (2026-12-02): the same pages, with their texts editable for its team. */}
-        <ProveedorEdicionSitio raizId={raizId}>
-          <Routes>
-            {/* Entrar a editar (2026-12-02). Before `:pagina`, which would take «entrar» for a page's name. */}
-            {raizId && <Route path="entrar" element={<Suspense fallback={null}><EntrarSitio /></Suspense>} />}
-            {/* LAS SUBPÁGINAS SE QUEDAN EN EL DOMINIO (2026-09-30). Antes todo
-                camino llevaba a la misma página; ahora un elemento de una base
-                de datos se abre en `dominio.com/p/…`, sin salir de aquí. */}
-            <Route path="p/:id" element={<SubpaginaSitio propio />} />
-            {/* El buscador del sitio (2026-10-18). */}
-            <Route path="buscar" element={<BuscadorSitio />} />
-            {/* Seguir un pedido (2026-10-18): el correo de compra de Wikiproducts
-                lleva aquí, `dominio/pedido?codigo=…`. */}
-            <Route path="pedido" element={<Suspense fallback={null}><MiPedido /></Suspense>} />
-            {/* El mapa de indicadores, para el marco del bloque «Mapa» (2026-10-21). Sólo incrustado. */}
-            <Route path="mapa" element={new URLSearchParams(window.location.search).get('embed') === '1'
-              ? <Suspense fallback={null}><MapaDominio /></Suspense>
-              : <RutaSitio propio siNo={perdida} />} />
-            {/* La portada: sólo `/`. */}
-            <Route index element={<PaginaDeDominio host={host} resuelto={resuelto} />} />
-            {/* Una página del sitio por su nombre corto (`/powerbanks`, su
-                dirección canónica) o una ficha por su dirección legible
-                (`/powerbanks/anker-737`, SEO R2). Si no es ninguna: «esta
-                página no existe» (2026-10-18), con el buscador y las
-                secciones, no la portada haciéndose pasar por ella. */}
-            <Route path=":pagina" element={<RutaSitio propio siNo={perdida} />} />
-            <Route path=":categoria/:ficha" element={<RutaSitio propio siNo={perdida} />} />
-            <Route path=":categoria/:sub/:ficha" element={<RutaSitio propio siNo={perdida} />} />
-            <Route path="*" element={perdida} />
-          </Routes>
-        </ProveedorEdicionSitio>
-      </ProveedorSitio>
+      <Routes>
+        {/* /planificador (2026-12-05): its own application, outside the site's frame and its edit bar. On a site that
+            has not switched it on (the server says, by host), it is one more address that does not exist. */}
+        {raizId && <Route path="planificador/*" element={<PlanificadorDelSitio siNo={<ProveedorSitio sitio={sitioConAnfitrion(raizId)}>{perdida}</ProveedorSitio>} />} />}
+        <Route path="*" element={
+          <ProveedorSitio sitio={sitioConAnfitrion(raizId)}>
+            {/* Editing the site on its own domain (2026-12-02): the same pages, with their texts editable for its team. */}
+            <ProveedorEdicionSitio raizId={raizId}>
+              <Routes>
+                {/* Entrar a editar (2026-12-02). Before `:pagina`, which would take «entrar» for a page's name. */}
+                {raizId && <Route path="entrar" element={<Suspense fallback={null}><EntrarSitio /></Suspense>} />}
+                {/* LAS SUBPÁGINAS SE QUEDAN EN EL DOMINIO (2026-09-30). Antes todo
+                    camino llevaba a la misma página; ahora un elemento de una base
+                    de datos se abre en `dominio.com/p/…`, sin salir de aquí. */}
+                <Route path="p/:id" element={<SubpaginaSitio propio />} />
+                {/* El buscador del sitio (2026-10-18). */}
+                <Route path="buscar" element={<BuscadorSitio />} />
+                {/* Seguir un pedido (2026-10-18): el correo de compra de Wikiproducts
+                    lleva aquí, `dominio/pedido?codigo=…`. */}
+                <Route path="pedido" element={<Suspense fallback={null}><MiPedido /></Suspense>} />
+                {/* El mapa de indicadores, para el marco del bloque «Mapa» (2026-10-21). Sólo incrustado. */}
+                <Route path="mapa" element={new URLSearchParams(window.location.search).get('embed') === '1'
+                  ? <Suspense fallback={null}><MapaDominio /></Suspense>
+                  : <RutaSitio propio siNo={perdida} />} />
+                {/* La portada: sólo `/`. */}
+                <Route index element={<PaginaDeDominio host={host} resuelto={resuelto} />} />
+                {/* Una página del sitio por su nombre corto (`/powerbanks`, su
+                    dirección canónica) o una ficha por su dirección legible
+                    (`/powerbanks/anker-737`, SEO R2). Si no es ninguna: «esta
+                    página no existe» (2026-10-18), con el buscador y las
+                    secciones, no la portada haciéndose pasar por ella. */}
+                <Route path=":pagina" element={<RutaSitio propio siNo={perdida} />} />
+                <Route path=":categoria/:ficha" element={<RutaSitio propio siNo={perdida} />} />
+                <Route path=":categoria/:sub/:ficha" element={<RutaSitio propio siNo={perdida} />} />
+                <Route path="*" element={perdida} />
+              </Routes>
+            </ProveedorEdicionSitio>
+          </ProveedorSitio>
+        } />
+      </Routes>
     </BrowserRouter>
   );
+}
+
+/** The planner, if this site has it. One small question to the server first (cached five minutes). */
+function PlanificadorDelSitio({ siNo }: { siNo: ReactNode }) {
+  const [hay, setHay] = useState<boolean | null>(null);
+  useEffect(() => {
+    let vivo = true;
+    fetch('/api/planificador/disponible').then(r => r.json()).then(j => vivo && setHay(j?.disponible === true)).catch(() => vivo && setHay(false));
+    return () => { vivo = false; };
+  }, []);
+  if (hay === null) return <Esperando />;
+  return hay ? <Suspense fallback={<Esperando />}><AppPlanificador /></Suspense> : <>{siNo}</>;
 }
 
 /**

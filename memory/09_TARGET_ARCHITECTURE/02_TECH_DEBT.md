@@ -1226,3 +1226,11 @@ Saved designs from before 2026-11-27 have no `parametros.proyecto`: `proyectoDeD
 - On luzhumanidad.com the team edits in place: card titles, lines and states, area visions and key words, a project page's title, subtitle, state and the text of its text blocks. Pictures (covers, illustrations), buttons, adding/removing/moving blocks and the communities' cards are still done in the platform editor (humanity.wiki/paginas/…), whose home shows the *old* sector layout, not Diseño 1/2. Making that editor render Diseño 1 is ≈ 1 h; picture upload on the site ≈ 2 h (reuse `SoltarImagen` + `/api/uploads`).
 - Block texts are edited raw: a paragraph with `**bold**` or a `[link](…)` shows those marks while its box is open. A rich inline editor is the platform's (`Documento`), ≈ half a day to bring here.
 - A block inside a synced block or a page shown inside another is not found in this page's config: the save says it failed instead of writing somewhere else.
+
+### 2026-12-05 — Planificador: what is simplified on purpose
+- **Tax** is one rate on positive profit with losses carried forward; no VAT, no limits for large companies, no reduced rate for new companies by year (the field explains which rate to choose).
+- **Rounds** are simple interest paid in one go at maturity, as the contract says. Instalment rounds need the contract and the engine at once (≈ half a day).
+- **PDF** is the browser's print of the dossier page. A server-made PDF (pdfkit, already used by loans) would give the same file to everyone (≈ 1 day).
+- **Same-field edits by two people**: the last save wins, and the other sees a notice. Field-level merge is not planned.
+- **One `config.plan` per page, up to 4 MB.** Fine for hundreds of lines; a plan with thousands of tasks would want tables (see `03_DECISIONS.md`).
+- **The contract base has not been read by a lawyer.** The tool says so and blocks opening a round until the owner states it; it cannot check it.
