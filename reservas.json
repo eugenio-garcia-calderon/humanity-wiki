@@ -1,3 +1,10 @@
 {
-  "reservas": []
+  "reservas": [
+    {
+      "agente": "prog1",
+      "ruta": "src/main.tsx",
+      "motivo": "Recargar una vez si falta un trozo de una versión anterior",
+      "desde": "2026-12-05T19:41:25.863Z"
+    }
+  ]
 }
