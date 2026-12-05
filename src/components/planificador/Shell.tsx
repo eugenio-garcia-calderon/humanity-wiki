@@ -1,6 +1,6 @@
 import { createContext, lazy, Suspense, useContext, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom';
-import { AlertTriangle, BookOpen, Building2, CalendarDays, Check, ChevronDown, CircleDollarSign, Cloud, CloudOff, FileText, Landmark, LayoutDashboard, LineChart, Loader2, LogOut, Receipt, Settings, ShieldAlert, Users } from 'lucide-react';
+import { AlertTriangle, BookOpen, Building2, CalendarDays, Check, ChevronDown, CircleDollarSign, Cloud, CloudOff, FileText, Landmark, LayoutDashboard, LineChart, Loader2, LogOut, Receipt, Settings, ShieldAlert, Users, Wallet } from 'lucide-react';
 import { cn } from '../../utils/cn';
 import { useSesion, Cargando } from './AppPlanificador';
 import { usePlan, useResultado, type EstadoGuardado } from './usePlan';
@@ -13,6 +13,7 @@ import type { Plan, Resultado } from './modelo';
 const Cuestionario = lazy(() => import('./Cuestionario'));
 const Resumen = lazy(() => import('./pestanas/Resumen'));
 const Activos = lazy(() => import('./pestanas/Activos'));
+const Inversiones = lazy(() => import('./pestanas/Inversiones'));
 const Gastos = lazy(() => import('./pestanas/Gastos'));
 const Tareas = lazy(() => import('./pestanas/Tareas'));
 const Financiacion = lazy(() => import('./pestanas/Financiacion'));
@@ -31,12 +32,13 @@ export const usePlanAbierto = () => { const c = useContext(Ctx); if (!c) throw n
 const PESTANAS = [
   { ruta: 'resumen', nombre: 'Resumen', icono: LayoutDashboard },
   { ruta: 'activos', nombre: 'Activos', icono: Building2 },
+  { ruta: 'inversiones', nombre: 'Inversiones', icono: Wallet },
   { ruta: 'gastos', nombre: 'Gastos fijos', icono: Receipt },
-  { ruta: 'tareas', nombre: 'Tareas y calendario', icono: CalendarDays },
+  { ruta: 'tareas', nombre: 'Tareas', icono: CalendarDays },
   { ruta: 'financiacion', nombre: 'Financiación', icono: Landmark },
   { ruta: 'riesgos', nombre: 'Riesgos', icono: ShieldAlert },
   { ruta: 'equipo', nombre: 'Equipo', icono: Users },
-  { ruta: 'dossier', nombre: 'Dossier inversores', icono: FileText },
+  { ruta: 'dossier', nombre: 'Dossier', icono: FileText },
   { ruta: 'ajustes', nombre: 'Ajustes', icono: Settings },
 ];
 
@@ -169,7 +171,7 @@ export default function Shell() {
     <Ctx.Provider value={valor}>
       <BarraHerramienta centro={<SelectorPlan id={id} titulo={p.plan.proyecto.nombre} />} derecha={<EstadoGuardar estado={p.estado} />} />
       <nav aria-label="Secciones del plan" className="sticky top-14 z-30 border-b border-slate-200 bg-white print:hidden">
-        <ul className="mx-auto flex max-w-7xl list-none gap-1 overflow-x-auto px-3 py-1.5 sm:px-5 [scrollbar-width:none]">
+        <ul className="mx-auto flex max-w-7xl list-none gap-1 relative overflow-x-auto px-3 py-1.5 sm:px-5 [scrollbar-width:none]">
           {PESTANAS.map(t => (
             <li key={t.ruta} className="shrink-0">
               <NavLink to={`/planificador/${id}/${t.ruta}`}
@@ -189,6 +191,7 @@ export default function Shell() {
             <Route index element={<Navigate to="resumen" replace />} />
             <Route path="resumen" element={<Resumen />} />
             <Route path="activos/*" element={<Activos />} />
+            <Route path="inversiones" element={<Inversiones />} />
             <Route path="gastos" element={<Gastos />} />
             <Route path="tareas" element={<Tareas />} />
             <Route path="financiacion" element={<Financiacion />} />

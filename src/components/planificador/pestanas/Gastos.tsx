@@ -20,7 +20,7 @@ export default function Gastos() {
       </Editable>
       {r.anos.length > 0 && (
         <Tarjeta titulo="Año a año" descripcion="Gastos fijos del proyecto frente a los de los activos.">
-          <div className="overflow-x-auto rounded-xl border border-slate-200">
+          <div className="relative overflow-x-auto rounded-xl border border-slate-200">
             <table className="w-full border-collapse text-sm">
               <caption className="sr-only">Gastos por año</caption>
               <thead><tr className="bg-slate-50"><th scope="col" className="sticky left-0 bg-slate-50 px-3 py-2 text-left font-semibold text-slate-600">Gastos</th>{r.anos.map(a => <th key={a.ano} scope="col" className="whitespace-nowrap px-3 py-2 text-right font-semibold text-slate-600">Año {a.ano}</th>)}</tr></thead>

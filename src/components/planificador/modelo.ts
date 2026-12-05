@@ -47,6 +47,14 @@ export type Partida = {
   id: string; concepto: string; importe: number; mes: Mes;
   proveedor: string; estado: EstadoPresupuesto; notas: string;
 };
+/**
+ * An investment of the whole project, tied to no asset (Eugenio, 2026-12-05: «inversiones que puedan ser
+ * independientes»): studies, licences, the brand, the website… With no asset to borrow it from, it carries its own
+ * useful life (0 = not depreciated, like a deposit).
+ */
+export type InversionGeneral = Partida & { vidaUtil: number };
+/** Default useful life of an independent investment: intangibles (studies, licences, software) are usually 3–10. */
+export const VIDA_UTIL_GENERAL = 5;
 
 export type ModeloIngreso =
   /** A fixed amount per month (a rent, a fee). */
@@ -162,6 +170,8 @@ export type Plan = {
     entidad: Entidad;
   };
   activos: Activo[];
+  /** Investments of the whole project, tied to no asset. */
+  inversiones: InversionGeneral[];
   gastosFijos: Gasto[];
   deudas: Deuda[];
   rondas: Ronda[];
@@ -256,6 +266,39 @@ export function ingresoNuevo(inicio: Mes, tipo: ModeloIngreso['tipo'] = 'fijo', 
 export function partidaNueva(mes: Mes, concepto = '', importe = 0): Partida {
   return { id: nuevoId('p'), concepto, importe, mes, proveedor: '', estado: 'por_pedir', notas: '' };
 }
+export function inversionNueva(mes: Mes, concepto = '', importe = 0): InversionGeneral {
+  return { ...partidaNueva(mes, concepto, importe), vidaUtil: VIDA_UTIL_GENERAL };
+}
+
+/** Every budget line of the plan, each with where it lives: an asset, or the project (`activo: null`). */
+export function todasLasPartidas(plan: Plan): { q: Partida; activo: Activo | null; vidaUtil: number }[] {
+  return [
+    ...plan.activos.flatMap(a => a.partidas.map(q => ({ q, activo: a, vidaUtil: a.vidaUtil }))),
+    ...plan.inversiones.map(q => ({ q, activo: null, vidaUtil: q.vidaUtil })),
+  ];
+}
+
+/**
+ * Moves a budget line to another asset, or to the project (`destino = null`). Tasks tied to it follow it. Taking it
+ * out of an asset gives it that asset's useful life, so the figures do not jump; into an asset, it takes the asset's.
+ */
+export function moverPartida(plan: Plan, partidaId: string, destino: string | null): void {
+  let q: Partida | undefined, vida = VIDA_UTIL_GENERAL;
+  for (const a of plan.activos) {
+    const i = a.partidas.findIndex(x => x.id === partidaId);
+    if (i >= 0) { if (a.id === destino) return; q = a.partidas.splice(i, 1)[0]; vida = a.vidaUtil; break; }
+  }
+  if (!q) {
+    const i = plan.inversiones.findIndex(x => x.id === partidaId);
+    if (i < 0 || destino === null) return;
+    const { vidaUtil: _, ...resto } = plan.inversiones.splice(i, 1)[0];
+    q = resto;
+  }
+  const a = destino === null ? null : plan.activos.find(x => x.id === destino);
+  if (destino !== null && !a) return;
+  if (a) a.partidas.push(q); else plan.inversiones.push({ ...q, vidaUtil: vida });
+  for (const t of plan.tareas) if (t.partidaId === partidaId) t.activoId = destino;
+}
 export function activoNuevo(nombre = '', tipo: TipoActivo = 'negocio'): Activo {
   return { id: nuevoId('a'), nombre, tipo, descripcion: '', imagen: null, valoracion: 0, vidaUtil: TIPOS_ACTIVO[tipo].vidaUtil, ubicacion: '', partidas: [], ingresos: [], gastos: [] };
 }
@@ -275,7 +318,7 @@ export function planNuevo(nombre = 'Mi proyecto', inicio = mesActual()): Plan {
       nombre, descripcion: '', portada: null, ubicacion: '', inicio, anos: 10, impuesto: 25, descuento: 6, cajaInicial: 0,
       entidad: { nombre: '', nif: '', domicilio: '', representante: '', correo: '' },
     },
-    activos: [], gastosFijos: [], deudas: [], rondas: [], objetivos: [], tareas: [], personas: [], riesgos: [],
+    activos: [], inversiones: [], gastosFijos: [], deudas: [], rondas: [], objetivos: [], tareas: [], personas: [], riesgos: [],
     dossier: { publicado: false, paginaId: null, titular: '', presentacion: '', equipo: '', riesgos: '', contacto: '', partidas: true },
     cuestionarioHecho: false,
   };
@@ -285,7 +328,7 @@ export function planNuevo(nombre = 'Mi proyecto', inicio = mesActual()): Plan {
 // The server runs every incoming plan through this: unknown keys go, strings are cut, numbers are bounded, dates
 // must be dates. A plan that comes back from `limpiarPlan` is safe to store and safe to compute.
 
-const LIM = { activos: 60, partidas: 300, ingresos: 30, gastos: 60, deudas: 60, rondas: 20, objetivos: 300, tareas: 2000, personas: 200, riesgos: 200 };
+const LIM = { activos: 60, partidas: 300, inversiones: 300, ingresos: 30, gastos: 60, deudas: 60, rondas: 20, objetivos: 300, tareas: 2000, personas: 200, riesgos: 200 };
 const s = (v: unknown, max = 200) => (typeof v === 'string' ? v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').slice(0, max) : '');
 const n = (v: unknown, min = -1e12, max = 1e12, def = 0) => { const x = Number(v); return Number.isFinite(x) ? Math.min(Math.max(x, min), max) : def; };
 const id = (v: unknown, p: string) => { const x = s(v, 40).replace(/[^A-Za-z0-9_-]/g, ''); return x || nuevoId(p); };
@@ -322,6 +365,11 @@ export function limpiarPlan(x: any): Plan {
   const p = x?.proyecto || {};
   const inicio = mes(p.inicio, base.proyecto.inicio);
   const hoyD = hoy();
+  // One budget line, the same for an asset's and for an independent investment.
+  const limpiarPartida = (q: any): Partida => ({
+    id: id(q?.id, 'p'), concepto: s(q?.concepto, 200), importe: n(q?.importe, 0, 1e11), mes: mes(q?.mes, inicio),
+    proveedor: s(q?.proveedor, 160), estado: uno(q?.estado, Object.keys(ESTADOS_PRESUPUESTO) as EstadoPresupuesto[], 'por_pedir'), notas: s(q?.notas, 2000),
+  });
   const plan: Plan = {
     v: VERSION_PLAN,
     proyecto: {
@@ -337,14 +385,12 @@ export function limpiarPlan(x: any): Plan {
       return {
         id: id(a?.id, 'a'), nombre: s(a?.nombre, 140), tipo, descripcion: s(a?.descripcion, 3000), imagen: url(a?.imagen),
         valoracion: n(a?.valoracion, 0, 1e11), vidaUtil: Math.round(n(a?.vidaUtil, 0, 100, TIPOS_ACTIVO[tipo].vidaUtil)), ubicacion: s(a?.ubicacion, 200),
-        partidas: lista(a?.partidas, LIM.partidas, (q: any) => ({
-          id: id(q?.id, 'p'), concepto: s(q?.concepto, 200), importe: n(q?.importe, 0, 1e11), mes: mes(q?.mes, inicio),
-          proveedor: s(q?.proveedor, 160), estado: uno(q?.estado, Object.keys(ESTADOS_PRESUPUESTO) as EstadoPresupuesto[], 'por_pedir'), notas: s(q?.notas, 2000),
-        })),
+        partidas: lista(a?.partidas, LIM.partidas, limpiarPartida),
         ingresos: lista(a?.ingresos, LIM.ingresos, (i: any) => ({ id: id(i?.id, 'i'), nombre: s(i?.nombre, 160), inicio: mes(i?.inicio, inicio), fin: esMes(i?.fin) ? i.fin : null, modelo: limpiarModelo(i?.modelo) })),
         gastos: lista(a?.gastos, LIM.gastos, (g: any) => limpiarGasto(g, inicio)),
       };
     }),
+    inversiones: lista(x?.inversiones, LIM.inversiones, (q: any) => ({ ...limpiarPartida(q), vidaUtil: Math.round(n(q?.vidaUtil, 0, 100, VIDA_UTIL_GENERAL)) })),
     gastosFijos: lista(x?.gastosFijos, LIM.gastos, (g: any) => limpiarGasto(g, inicio)),
     deudas: lista(x?.deudas, LIM.deudas, (d: any) => ({
       id: id(d?.id, 'd'), acreedor: s(d?.acreedor, 160), concepto: s(d?.concepto, 200), capital: n(d?.capital, 0, 1e11), interes: n(d?.interes, 0, 100),
@@ -520,18 +566,22 @@ export function calcular(plan: Plan): Resultado {
   const porActivo = plan.activos.map(() => ({ ing: Array(total).fill(0), gas: Array(total).fill(0) }));
   let antesDelPlan = 0;
 
-  plan.activos.forEach((a, ia) => {
-    for (const q of a.partidas) {
-      const k = mesesEntre(ini, q.mes);
-      if (k < 0) { antesDelPlan += q.importe; continue; }
-      if (k >= total) continue;
-      meses[k].inversion += q.importe;
-      // Depreciation, straight line from the month after the investment.
-      if (a.vidaUtil > 0) {
-        const cuota = q.importe / (a.vidaUtil * 12);
-        for (let j = k + 1; j < total && j <= k + a.vidaUtil * 12; j++) meses[j].amortizacion += cuota;
-      }
+  // One investment: its money leaves in its month, and it is depreciated straight line from the month after.
+  const invertir = (q: Partida, vidaUtil: number) => {
+    const k = mesesEntre(ini, q.mes);
+    if (k < 0) { antesDelPlan += q.importe; return; }
+    if (k >= total) return;
+    meses[k].inversion += q.importe;
+    if (vidaUtil > 0) {
+      const cuota = q.importe / (vidaUtil * 12);
+      for (let j = k + 1; j < total && j <= k + vidaUtil * 12; j++) meses[j].amortizacion += cuota;
     }
+  };
+  // The project's own investments (tied to no asset), with their own useful life.
+  for (const q of plan.inversiones) invertir(q, q.vidaUtil);
+
+  plan.activos.forEach((a, ia) => {
+    for (const q of a.partidas) invertir(q, a.vidaUtil);
     for (let k = 0; k < total; k++) {
       const m = meses[k].mes;
       const ing = a.ingresos.reduce((t, i) => t + ingresoEn(i, m), 0);
@@ -611,7 +661,7 @@ export function calcular(plan: Plan): Resultado {
     const antes = acumulado; acumulado += flujos[i];
     if (recuperacion === null && antes < 0 && acumulado >= 0 && flujos[i] > 0) recuperacion = i + (-antes / flujos[i]);
   }
-  const inversionTotal = plan.activos.reduce((t, a) => t + a.partidas.reduce((u, q) => u + q.importe, 0), 0);
+  const inversionTotal = plan.activos.reduce((t, a) => t + a.partidas.reduce((u, q) => u + q.importe, 0), 0) + plan.inversiones.reduce((t, q) => t + q.importe, 0);
   const ingresosTot = anos.reduce((t, a) => t + a.ingresos, 0);
   const beneficioAcumulado = anos.reduce((t, a) => t + a.beneficioNeto, 0);
 
@@ -632,7 +682,7 @@ export function calcular(plan: Plan): Resultado {
     };
   });
 
-  if (!plan.activos.length) avisos.push('Todavía no hay activos: añade el primero para ver inversiones e ingresos.');
+  if (!plan.activos.length) avisos.push(plan.inversiones.length ? 'Todavía no hay activos: sin ellos el plan no tiene ingresos.' : 'Todavía no hay activos: añade el primero para ver inversiones e ingresos.');
   return {
     meses, anos, activos, inversionTotal,
     valorActivos: plan.activos.reduce((t, a) => t + a.valoracion, 0), deudaHoy,
@@ -646,7 +696,7 @@ export function calcular(plan: Plan): Resultado {
 // ── Budget lines by state, for the CRM view ──────────────────────────────────
 export function partidasPorEstado(plan: Plan): Record<EstadoPresupuesto, { n: number; importe: number }> {
   const r = Object.fromEntries(Object.keys(ESTADOS_PRESUPUESTO).map(k => [k, { n: 0, importe: 0 }])) as Record<EstadoPresupuesto, { n: number; importe: number }>;
-  for (const a of plan.activos) for (const q of a.partidas) { r[q.estado].n++; r[q.estado].importe += q.importe; }
+  for (const { q } of todasLasPartidas(plan)) { r[q.estado].n++; r[q.estado].importe += q.importe; }
   return r;
 }
 
@@ -654,12 +704,13 @@ export function partidasPorEstado(plan: Plan): Record<EstadoPresupuesto, { n: nu
 /** The dossier's copy of the plan: no tasks, objectives, people, suppliers, notes, creditors' names, internal risks or draft rounds' terms. */
 export function planParaInversores(p: Plan): Plan {
   const q = limpiarPlan(p);
+  // A budget line as investors see it: never who it is with, its notes or its budget's state; with the dossier's
+  // «partidas» off, not even its concept (the amounts stay: the figures need them).
+  const paraInversor = (x: Partida): Partida => ({ ...x, concepto: q.dossier.partidas ? x.concepto : 'Inversión', proveedor: '', notas: '', estado: 'por_pedir' });
   return {
     ...q,
-    activos: q.activos.map(a => ({
-      ...a,
-      partidas: q.dossier.partidas ? a.partidas.map(x => ({ ...x, proveedor: '', notas: '', estado: 'por_pedir' as EstadoPresupuesto })) : a.partidas.map(x => ({ ...x, concepto: 'Inversión', proveedor: '', notas: '', estado: 'por_pedir' as EstadoPresupuesto })),
-    })),
+    activos: q.activos.map(a => ({ ...a, partidas: a.partidas.map(paraInversor) })),
+    inversiones: q.inversiones.map(x => ({ ...paraInversor(x), vidaUtil: x.vidaUtil })),
     // Who the project owes is not the investor's business (it can be a relative): the concept, amount and terms are.
     deudas: q.deudas.map(d => ({ ...d, acreedor: '' })),
     // A draft round counted in the plan keeps only what the figures need (so the dossier's cash matches the plan's)

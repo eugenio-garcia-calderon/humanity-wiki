@@ -37,7 +37,7 @@ function Celda({ v, fuerte }: { v: number; fuerte?: boolean }) {
 
 function TablaAnual({ titulo, filas, anos }: { titulo: string; filas: FilaTabla[]; anos: FilaAno[] }) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-slate-200">
+    <div className="relative overflow-x-auto rounded-xl border border-slate-200">
       <table className="w-full border-collapse text-sm">
         <caption className="sr-only">{titulo}</caption>
         <thead>
@@ -71,7 +71,7 @@ export const TablaCaja = ({ anos }: { anos: FilaAno[] }) => <TablaAnual titulo="
 export function TablaActivos({ r }: { r: Resultado }) {
   if (!r.activos.length) return null;
   return (
-    <div className="overflow-x-auto rounded-xl border border-slate-200">
+    <div className="relative overflow-x-auto rounded-xl border border-slate-200">
       <table className="w-full border-collapse text-sm">
         <caption className="sr-only">Resultado de cada activo</caption>
         <thead>

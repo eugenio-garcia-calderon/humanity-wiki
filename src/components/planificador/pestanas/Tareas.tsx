@@ -5,7 +5,7 @@ import { cn } from '../../../utils/cn';
 import { usePlanAbierto } from '../Shell';
 import { Boton, BotonIcono, Campo, EntradaDia, EntradaTexto, Insignia, Panel, Selector, Tarjeta, Vacio } from '../ui';
 import { BotonConfirmar, CabeceraPestana, Editable } from './comun';
-import { ESTADOS_TAREA, euros, hoy, mesActual, MESES_LARGOS, nombreMes, nuevoId, sumarMeses, type EstadoTarea, type Plan, type Tarea } from '../modelo';
+import { ESTADOS_TAREA, euros, hoy, todasLasPartidas, mesActual, MESES_LARGOS, nombreMes, nuevoId, sumarMeses, type EstadoTarea, type Plan, type Tarea } from '../modelo';
 
 // The project's to-do: objectives, and tasks with their budget line, dates, who leads them and who helps. Three
 // views of the same tasks: a list (with filters), a month calendar (with the budget lines due that month) and the
@@ -70,7 +70,8 @@ function Lista({ abrir, crear }: { abrir: (id: string) => void; crear: () => voi
         <ul className="grid list-none divide-y divide-slate-100 p-0">
           {tareas.map(t => {
             const a = plan.activos.find(x => x.id === t.activoId);
-            const q = a?.partidas.find(x => x.id === t.partidaId);
+            // A line of the task's asset, or an independent investment of the project.
+            const q = t.partidaId ? (a ? a.partidas.find(x => x.id === t.partidaId) : plan.inversiones.find(x => x.id === t.partidaId)) : undefined;
             const tarde = t.estado !== 'hecha' && t.fin < hoyD;
             return (
               <li key={t.id}>
@@ -107,7 +108,7 @@ function Calendario({ abrir, crear }: { abrir: (id: string) => void; crear: (ext
     const hueco = (primero.getDay() + 6) % 7;
     return [...Array(hueco).fill(null), ...Array.from({ length: dias }, (_, i) => `${mes}-${String(i + 1).padStart(2, '0')}`)];
   }, [mes]);
-  const partidas = plan.activos.flatMap(a => a.partidas.filter(q => q.mes === mes).map(q => ({ a, q })));
+  const partidas = todasLasPartidas(plan).filter(x => x.q.mes === mes).map(({ q, activo }) => ({ a: activo, q }));
   const hoyD = hoy();
   return (
     <div className="grid grid-cols-1 gap-4">
@@ -119,7 +120,7 @@ function Calendario({ abrir, crear }: { abrir: (id: string) => void; crear: (ext
             <BotonIcono etiqueta="Mes siguiente" onClick={() => setMes(sumarMeses(mes, 1))}><ChevronRight className="h-5 w-5" /></BotonIcono>
           </div>
         }>
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <div role="grid" aria-label={`Tareas de ${nombreMes(mes, true)}`} className="grid min-w-[42rem] grid-cols-7 gap-px overflow-hidden rounded-xl border border-slate-200 bg-slate-200">
             {DIAS.map(d => <div key={d} role="columnheader" className="bg-slate-50 px-2 py-1.5 text-center text-xs font-semibold uppercase text-slate-500">{d}</div>)}
             {celdas.map((d, k) => {
@@ -143,14 +144,14 @@ function Calendario({ abrir, crear }: { abrir: (id: string) => void; crear: (ext
           </div>
         </div>
       </Tarjeta>
-      <Tarjeta titulo="Inversiones previstas este mes" descripcion="Las partidas de los activos con fecha en este mes.">
+      <Tarjeta titulo="Inversiones previstas este mes" descripcion="Las partidas con fecha en este mes, de los activos y las independientes.">
         {!partidas.length ? <p className="text-sm text-slate-500">Ninguna partida prevista en {nombreMes(mes, true)}.</p> : (
           <ul className="grid list-none gap-2 p-0">
             {partidas.map(({ a, q }) => (
               <li key={q.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-100 px-3 py-2 text-sm">
-                <span><strong className="text-slate-900">{q.concepto || 'Partida sin nombre'}</strong> <span className="text-slate-500">· {a.nombre}{q.proveedor ? ` · ${q.proveedor}` : ''}</span></span>
+                <span><strong className="text-slate-900">{q.concepto || 'Partida sin nombre'}</strong> <span className="text-slate-500">· {a ? a.nombre : 'Independiente'}{q.proveedor ? ` · ${q.proveedor}` : ''}</span></span>
                 <span className="flex items-center gap-3"><span className="font-semibold tabular-nums">{euros(q.importe)}</span>
-                  {!soloLectura && <Boton tamano="pequeno" variante="fantasma" onClick={() => crear({ titulo: `Pagar: ${q.concepto}`, activoId: a.id, partidaId: q.id, inicio: `${mes}-01`, fin: `${mes}-01` })}><Plus className="h-3.5 w-3.5" aria-hidden />Tarea</Boton>}</span>
+                  {!soloLectura && <Boton tamano="pequeno" variante="fantasma" onClick={() => crear({ titulo: `Pagar: ${q.concepto}`, activoId: a ? a.id : null, partidaId: q.id, inicio: `${mes}-01`, fin: `${mes}-01` })}><Plus className="h-3.5 w-3.5" aria-hidden />Tarea</Boton>}</span>
               </li>
             ))}
           </ul>
@@ -240,8 +241,9 @@ function EditorTarea({ tareaId, cerrar }: { tareaId: string | null; cerrar: () =
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Campo etiqueta="Activo">{fid => <Selector id={fid} valor={t.activoId || ''} onCambio={v => con(x => { x.activoId = v || null; x.partidaId = null; })} opciones={[{ valor: '', texto: 'Todo el proyecto' }, ...plan.activos.map(a => ({ valor: a.id, texto: a.nombre || 'Sin nombre' }))]} />}</Campo>
             <Campo etiqueta="Partida de presupuesto">{fid => (
-              <Selector id={fid} valor={t.partidaId || ''} disabled={!activo} onCambio={v => con(x => { x.partidaId = v || null; })}
-                opciones={[{ valor: '', texto: activo ? 'Ninguna' : 'Elige antes un activo' }, ...(activo?.partidas ?? []).map(q => ({ valor: q.id, texto: `${q.concepto || 'Sin nombre'} · ${euros(q.importe)}` }))]} />
+              // With an asset, its lines; with «Todo el proyecto», the independent investments.
+              <Selector id={fid} valor={t.partidaId || ''} onCambio={v => con(x => { x.partidaId = v || null; })}
+                opciones={[{ valor: '', texto: 'Ninguna' }, ...(activo ? activo.partidas : plan.inversiones).map(q => ({ valor: q.id, texto: `${q.concepto || 'Sin nombre'} · ${euros(q.importe)}` }))]} />
             )}</Campo>
           </div>
           <Campo etiqueta="Objetivo">{fid => <Selector id={fid} valor={t.objetivoId || ''} onCambio={v => con(x => { x.objetivoId = v || null; })} opciones={[{ valor: '', texto: 'Ninguno' }, ...plan.objetivos.map(o => ({ valor: o.id, texto: o.titulo || 'Sin título' }))]} />}</Campo>

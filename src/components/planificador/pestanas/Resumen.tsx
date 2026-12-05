@@ -41,7 +41,7 @@ export default function Resumen() {
       )}
 
       <section aria-label="Cifras clave" className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Cifra etiqueta="Inversión total" valor={eurosCorto(r.inversionTotal)} nota={`${cuantos(plan.activos.reduce((t, a) => t + a.partidas.length, 0), 'partida', 'partidas')} en ${cuantos(plan.activos.length, 'activo', 'activos')}`} />
+        <Cifra etiqueta="Inversión total" valor={eurosCorto(r.inversionTotal)} nota={`${cuantos(plan.activos.reduce((t, a) => t + a.partidas.length, 0), 'partida', 'partidas')} en ${cuantos(plan.activos.length, 'activo', 'activos')}${plan.inversiones.length ? ` y ${cuantos(plan.inversiones.length, 'independiente', 'independientes')}` : ''}`} />
         <Cifra etiqueta="Valor de los activos hoy" valor={eurosCorto(r.valorActivos)} nota="Según vuestra valoración" />
         <Cifra etiqueta="Deuda actual" valor={eurosCorto(r.deudaHoy)} nota={financiacion ? `+ ${eurosCorto(financiacion)} de financiación prevista` : 'Sin nueva financiación prevista'} />
         <Cifra etiqueta="Caja mínima" valor={eurosCorto(r.cajaMinima.valor)} nota={`En ${nombreMes(r.cajaMinima.mes, true)}`} tono={r.cajaMinima.valor < 0 ? 'negativo' : undefined} />
