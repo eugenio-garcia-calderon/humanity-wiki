@@ -194,7 +194,7 @@ export default function Shell() {
             <Route path="inversiones" element={<Inversiones />} />
             <Route path="gastos" element={<Gastos />} />
             <Route path="tareas" element={<Tareas />} />
-            <Route path="financiacion" element={<Financiacion />} />
+            <Route path="financiacion/*" element={<Financiacion />} />
             <Route path="riesgos" element={<Riesgos />} />
             <Route path="equipo" element={<Equipo />} />
             <Route path="dossier" element={<DossierPestana />} />

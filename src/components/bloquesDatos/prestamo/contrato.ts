@@ -64,7 +64,20 @@ export type ConfigPrestamo = {
   clausulas: { titulo: string; texto: string }[];
   /** In `directo`, the borrower states a lawyer has reviewed this contract. Required to open. */
   revisado: boolean;
+  // ── 2026-12-05, Eugenio: «si una persona hace un préstamo de 3.000 euros puede canjear esos 3.000 euros haciendo uso
+  // de los activos del espacio… por defecto se devuelve el capital, pero estamos abiertos a que se canjee» and «los
+  // prestamistas pasan a ser socios de la asociación, eso les cubre la cuota anual, y tienen un descuento del X %».
+  // Both are written into the contract (clauses after «Duración y devolución») and only in `directo`.
+  /** Services the lender may take instead of part of the capital, each at a fixed value per use. Empty: no clause. */
+  recompensas: Recompensa[];
+  /** Lenders become members of the borrower while the loan lasts, with no annual fee and a discount. */
+  socios: Socios;
 };
+
+/** One way to redeem capital: «Noche en el albergue con desayuno», 50 € «por noche». */
+export type Recompensa = { nombre: string; descripcion: string; valor: number; unidad: string };
+export type Socios = { activo: boolean; /** The annual fee the loan covers, in €; 0 = not stated. */ cuota: number; /** Discount on paid services, %. */ descuento: number };
+export const SOCIOS_NO: Socios = { activo: false, cuota: 0, descuento: 0 };
 
 export const CONFIG_POR_DEFECTO: ConfigPrestamo = {
   abierto: false,
@@ -77,6 +90,7 @@ export const CONFIG_POR_DEFECTO: ConfigPrestamo = {
   supervisorDomicilio: 'Calle Bahía de Almería 30, 28042 Madrid',
   avisar: '', correoEntidad: '', contacto: '',
   modo: 'supervisado', plataforma: '', garantias: [], clausulas: [], revisado: false,
+  recompensas: [], socios: SOCIOS_NO,
 };
 
 const txt = (v: unknown, max = 300) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '');
@@ -111,13 +125,20 @@ export function limpiarConfig(d: any): ConfigPrestamo {
 }
 
 /** The fields of `directo`; in it the supervisor's name is the tool's, so nothing prints SolarCrowd by default. */
-function modoDirecto(d: any): Pick<ConfigPrestamo, 'modo' | 'plataforma' | 'garantias' | 'clausulas' | 'revisado'> & Partial<ConfigPrestamo> {
+function modoDirecto(d: any): Pick<ConfigPrestamo, 'modo' | 'plataforma' | 'garantias' | 'clausulas' | 'revisado' | 'recompensas' | 'socios'> & Partial<ConfigPrestamo> {
+  // Rewards and membership only exist in `directo`: a supervised (SolarCrowd) block never carries them.
+  const recompensas: Recompensa[] = d?.modo !== 'directo' ? [] : (Array.isArray(d?.recompensas) ? d.recompensas : [])
+    .map((r: any) => ({ nombre: txt(r?.nombre, 120), descripcion: txtLargo(r?.descripcion, 600), valor: Math.round(num(r?.valor, 0, 0, 1_000_000) * 100) / 100, unidad: txt(r?.unidad, 40) || 'por uso' }))
+    .filter((r: Recompensa) => r.nombre && r.valor > 0).slice(0, 30);
+  const socios: Socios = d?.modo === 'directo' && d?.socios?.activo === true
+    ? { activo: true, cuota: Math.round(num(d.socios.cuota, 0, 0, 100_000) * 100) / 100, descuento: Math.round(num(d.socios.descuento, 0, 0, 100) * 100) / 100 }
+    : SOCIOS_NO;
   const garantias = (Array.isArray(d?.garantias) ? d.garantias : []).map((g: unknown) => txtLargo(g, 1500)).filter(Boolean).slice(0, 20);
   const clausulas = (Array.isArray(d?.clausulas) ? d.clausulas : [])
     .map((c: any) => ({ titulo: txt(c?.titulo, 120), texto: txtLargo(c?.texto, 3000) })).filter((c: { titulo: string; texto: string }) => c.titulo && c.texto).slice(0, 20);
-  if (d?.modo !== 'directo') return { modo: 'supervisado', plataforma: '', garantias, clausulas, revisado: d?.revisado === true };
+  if (d?.modo !== 'directo') return { modo: 'supervisado', plataforma: '', garantias, clausulas, revisado: d?.revisado === true, recompensas, socios };
   const plataforma = txt(d?.plataforma, 200) || 'Planificador económico de proyectos';
-  return { modo: 'directo', plataforma, garantias, clausulas, revisado: d?.revisado === true, supervisor: plataforma, supervisorNif: '', supervisorDomicilio: '' };
+  return { modo: 'directo', plataforma, garantias, clausulas, revisado: d?.revisado === true, recompensas, socios, supervisor: plataforma, supervisorNif: '', supervisorDomicilio: '' };
 }
 /** Like `txt`, keeping line breaks out but allowing a long paragraph. */
 const txtLargo = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '');
@@ -359,6 +380,8 @@ function contratoDirecto(c: ConfigPrestamo, p: Partial<Prestamista>, cuando?: Da
       `El préstamo dura ${plazo === null ? '[número de]' : plazo} meses desde la entrega. La Entidad Prestataria devuelve el capital${interes ? ' y los intereses' : ''} en un único pago, como tarde al vencimiento, mediante transferencia a la cuenta de la Persona Prestamista con IBAN ${p.ibanDevolucion ? ibanBonito(p.ibanDevolucion) : '[IBAN de devolución]'}, de la que esta es titular.`,
       `${c.anticipadaDesde > 0 ? `A partir del mes ${c.anticipadaDesde}, la` : 'La'} Entidad Prestataria puede devolver antes, total o parcialmente y sin penalización; los intereses se calculan hasta ese día. La Persona Prestamista no puede exigir la devolución antes del vencimiento, salvo incumplimiento o uso del dinero para otro fin.`,
     ]],
+    ...(c.recompensas.length ? [['Canje voluntario por servicios del proyecto', textoCanje(c)] as [string, string[]]] : []),
+    ...(c.socios.activo ? [['Condición de socia y descuento', textoSocios(c)] as [string, string[]]] : []),
     ...(c.garantias.length ? [['Garantías', c.garantias] as [string, string[]]] : []),
     ['Impuestos', [
       'Los intereses, si los hay, son rendimientos del capital mobiliario de la Persona Prestamista en su IRPF. La Entidad Prestataria practica e ingresa, en su caso, la retención a cuenta que corresponda y le entrega el certificado.',
@@ -376,6 +399,31 @@ function contratoDirecto(c: ConfigPrestamo, p: Partial<Prestamista>, cuando?: Da
   ];
   cl.forEach(([t, ps], i) => s.push({ titulo: `${ORD[i] || `Cláusula ${i + 1}`}. ${t}`, parrafos: ps }));
   return s;
+}
+
+/** A reward as one line: «Noche en el albergue con desayuno: 50 € por noche (descripción)». */
+export const lineaRecompensa = (r: Recompensa) => `${r.nombre}: ${euros(r.valor)} ${r.unidad}${r.descripcion ? ` (${r.descripcion})` : ''}`;
+
+/**
+ * The redemption clause. By default the capital is returned in money; the lender may ask to take services instead,
+ * each use deducted from the outstanding capital at a value fixed here for the life of the loan.
+ */
+function textoCanje(c: ConfigPrestamo): string[] {
+  return [
+    `Por defecto, la Entidad Prestataria devuelve el capital en dinero, como dice la cláusula anterior. Además, la Persona Prestamista puede pedir, cuando quiera y solo si lo desea, que una parte o la totalidad del capital pendiente se compense usando los servicios del proyecto, a estos valores:`,
+    ...c.recompensas.map(r => `— ${lineaRecompensa(r)}.`),
+    `Cada uso se descuenta del capital pendiente al valor de la lista, que queda fijado por este contrato durante toda su duración. El canje se reserva con antelación con la Entidad Prestataria, depende de la disponibilidad del servicio y no puede superar el capital pendiente. La Entidad Prestataria confirma por escrito cada canje y el capital que queda. Los intereses, si los hay, se calculan sobre el capital pendiente después de cada canje, y lo que no se haya canjeado se devuelve en dinero al vencimiento.`,
+  ];
+}
+
+/** The membership clause: member while the loan lasts, no annual fee, a discount on paid services. */
+function textoSocios(c: ConfigPrestamo): string[] {
+  const s = c.socios;
+  return [
+    `Al firmar, la Persona Prestamista solicita ser socia de la Entidad Prestataria, que la admite conforme a sus estatutos. Es socia desde la entrega del dinero y mientras el préstamo esté vigente, sin pagar la cuota anual de socia${s.cuota > 0 ? ` (${euros(s.cuota)})` : ''}: el préstamo la cubre.`,
+    `Como socia, tiene un descuento del ${porcentaje(s.descuento)} en los servicios del proyecto que pague en dinero (el canje de capital, si lo hay, tiene su propio valor).`,
+    'Puede renunciar a ser socia en cualquier momento comunicándolo por escrito; renunciar no cambia nada de este préstamo.',
+  ];
 }
 
 /** What the lender writes as the transfer's concept. Shown on screen and written in the contract. */

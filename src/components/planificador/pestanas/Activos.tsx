@@ -50,7 +50,7 @@ function Lista() {
                   <div className="flex flex-1 flex-col p-4">
                     <div className="flex items-start justify-between gap-2">
                       <h2 className="min-w-0 text-lg font-bold text-slate-900">
-                        <Link to={a.id} className="after:absolute after:inset-0 focus-visible:outline-none group-focus-within:underline">{a.nombre || 'Activo sin nombre'}</Link>
+                        <Link to={`/planificador/${id}/activos/${a.id}`} className="after:absolute after:inset-0 focus-visible:outline-none group-focus-within:underline">{a.nombre || 'Activo sin nombre'}</Link>
                       </h2>
                       <Insignia>{TIPOS_ACTIVO[a.tipo].nombre}</Insignia>
                     </div>

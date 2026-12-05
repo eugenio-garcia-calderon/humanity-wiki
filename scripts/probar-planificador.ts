@@ -1,6 +1,7 @@
 // Checks the engine of the Planificador económico de proyectos (src/components/planificador/modelo.ts).
 // Run: npx tsx scripts/probar-planificador.ts
-import { calcular, limpiarPlan, planNuevo, activoNuevo, ingresoNuevo, gastoNuevo, partidaNueva, rondaNueva, tir, ingresoEn, planParaInversores, plazoTexto, nivelRiesgo, inversionNueva, moverPartida, sumarMeses, mesesEntre, ESTACIONALIDAD_PLANA, type Plan } from '../src/components/planificador/modelo';
+import { contrato } from '../src/components/bloquesDatos/prestamo/contrato';
+import { calcular, limpiarPlan, planNuevo, activoNuevo, ingresoNuevo, gastoNuevo, partidaNueva, rondaNueva, tir, ingresoEn, planParaInversores, plazoTexto, nivelRiesgo, inversionNueva, moverPartida, interesPlan, configPrestamoDeRonda, sumarMeses, mesesEntre, ESTACIONALIDAD_PLANA, type Plan } from '../src/components/planificador/modelo';
 
 let fallos = 0, pasan = 0;
 const cerca = (a: number, b: number, tol = 0.01) => Math.abs(a - b) <= tol;
@@ -35,7 +36,7 @@ const g = gastoNuevo('2027-01', 'Gestión'); g.mensual = 1000; g.pasos = [{ desd
 a.gastos.push(g);
 p.activos.push(a);
 p.deudas.push({ id: 'd1', acreedor: 'Banco', concepto: 'Préstamo', capital: 12000, interes: 0, cuota: 1000, inicio: '2027-01', vencimiento: '2028-12', garantia: '' });
-const r = rondaNueva('2027-01'); r.importe = 50000; r.interes = 6; r.plazoMeses = 24; p.rondas.push(r);
+const r = rondaNueva('2027-01'); r.importe = 50000; r.intereses = [6]; r.plazoMeses = 24; p.rondas.push(r);
 const R = calcular(p);
 ok(R.meses[6].gastosActivos === 2000 && R.meses[5].gastosActivos === 1000, 'gasto con escalón en julio');
 ok(cerca(R.anos[0].amortizacion, 30000 / 396 * 11), 'amortización: 11 meses del primer año', String(R.anos[0].amortizacion));
@@ -112,6 +113,20 @@ ok(conGenerales.inversiones.length === 0 && conGenerales.activos[0].partidas.som
 moverPartida(conGenerales, gen.id, null);
 ok(conGenerales.inversiones[0]?.id === gen.id && conGenerales.inversiones[0].vidaUtil === conGenerales.activos[0].vidaUtil && !conGenerales.activos[0].partidas.some(x => x.id === gen.id), 'y de vuelta al proyecto, con la vida útil del activo');
 ok(limpiarPlan({}).inversiones.length === 0, 'un plan antiguo no tiene inversiones independientes');
+
+// 7d. Rounds: interest options, rewards, membership
+const viejo = limpiarPlan({ rondas: [{ id: 'rv', nombre: 'Antigua', importe: 10000, interes: 4, plazoMeses: 12, importeMin: 500 }] }).rondas[0];
+ok(viejo.intereses.length === 1 && viejo.intereses[0] === 4 && viejo.socios.activo === false && viejo.importeMin === 500, 'una ronda guardada antes conserva su interés y no se hace de socios sola', JSON.stringify(viejo.intereses));
+const nueva = rondaNueva('2027-01');
+ok(nueva.importeMin === 3000 && nueva.intereses.join() === '0,2' && nueva.socios.activo && nueva.socios.descuento === 10, 'una ronda nueva: mínimo 3.000 €, 0 % o 2 %, socios con 10 %');
+ok(interesPlan({ intereses: [0, 2] }) === 2, 'las cifras del plan usan el interés más alto ofrecido');
+const conR = limpiarPlan(JSON.parse(JSON.stringify(p))); const rr = conR.rondas[0];
+rr.recompensas = [{ nombre: 'Noche en el albergue', descripcion: '', valor: 50, unidad: 'por noche' }, { nombre: '', descripcion: '', valor: 10, unidad: 'x' }];
+rr.socios = { activo: true, cuota: 60, descuento: 10 };
+const cfgR = configPrestamoDeRonda(rr, conR);
+ok(cfgR.recompensas.length === 1 && cfgR.socios.activo && cfgR.socios.descuento === 10, 'el contrato de la ronda lleva las recompensas válidas y la condición de socio');
+const textoR = contrato(cfgR, { importe: 3000, interes: 0, plazo: 24 }).map(x => x.titulo + ' ' + x.parrafos.join(' ')).join(' ');
+ok(textoR.includes('Canje voluntario') && textoR.includes('50 € por noche') && textoR.includes('descuento del 10 %') && textoR.includes('(60 €)'), 'y lo dice con sus cifras');
 
 // 8. Payback in words
 ok(plazoTexto(2.4) === '2 años y 5 meses' && plazoTexto(0.999) === '1 año' && plazoTexto(null) === 'Más allá del plan', 'plazo de recuperación en palabras', `${plazoTexto(2.4)} | ${plazoTexto(0.999)}`);
