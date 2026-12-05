@@ -6,6 +6,7 @@ import * as Vivienda from './visuales/vivienda';
 import * as Otras from './visuales/otras';
 import * as Salud from './visuales/salud';
 import * as Seguridad from './visuales/seguridad';
+import VisualPlanificador from '../../planificador/VisualPlanificador';
 
 /** The sliders of «Democracia directa» are laid out in HTML for the taller card of /politica: here they are
  *  drawn at 75 % so the four rows fit the 144 px header instead of being cut at the top and bottom. */
@@ -83,6 +84,8 @@ export const HERRAMIENTAS: Record<string, Herramienta> = {
   // ── Economía ──
   BDFNTSTY4XY5SH4B: { Visual: Otras.VisualCrowd, fondo: f(Otras, 'VisualCrowd'), orden: 1,
     titulo: 'Solar Crowd', texto: 'Préstamos colectivos para instalar energía solar donde más se necesita.' },
+  BDFPLANIFICAD01: { Visual: VisualPlanificador, fondo: 'bg-gradient-to-br from-cyan-50 via-white to-emerald-50', orden: 2,
+    titulo: 'Planificador económico de proyectos', texto: 'El plan financiero de un proyecto: activos, inversiones, ingresos, tareas y financiación con firma online. Gratis.' },
   // ── Informática ──
   // ── Seguridad ──
   BDFDESMILITAR01: { Visual: Seguridad.VisualDesmantelamiento, fondo: f(Seguridad, 'VisualDesmantelamiento'), orden: 1,

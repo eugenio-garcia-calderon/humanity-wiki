@@ -6,13 +6,14 @@ import { todosLosBloques } from '../utils/bloques';
 import {
   limpiarConfig, faltaParaAbrir, validarPrestamista, contrato, contratoEnTexto, aceptaciones, IDS_ACEPTACION, marca,
   LIMITES_ADJUNTOS, TIPOS_JUSTIFICANTE, TIEMPO_MINIMO_MS, CAMPO_TRAMPA,
-  euros, porcentaje, ibanBonito, interesesBrutos, type ConfigPrestamo, type Prestamista, type Seccion,
+  euros, porcentaje, ibanBonito, interesesBrutos, esDirecto, type ConfigPrestamo, type Prestamista, type Seccion,
 } from '../components/bloquesDatos/prestamo/contrato';
 import { guardarArchivo, rutaLocalDeUpload } from './uploads';
 import { enviarCorreo, hayCorreo, remitenteConNombre } from './correo';
 import { paginaVisible, sitioDePagina } from './sitios';
 import { rolEnPagina, capacidades, quienDe } from './permisos';
 import { Freno, huellaIp, ipVisitante } from './formulariosSitio';
+import { dossierPublicado } from './planificador';
 
 // ============================================================================
 // FORMALIZAR UN PRÉSTAMO (2026-11-10, Eugenio en solarcrowd.com)
@@ -81,7 +82,7 @@ function esDelTipo(buf: Buffer, tipo: string): boolean {
   return false;
 }
 
-type BloqueLeido = { cfg: ConfigPrestamo; tituloPagina: string };
+type BloqueLeido = { cfg: ConfigPrestamo; tituloPagina: string; panel: string | null };
 
 /** The `prestamo` block `bloque` of page `pagina`, with its config cleaned. */
 async function leerBloque(db: any, pagina: string, bloque: string): Promise<BloqueLeido | null> {
@@ -91,7 +92,9 @@ async function leerBloque(db: any, pagina: string, bloque: string): Promise<Bloq
   `)).rows[0] as any;
   if (!w) return null;
   const b = todosLosBloques(w.config?.bloques).find((x: any) => x?.id === bloque && x?.tipo === 'prestamo');
-  return b ? { cfg: limpiarConfig(b.datos || {}), tituloPagina: String(w.title || '') } : null;
+  // A page made by the Planificador (2026-12-05) says where its loans are managed; others, the platform's editor.
+  const panel = typeof w.config?.panel === 'string' && /^https:\/\/[^\s]+$/.test(w.config.panel) ? w.config.panel : null;
+  return b ? { cfg: limpiarConfig(b.datos || {}), tituloPagina: String(w.title || ''), panel } : null;
 }
 
 /** The name the e-mails go out with: the site's (its menu or footer), else the supervisor's short name. */
@@ -176,7 +179,9 @@ function correoPrestamista(sitio: string, ref: string, cfg: ConfigPrestamo, p: P
     `· Te devolverán el dinero a la cuenta ${ibanBonito(p.ibanDevolucion)}`,
     `· Referencia: ${ref}`,
     '',
-    `Qué pasa ahora: comprobamos que tu transferencia ha llegado a la cuenta de ${cfg.entidad} y te escribimos para confirmarlo. ${cfg.entidad} te devolverá el dinero directamente, como tarde al vencimiento, y si surge cualquier problema, ${sitio} interviene para mediar.`,
+    esDirecto(cfg)
+      ? `Qué pasa ahora: ${cfg.entidad} comprueba que tu transferencia ha llegado y te lo confirma. Te devolverá el dinero directamente, como tarde al vencimiento. El contrato es solo entre tú y ${cfg.entidad}; ${cfg.plataforma} solo ha servido para firmarlo.`
+      : `Qué pasa ahora: comprobamos que tu transferencia ha llegado a la cuenta de ${cfg.entidad} y te escribimos para confirmarlo. ${cfg.entidad} te devolverá el dinero directamente, como tarde al vencimiento, y si surge cualquier problema, ${sitio} interviene para mediar.`,
     '',
     'Recuerda: prestar tiene riesgo y puedes perder una parte o la totalidad del dinero. Guarda este correo y el PDF.',
     '',
@@ -241,8 +246,10 @@ export function registrarPrestamos(app: Express, db: any) {
       catch { return res.status(400).json({ error: 'El envío ha llegado incompleto. Vuelve a intentarlo.' }); }
 
       const leido = await leerBloque(db, pagina, bloque);
-      if (!leido || !(await paginaVisible(db, pagina))) return res.status(404).json({ error: 'Este préstamo no está disponible.' });
-      const { cfg } = leido;
+      // A Planificador dossier is never a public row (it would show up in the platform's feeds): its plan says
+      // whether it is published (`planificador.ts`, `dossierPublicado`).
+      if (!leido || !(await paginaVisible(db, pagina) || await dossierPublicado(db, pagina))) return res.status(404).json({ error: 'Este préstamo no está disponible.' });
+      const { cfg, panel } = leido;
       if (!cfg.abierto || faltaParaAbrir(cfg)) return res.status(409).json({ error: 'Este préstamo todavía no está abierto.' });
 
       // The trap field: answer «done», keep nothing.
@@ -274,7 +281,8 @@ export function registrarPrestamos(app: Express, db: any) {
 
       const id = nuevoId();
       const ref = referencia(id);
-      const sitio = await nombreSitio(db, pagina, marca(cfg));
+      // A direct loan speaks in the borrower's name (its PDF, its e-mails); a supervised one, in the site's.
+      const sitio = esDirecto(cfg) ? cfg.entidad : await nombreSitio(db, pagina, marca(cfg));
       const urlFirma = guardarArchivo('image/png', firma, { privado: true }).url; sueltos.push(urlFirma);
       const urlJustificante = guardarArchivo(tipoJ, justificante, { privado: true }).url; sueltos.push(urlJustificante);
       const pdf = await pdfFirmado({ sitio, ref, cuando, cfg, p, secciones, aceptaciones: aceptadas, firma, huella: firmaTexto });
@@ -300,7 +308,7 @@ export function registrarPrestamos(app: Express, db: any) {
           responderA: cfg.avisar || undefined, adjuntos: [{ nombre: nombrePdf, tipo: 'application/pdf', contenido: pdf }],
         });
         if (copiaEnviada) await db.execute(sql`UPDATE prestamos_firmados SET copia_prestamista_at = now() WHERE id = ${id}`);
-        const a = correoAdministracion(ref, cfg, p, `https://humanity.wiki/paginas/${pagina}`);
+        const a = correoAdministracion(ref, cfg, p, panel || `https://humanity.wiki/paginas/${pagina}`);
         const adjuntos = [
           { nombre: nombrePdf, tipo: 'application/pdf', contenido: pdf },
           { nombre: `justificante-${ref}.${TIPOS_JUSTIFICANTE[tipoJ]}`, tipo: tipoJ, contenido: justificante },

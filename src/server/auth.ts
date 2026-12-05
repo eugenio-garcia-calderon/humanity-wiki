@@ -106,15 +106,21 @@ export function verifyPassword(password: string, stored: string | null): boolean
 // own account; for an editor of their site it is a risk they accept by working on it. For anybody else it would be
 // a trap, so the login is refused (after the password is checked, so it says nothing about which accounts exist).
 // Registering and Google sign-in are not offered on these domains and keep their old behaviour: no session there.
+//
+// OPEN ACCOUNTS (2026-12-05, the Planificador económico de proyectos on luzhumanidad.com: «el usuario se puede
+// registrar y crear una cuenta… y sus compañeros pueden iniciar sesión con el email»). A domain marked
+// `cuentas_abiertas` (migration 0257) lets anybody sign up and log in there. The risk above only exists when the
+// domain's owner is not the platform's: luzhumanidad.com is Luz & Humanidad's own. The mark is set by a migration
+// — by the platform — and no route writes it, so a site owner cannot open their own domain to harvest sessions.
 /** The custom domain a request arrived on, if it is one registered here; null on the platform's own hosts. */
-async function dominioPropioDe(db: any, req: Request): Promise<{ propietario: string; tipo: string | null; entidad: string | null } | null> {
+async function dominioPropioDe(db: any, req: Request): Promise<{ propietario: string; tipo: string | null; entidad: string | null; abiertas: boolean } | null> {
   const d = normalizarDominio(String(req.hostname || ''));
   if (!d) return null;
   const r = (await db.execute(sql`
-    SELECT propietario_user_id, entidad_tipo, entidad_id FROM dominios_paginas
+    SELECT propietario_user_id, entidad_tipo, entidad_id, COALESCE(cuentas_abiertas, false) AS abiertas FROM dominios_paginas
     WHERE dominio = ${d} AND estado IN ('pendiente', 'activo')
   `)).rows[0] as any;
-  return r ? { propietario: String(r.propietario_user_id), tipo: r.entidad_tipo || null, entidad: r.entidad_id || null } : null;
+  return r ? { propietario: String(r.propietario_user_id), tipo: r.entidad_tipo || null, entidad: r.entidad_id || null, abiertas: r.abiertas === true } : null;
 }
 
 // ----------------------------------------------------------------------------
@@ -367,7 +373,9 @@ export function registerAuthRoutes(app: Express, db: any) {
       // la función pone saldo y apunte del libro a la vez; la columna nace en 0.
       await registrarRegaloBienvenida(db, id);
 
-      await createSession(req, res, id);
+      // On a domain with open accounts (luzhumanidad.com), the new account is logged in right there.
+      const propio = await dominioPropioDe(db, req).catch(() => null);
+      await createSession(req, res, id, !!propio?.abiertas);
       const result = await db.execute(sql`SELECT * FROM users WHERE id = ${id}`);
       res.json({ user: rowToUser(result.rows[0]) });
     } catch (e: any) {
@@ -496,7 +504,7 @@ export function registerAuthRoutes(app: Express, db: any) {
       // On a site's own domain, only its owner and its editors (see `dominioPropioDe`). Before anything else changes:
       // a refused login must not cancel a pending account deletion either.
       const propio = await dominioPropioDe(db, req);
-      if (propio) {
+      if (propio && !propio.abiertas) {
         const puede = propio.propietario === String(row.id)
           || (propio.tipo === 'pagina' && !!propio.entidad
             && await puedeEditarPagina(db, { id: String(row.id), nivel: Number(row.role_level ?? 1) }, propio.entidad));
