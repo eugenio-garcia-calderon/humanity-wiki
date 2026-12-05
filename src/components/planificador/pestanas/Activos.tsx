@@ -1,11 +1,12 @@
-import { useMemo } from 'react';
-import { Link, Route, Routes, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Building2, ChevronRight, Plus, Trash2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Link, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { ArrowLeft, Building2, Check, ChevronRight, Plus, Trash2 } from 'lucide-react';
 import { miniatura } from '../../../utils/miniatura';
 import { usePlanAbierto } from '../Shell';
 import { Boton, BotonIcono, Campo, Cifra, EntradaMes, EntradaNumero, EntradaTexto, Insignia, Selector, SubirImagen, Tarjeta, Vacio } from '../ui';
 import { BotonConfirmar, CabeceraPestana, EditorGastos, Editable, Mover } from './comun';
 import { COLORES } from '../colores';
+import NuevoActivo from './NuevoActivo';
 import {
   activoNuevo, ESTACIONALIDAD_PLANA, ESTACIONALIDAD_TURISMO, ESTADOS_PRESUPUESTO, euros, eurosCorto, ingresoEn, ingresoNuevo, MESES_LARGOS,
   nombreMes, partidaNueva, pct, sumarMeses, TIPOS_ACTIVO,
@@ -25,11 +26,13 @@ export default function Activos() {
 }
 
 function Lista() {
-  const { id, plan, r, cambiar, soloLectura } = usePlanAbierto();
-  const navigate = useNavigate();
-  const anadir = () => { const a = activoNuevo('Nuevo activo'); cambiar(p => { p.activos.push(a); }); navigate(`/planificador/${id}/activos/${a.id}`); };
+  const { plan, r, cambiar, soloLectura } = usePlanAbierto();
+  // A new asset is filled in a window first (NuevoActivo) and created only when it is saved.
+  const [nuevo, setNuevo] = useState(false);
+  const anadir = () => setNuevo(true);
   return (
     <div>
+      <NuevoActivo abierto={nuevo} cerrar={() => setNuevo(false)} />
       <CabeceraPestana titulo="Activos"
         texto="Cada cosa en la que invierte el proyecto: un terreno, un edificio, un albergue, un restaurante… Entra en uno para desglosar su inversión, calcular sus ingresos y apuntar sus gastos."
         accion={!soloLectura && <Boton variante="primario" onClick={anadir}><Plus className="h-4 w-4" aria-hidden />Añadir activo</Boton>} />
@@ -80,6 +83,7 @@ function Detalle() {
   const { activoId = '' } = useParams();
   const { id, plan, r, cambiar, soloLectura } = usePlanAbierto();
   const navigate = useNavigate();
+  const recien = (useLocation().state as { nuevo?: boolean } | null)?.nuevo === true;
   const a = plan.activos.find(x => x.id === activoId);
   if (!a) return <Vacio titulo="Ese activo ya no existe" texto="Puede que alguien lo haya borrado." accion={<Link to={`/planificador/${id}/activos`} className="font-semibold text-emerald-700 underline">Volver a los activos</Link>} />;
   const con = (f: (x: Activo) => void) => cambiar(p => { const x = p.activos.find(y => y.id === activoId); if (x) f(x); });
@@ -92,6 +96,7 @@ function Detalle() {
         <Link to={`/planificador/${id}/activos`} className="inline-flex items-center gap-1.5 rounded-lg text-sm font-semibold text-slate-600 hover:text-slate-900"><ArrowLeft className="h-4 w-4" aria-hidden />Todos los activos</Link>
         <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-[28px]">{a.nombre || 'Activo sin nombre'}</h1>
       </div>
+      {recien && <p role="status" className="flex items-start gap-2 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-900 ring-1 ring-emerald-200"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" aria-hidden />Activo creado. Aquí puedes cambiar cualquier dato, añadir más partidas e ingresos, y afinar su temporada y sus gastos.</p>}
 
       {ra && (
         <section aria-label="Lo que deja este activo" className="grid grid-cols-2 gap-3 md:grid-cols-4">

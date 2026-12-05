@@ -13667,3 +13667,12 @@ Eugenio: «añade una parte del menú donde se puedan añadir los riesgos, y có
 - **Al dossier** (`planParaInversores`) solo llegan los elegidos, sin responsable ni notas internas: lo interno no sale del servidor. Se enseñan los más graves primero, con su nivel, estado, solución e impacto. El texto libre de «Riesgos» del dossier queda como introducción opcional.
 - **Resumen**: una tarjeta con los riesgos sin resolver por nivel.
 - Manual, textos del dossier y portada actualizados. `probar-planificador.ts`: 32 comprobaciones. Probado en local: la API (solo el elegido llega al inversor, ni notas ni responsable) y el navegador (el botón cambia lo que ve el inversor tras guardarse), también a 390 px.
+
+### 2026-12-05 — Planificador: un activo nuevo se rellena en una ventana antes de crearse
+
+Eugenio: «cuando se añada un nuevo activo, que se haga un pop-up con un formulario para rellenar la información del activo, y que luego en la página se pueda editar».
+
+- «Añadir activo» abre una ventana (`pestanas/NuevoActivo.tsx`, `Ventana` en `ui.tsx`): nombre, tipo, descripción, ubicación, valor, vida útil (la del tipo si no se cambia), imagen; la primera partida de inversión (importe, concepto, con quién, presupuesto, fecha); cómo gana dinero (por ocupación, por unidades o fijo, con lo que ingresaría el primer año calculado como en el plan) y los gastos al mes.
+- Nada se guarda hasta «Crear activo»: cancelar no deja activos vacíos. Sin nombre no se crea y lo dice. Al crearlo se abre su página con un aviso de que todo se puede cambiar allí.
+- Arreglado de paso: los paneles (la tarea, el contrato) devolvían el foco al primer campo cada vez que se guardaba el plan, porque su efecto dependía de una función nueva en cada render. Ahora el foco se queda donde está, y al abrir una ventana va a su primer campo, no a la cruz de cerrar.
+- Probado en local con servidor real y Chrome sin ventana, también a 390 px.

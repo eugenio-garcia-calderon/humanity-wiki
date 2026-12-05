@@ -81,6 +81,7 @@ export default function Manual() {
               <li><strong>Vida útil:</strong> los años en que se amortiza su inversión. Se propone según el tipo (33 años una edificación, 10 un negocio o un equipamiento, 6 un vehículo, 0 un terreno, que no se amortiza).</li>
               <li><strong>Partidas de inversión:</strong> cada gasto concreto, con su <strong>concepto</strong>, <strong>importe</strong>, <strong>con quién</strong> (proveedor), el <strong>estado de su presupuesto</strong> (por pedir, pedido, recibido, aceptado, pagado), la <strong>fecha prevista</strong> (mes) y notas.</li>
             </ul>
+            <p><strong>«Añadir activo»</strong> abre una ventana con su formulario: nombre, tipo, descripción, ubicación, valor, vida útil, imagen, la primera partida de inversión, cómo gana dinero (con lo que ingresaría el primer año) y sus gastos al mes. No se crea nada hasta pulsar «Crear activo»; después se abre su página, donde todo se puede cambiar y completar.</p>
             <p>El orden de los activos se cambia con las flechas de cada tarjeta.</p>
           </S>
 
