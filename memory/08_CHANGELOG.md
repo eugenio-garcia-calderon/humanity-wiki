@@ -13657,3 +13657,13 @@ Eugenio: «una aplicación web para crear un plan financiero… el usuario se pu
 - **Manual** en `/planificador/manual` y botón «¿Qué mejorarías?» abajo a la derecha (`BotonOpinion lado="derecha"`).
 - Un plan con préstamos firmados no se puede borrar: `prestamos_firmados.pagina_id` es `ON DELETE CASCADE` y vaciar la papelera se llevaría los contratos.
 - Probado en local con una base de datos nueva (las 262 migraciones), servidor real y Chrome sin ventana en un dominio propio de prueba: alta, cuestionario, todas las pestañas, invitaciones, conflicto de versiones, permisos (ver/editar/ajeno), publicar y despublicar, firma de un préstamo de prueba, borrado. Todo lo creado lleva «AI» y es local.
+
+### 2026-12-05 — Planificador: la pestaña «Riesgos», internos por defecto y uno a uno al dossier
+
+Eugenio: «añade una parte del menú donde se puedan añadir los riesgos, y cómo se van a solucionar, y cuál sería el impacto si no se soluciona. Que esto no aparezca en el informe al inversor de momento, aunque con un botón se pueda elegir que aparezca en el dossier, eligiendo riesgo a riesgo cuál aparece y cuál es interno o privado».
+
+- **Pestaña «Riesgos»** (entre Financiación y Equipo): cada riesgo con cómo se va a solucionar, el impacto si no se soluciona, probabilidad y gravedad (baja/media/alta, de las que sale su nivel), estado, responsable, activo y notas internas. Filtros: todos, sin resolver, en el dossier, internos. Ideas para empezar mientras hay menos de tres.
+- **Un botón por riesgo, «Interno» / «En el dossier»**. Nacen internos, y un plan antiguo o un valor que no sea un sí claro se queda dentro (`limpiarPlan`).
+- **Al dossier** (`planParaInversores`) solo llegan los elegidos, sin responsable ni notas internas: lo interno no sale del servidor. Se enseñan los más graves primero, con su nivel, estado, solución e impacto. El texto libre de «Riesgos» del dossier queda como introducción opcional.
+- **Resumen**: una tarjeta con los riesgos sin resolver por nivel.
+- Manual, textos del dossier y portada actualizados. `probar-planificador.ts`: 32 comprobaciones. Probado en local: la API (solo el elegido llega al inversor, ni notas ni responsable) y el navegador (el botón cambia lo que ve el inversor tras guardarse), también a 390 px.

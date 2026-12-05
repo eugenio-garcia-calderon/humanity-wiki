@@ -119,6 +119,36 @@ export type Persona = { id: string; nombre: string; email: string; rol: string }
 
 export type Entidad = { nombre: string; nif: string; domicilio: string; representante: string; correo: string };
 
+/** How likely or how serious a risk is. Three steps: enough to sort and colour them, few enough to agree on. */
+export type Nivel = 'bajo' | 'medio' | 'alto';
+export const NIVELES: Record<Nivel, string> = { bajo: 'Bajo', medio: 'Medio', alto: 'Alto' };
+/** The same levels for «probabilidad» and «gravedad», which are feminine in Spanish. */
+export const NIVELES_F: Record<Nivel, string> = { bajo: 'Baja', medio: 'Media', alto: 'Alta' };
+export type EstadoRiesgo = 'abierto' | 'en_marcha' | 'resuelto';
+export const ESTADOS_RIESGO: Record<EstadoRiesgo, string> = { abierto: 'Abierto', en_marcha: 'Solución en marcha', resuelto: 'Resuelto' };
+/**
+ * A risk of the project (Eugenio, 2026-12-05): «los riesgos, cómo se van a solucionar y cuál sería el impacto si no se
+ * soluciona… que no aparezca en el informe al inversor de momento, aunque con un botón se pueda elegir riesgo a riesgo».
+ * Private by default: only `enDossier` ones reach investors (`planParaInversores`), never with who is responsible or
+ * the internal notes (`descripcion`).
+ */
+export type Riesgo = {
+  id: string; titulo: string; descripcion: string;
+  /** How it is going to be solved or reduced. */
+  solucion: string;
+  /** What happens if it is not solved. */
+  impacto: string;
+  probabilidad: Nivel; gravedad: Nivel; estado: EstadoRiesgo;
+  responsable: string | null; activoId: string | null;
+  enDossier: boolean;
+};
+/** Probability × severity on a 1–9 scale (1–3 each): what the list is sorted by and what its colour says. */
+export const puntuacionRiesgo = (r: Pick<Riesgo, 'probabilidad' | 'gravedad'>) => ({ bajo: 1, medio: 2, alto: 3 }[r.probabilidad] * { bajo: 1, medio: 2, alto: 3 }[r.gravedad]);
+export const nivelRiesgo = (r: Pick<Riesgo, 'probabilidad' | 'gravedad'>): Nivel => { const x = puntuacionRiesgo(r); return x >= 6 ? 'alto' : x >= 3 ? 'medio' : 'bajo'; };
+export function riesgoNuevo(titulo = ''): Riesgo {
+  return { id: nuevoId('rg'), titulo, descripcion: '', solucion: '', impacto: '', probabilidad: 'medio', gravedad: 'medio', estado: 'abierto', responsable: null, activoId: null, enDossier: false };
+}
+
 export type Plan = {
   v: number;
   proyecto: {
@@ -138,6 +168,8 @@ export type Plan = {
   objetivos: Objetivo[];
   tareas: Tarea[];
   personas: Persona[];
+  /** The risk register. Internal unless a risk says `enDossier`. */
+  riesgos: Riesgo[];
   dossier: {
     publicado: boolean; paginaId: string | null;
     titular: string; presentacion: string; equipo: string; riesgos: string; contacto: string;
@@ -243,7 +275,7 @@ export function planNuevo(nombre = 'Mi proyecto', inicio = mesActual()): Plan {
       nombre, descripcion: '', portada: null, ubicacion: '', inicio, anos: 10, impuesto: 25, descuento: 6, cajaInicial: 0,
       entidad: { nombre: '', nif: '', domicilio: '', representante: '', correo: '' },
     },
-    activos: [], gastosFijos: [], deudas: [], rondas: [], objetivos: [], tareas: [], personas: [],
+    activos: [], gastosFijos: [], deudas: [], rondas: [], objetivos: [], tareas: [], personas: [], riesgos: [],
     dossier: { publicado: false, paginaId: null, titular: '', presentacion: '', equipo: '', riesgos: '', contacto: '', partidas: true },
     cuestionarioHecho: false,
   };
@@ -253,7 +285,7 @@ export function planNuevo(nombre = 'Mi proyecto', inicio = mesActual()): Plan {
 // The server runs every incoming plan through this: unknown keys go, strings are cut, numbers are bounded, dates
 // must be dates. A plan that comes back from `limpiarPlan` is safe to store and safe to compute.
 
-const LIM = { activos: 60, partidas: 300, ingresos: 30, gastos: 60, deudas: 60, rondas: 20, objetivos: 300, tareas: 2000, personas: 200 };
+const LIM = { activos: 60, partidas: 300, ingresos: 30, gastos: 60, deudas: 60, rondas: 20, objetivos: 300, tareas: 2000, personas: 200, riesgos: 200 };
 const s = (v: unknown, max = 200) => (typeof v === 'string' ? v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').slice(0, max) : '');
 const n = (v: unknown, min = -1e12, max = 1e12, def = 0) => { const x = Number(v); return Number.isFinite(x) ? Math.min(Math.max(x, min), max) : def; };
 const id = (v: unknown, p: string) => { const x = s(v, 40).replace(/[^A-Za-z0-9_-]/g, ''); return x || nuevoId(p); };
@@ -343,6 +375,14 @@ export function limpiarPlan(x: any): Plan {
       };
     }),
     personas: lista(x?.personas, LIM.personas, (q: any) => ({ id: id(q?.id, 'h'), nombre: s(q?.nombre, 120), email: s(q?.email, 254), rol: s(q?.rol, 120) })),
+    riesgos: lista(x?.riesgos, LIM.riesgos, (r: any) => ({
+      id: id(r?.id, 'rg'), titulo: s(r?.titulo, 200), descripcion: s(r?.descripcion, 3000), solucion: s(r?.solucion, 3000), impacto: s(r?.impacto, 3000),
+      probabilidad: uno(r?.probabilidad, ['bajo', 'medio', 'alto'] as const, 'medio'), gravedad: uno(r?.gravedad, ['bajo', 'medio', 'alto'] as const, 'medio'),
+      estado: uno(r?.estado, ['abierto', 'en_marcha', 'resuelto'] as const, 'abierto'),
+      responsable: r?.responsable ? s(r.responsable, 40) : null, activoId: r?.activoId ? s(r.activoId, 40) : null,
+      // Only an explicit yes publishes a risk: anything else (a missing field, an old plan) stays internal.
+      enDossier: r?.enDossier === true,
+    })),
     dossier: {
       publicado: x?.dossier?.publicado === true, paginaId: x?.dossier?.paginaId ? s(x.dossier.paginaId, 40) : null,
       titular: s(x?.dossier?.titular, 300), presentacion: s(x?.dossier?.presentacion, 6000), equipo: s(x?.dossier?.equipo, 4000),
@@ -611,7 +651,7 @@ export function partidasPorEstado(plan: Plan): Record<EstadoPresupuesto, { n: nu
 }
 
 // ── What an investor sees: the plan without the team's internal work ────────
-/** The dossier's copy of the plan: no tasks, objectives, people, suppliers, notes, creditors' names or draft rounds' terms. */
+/** The dossier's copy of the plan: no tasks, objectives, people, suppliers, notes, creditors' names, internal risks or draft rounds' terms. */
 export function planParaInversores(p: Plan): Plan {
   const q = limpiarPlan(p);
   return {
@@ -628,6 +668,8 @@ export function planParaInversores(p: Plan): Plan {
       ? { ...r, nombre: 'Financiación prevista', destino: '', garantias: [], clausulas: [], iban: '', titularCuenta: '', correoAvisos: '', revisadoJuridico: false }
       : { ...r, correoAvisos: '' })),
     objetivos: [], tareas: [], personas: [],
+    // Risk by risk, only those the team chose to show; who handles each one and the internal notes stay inside.
+    riesgos: q.riesgos.filter(r => r.enDossier).map(r => ({ ...r, responsable: null, descripcion: '' })),
     proyecto: { ...q.proyecto, entidad: { ...q.proyecto.entidad, correo: q.proyecto.entidad.correo } },
   };
 }

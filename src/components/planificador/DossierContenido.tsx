@@ -6,7 +6,7 @@ import type { Bloque } from '../../utils/bloques';
 import { GraficoCaja, GraficoResultados } from './Graficos';
 import { TablaActivos, TablaCaja, TablaResultados } from './Tablas';
 import { EntradaTexto } from './ui';
-import { cuantos, euros, eurosCorto, nombreMes, pct, plazoTexto, sumarMeses, TIPOS_ACTIVO, type Plan, type Resultado } from './modelo';
+import { cuantos, ESTADOS_RIESGO, euros, eurosCorto, nivelRiesgo, NIVELES, NIVELES_F, nombreMes, pct, plazoTexto, puntuacionRiesgo, sumarMeses, TIPOS_ACTIVO, type Plan, type Resultado } from './modelo';
 import { RIESGOS_DIRECTO } from '../bloquesDatos/prestamo/contrato';
 
 const LecturaPrestamo = lazy(() => import('../bloquesDatos/prestamo/Lectura'));
@@ -14,7 +14,7 @@ const LecturaPrestamo = lazy(() => import('../bloquesDatos/prestamo/Lectura'));
 // The investor dossier: the project as an investor reads it, on the web and on paper. The same component draws the
 // public page (/planificador/inversores/:pagina), the preview in the «Dossier» tab and the PDF (the browser's print
 // of the public page). It receives the plan already filtered (`planParaInversores`): no tasks, people, suppliers,
-// notes, creditors or draft rounds ever reach it. With `editar`, the team writes the texts in place.
+// notes, creditors, internal risks or draft rounds ever reach it. With `editar`, the team writes the texts in place.
 
 export type EdicionDossier = { cambiar: (c: (p: Plan) => void) => void };
 
@@ -53,6 +53,12 @@ export default function DossierContenido({ plan, r, paginaId, bloques = [], edit
   const set = (f: (x: Plan) => void) => editar?.cambiar(f);
   const rondas = plan.rondas.filter(x => x.estado !== 'borrador');
   const buscando = rondas.filter(x => x.estado === 'abierta').reduce((t, x) => t + x.importe, 0);
+  // Only risks marked for the dossier ever arrive here (`planParaInversores`); the filter is repeated so a plan passed
+  // unfiltered by mistake still shows nothing internal. The most serious first; solved ones last.
+  const riesgos = plan.riesgos.filter(x => x.enDossier)
+    .map((x, i) => ({ x, i }))
+    .sort((a, b) => (a.x.estado === 'resuelto' ? 1 : 0) - (b.x.estado === 'resuelto' ? 1 : 0) || puntuacionRiesgo(b.x) - puntuacionRiesgo(a.x) || a.i - b.i)
+    .map(y => y.x);
 
   return (
     <article className="bg-white text-slate-900">
@@ -195,8 +201,33 @@ export default function DossierContenido({ plan, r, paginaId, bloques = [], edit
           </Seccion>
         )}
 
+        {(editar || d.riesgos.trim() || riesgos.length > 0 || rondas.length > 0) && (
         <Seccion id="riesgos" titulo="Riesgos">
-          <Texto editar={editar} valor={d.riesgos} onCambio={v => set(x => { x.dossier.riesgos = v; })} placeholder="Los riesgos propios de este proyecto y cómo los cubrís (licencias, obra, demanda, temporada…)." filas={5} />
+          <Texto editar={editar} valor={d.riesgos} onCambio={v => set(x => { x.dossier.riesgos = v; })} placeholder="Una introducción a los riesgos (opcional). Los riesgos uno a uno se apuntan en la pestaña «Riesgos», y aquí salen solo los que marques «En el dossier»." filas={3} />
+          {editar && !riesgos.length && <p className="mt-3 text-sm text-slate-500">Ningún riesgo de la pestaña «Riesgos» está marcado para el dossier: todos son internos.</p>}
+          {riesgos.length > 0 && (
+            <ul className="mt-6 grid list-none gap-4 p-0">
+              {riesgos.map(x => {
+                const n = nivelRiesgo(x);
+                return (
+                  <li key={x.id} className="rounded-2xl border border-slate-200 p-5 print:break-inside-avoid">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <h3 className="min-w-0 text-lg font-bold text-slate-900">{x.titulo || 'Riesgo'}</h3>
+                      <span className="flex flex-wrap gap-2 text-xs font-semibold">
+                        <span className={cn('rounded-full px-2.5 py-1 ring-1 ring-inset', n === 'alto' ? 'bg-rose-50 text-rose-800 ring-rose-200' : n === 'medio' ? 'bg-amber-50 text-amber-900 ring-amber-200' : 'bg-emerald-50 text-emerald-800 ring-emerald-200')}>Riesgo {NIVELES[n].toLowerCase()}</span>
+                        {x.estado !== 'abierto' && <span className="rounded-full bg-slate-100 px-2.5 py-1 text-slate-700">{ESTADOS_RIESGO[x.estado]}</span>}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs text-slate-500">Probabilidad {NIVELES_F[x.probabilidad].toLowerCase()} · gravedad {NIVELES_F[x.gravedad].toLowerCase()}{x.activoId && plan.activos.find(a => a.id === x.activoId) ? ` · ${plan.activos.find(a => a.id === x.activoId)!.nombre}` : ''}</p>
+                    <dl className="mt-3 grid gap-3 text-[15px] leading-relaxed sm:grid-cols-2 print:grid-cols-2">
+                      {x.solucion && <div><dt className="text-sm font-semibold text-slate-800">Cómo se soluciona</dt><dd className="whitespace-pre-line text-slate-700">{x.solucion}</dd></div>}
+                      {x.impacto && <div><dt className="text-sm font-semibold text-slate-800">Si no se soluciona</dt><dd className="whitespace-pre-line text-slate-700">{x.impacto}</dd></div>}
+                    </dl>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
           {rondas.length > 0 && (
             <div className="mt-6 rounded-2xl bg-amber-50 p-5 ring-1 ring-amber-200">
               <p className="flex items-center gap-2 font-bold text-amber-950"><ShieldAlert className="h-5 w-5 text-amber-700" aria-hidden />Antes de prestar dinero</p>
@@ -204,6 +235,7 @@ export default function DossierContenido({ plan, r, paginaId, bloques = [], edit
             </div>
           )}
         </Seccion>
+        )}
 
         {(editar || d.contacto.trim() || p.entidad.correo) && (
           <Seccion id="contacto" titulo="Contacto">
