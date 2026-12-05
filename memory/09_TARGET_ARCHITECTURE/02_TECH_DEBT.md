@@ -1234,3 +1234,8 @@ Saved designs from before 2026-11-27 have no `parametros.proyecto`: `proyectoDeD
 - **Same-field edits by two people**: the last save wins, and the other sees a notice. Field-level merge is not planned.
 - **One `config.plan` per page, up to 4 MB.** Fine for hundreds of lines; a plan with thousands of tasks would want tables (see `03_DECISIONS.md`).
 - **The contract base has not been read by a lawyer.** The tool says so and blocks opening a round until the owner states it; it cannot check it.
+
+### 2026-12-05 — Improvement tracking: two pieces live outside the code
+- **The weekly agent is a scheduled task in Claude, not in the repository.** If it is deleted or stops, nothing here says so; pending notes just stop moving. The pop-up makes no promise about how often they are reviewed, on purpose.
+- **The list is matched by title prefix** (`[Planificador económico de proyectos]`). Renaming the tool's `contexto` in `AppPlanificador.tsx` splits the history in two, and the workflow's URL has the same string. A `contexto` column on `incidencias` would fix it (≈ 1 hour with the migration).
+- **`mejorasAtendidas.ts` grows forever** (entries are never removed; re-applying is a no-op). At a few hundred entries, prune those older than a year (5 min).

@@ -215,7 +215,8 @@ export default function Manual() {
           </S>
 
           <S id="opinion" titulo="Ayúdanos a mejorarla">
-            <p>Abajo a la derecha de cada pantalla está el botón para contarnos qué mejorarías, qué falta o qué no funciona. Lo leemos todo.</p>
+            <p>Abajo a la derecha de cada pantalla está el botón «¿Qué mejorarías?» para contarnos qué mejorarías, qué falta o qué no funciona. Lo leemos todo.</p>
+            <p>En el mismo botón, las pestañas <strong>Pendientes</strong> y <strong>Hechas</strong> enseñan todas las propuestas que han llegado por él y en qué punto está cada una: recibida, en cola, en pausa (con el porqué) o hecha (con lo que se ha cambiado). No se muestra quién las escribió.</p>
           </S>
         </main>
       </div>
