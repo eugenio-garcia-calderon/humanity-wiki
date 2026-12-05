@@ -41,7 +41,8 @@ jobs:
             const pend = l.filter(m => m.estado !== "hecha");
             console.log(`${l.length} notas; ${pend.length} sin hacer`);
             for (const m of pend) console.log(m.estado.padEnd(10), m.id, m.texto.replace(/\s+/g, " ").slice(0, 140));
-            console.log("MEJORAS_JSON " + JSON.stringify(l));
+            // Spelled in two halves so the echoed script line never matches the grep above.
+            console.log("MEJORAS" + "_JSON " + JSON.stringify(l));
           '
       - uses: actions/upload-artifact@v4
         with:
