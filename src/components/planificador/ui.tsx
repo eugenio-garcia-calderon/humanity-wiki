@@ -195,18 +195,32 @@ export function SubirImagen({ url, onCambio, etiqueta = 'Imagen', alto = 'h-40',
   );
 }
 
-/** A side panel (dialog): Escape and the backdrop close it; focus goes in and comes back. Above the feedback button
- *  (`BotonOpinion`, z 9990), which otherwise sits on the panel's own buttons in the bottom-right corner. */
-export function Panel({ abierto, titulo, onCerrar, children, pie }: { abierto: boolean; titulo: string; onCerrar: () => void; children: ReactNode; pie?: ReactNode }) {
+/**
+ * Escape closes, focus goes into the dialog when it opens and back where it was when it closes. `onCerrar` is read
+ * through a ref: parents pass a new arrow on every render, and with it in the effect's dependencies every save of the
+ * plan re-ran the effect and threw the focus back to the first field while the person was filling in another one.
+ */
+function useDialogo(abierto: boolean, onCerrar: () => void) {
   const caja = useRef<HTMLDivElement>(null);
+  const cerrar = useRef(onCerrar);
+  cerrar.current = onCerrar;
   useEffect(() => {
     if (!abierto) return;
     const antes = document.activeElement as HTMLElement | null;
-    caja.current?.querySelector<HTMLElement>('input, textarea, select, button')?.focus();
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onCerrar(); };
+    // The first field of the body, not the header's close button (which comes first in the page's order).
+    const c = caja.current;
+    (c?.querySelector<HTMLElement>('[data-cuerpo] :is(input, textarea, select):not([disabled]):not([type=hidden])') ?? c?.querySelector<HTMLElement>('button'))?.focus();
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') cerrar.current(); };
     document.addEventListener('keydown', esc);
     return () => { document.removeEventListener('keydown', esc); antes?.focus?.(); };
-  }, [abierto, onCerrar]);
+  }, [abierto]);
+  return caja;
+}
+
+/** A side panel (dialog): Escape and the backdrop close it. Above the feedback button
+ *  (`BotonOpinion`, z 9990), which otherwise sits on the panel's own buttons in the bottom-right corner. */
+export function Panel({ abierto, titulo, onCerrar, children, pie }: { abierto: boolean; titulo: string; onCerrar: () => void; children: ReactNode; pie?: ReactNode }) {
+  const caja = useDialogo(abierto, onCerrar);
   if (!abierto) return null;
   return (
     <div className="fixed inset-0 z-[9995] flex justify-end bg-slate-900/30 backdrop-blur-[2px]" onMouseDown={e => { if (e.target === e.currentTarget) onCerrar(); }}>
@@ -215,8 +229,35 @@ export function Panel({ abierto, titulo, onCerrar, children, pie }: { abierto: b
           <h2 className="text-lg font-bold text-slate-900">{titulo}</h2>
           <BotonIcono etiqueta="Cerrar" onClick={onCerrar}><X className="h-5 w-5" /></BotonIcono>
         </header>
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
+        <div data-cuerpo className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
         {pie && <footer className="flex justify-end gap-2 border-t border-slate-200 px-5 py-3">{pie}</footer>}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * A centred window (a form to fill in before something exists). Unlike `Panel`, a click outside does not close it:
+ * half a form would be lost by a stray click. Escape, the cross and the footer's own buttons do.
+ */
+export function Ventana({ abierto, titulo, descripcion, onCerrar, children, pie, ancho = 'max-w-2xl' }: {
+  abierto: boolean; titulo: string; descripcion?: ReactNode; onCerrar: () => void; children: ReactNode; pie?: ReactNode; ancho?: string;
+}) {
+  const caja = useDialogo(abierto, onCerrar);
+  const idTitulo = useId();
+  if (!abierto) return null;
+  return (
+    <div className="fixed inset-0 z-[9995] grid place-items-center overflow-y-auto bg-slate-900/40 p-3 backdrop-blur-[2px] sm:p-6">
+      <div ref={caja} role="dialog" aria-modal="true" aria-labelledby={idTitulo} className={cn('flex max-h-[calc(100dvh-1.5rem)] w-full flex-col overflow-hidden rounded-2xl bg-white shadow-2xl sm:max-h-[calc(100dvh-3rem)]', ancho)}>
+        <header className="flex items-start justify-between gap-3 border-b border-slate-200 px-5 py-4 sm:px-6">
+          <div className="min-w-0">
+            <h2 id={idTitulo} className="text-xl font-extrabold tracking-tight text-slate-900">{titulo}</h2>
+            {descripcion && <p className="mt-0.5 text-sm text-slate-500">{descripcion}</p>}
+          </div>
+          <BotonIcono etiqueta="Cerrar" onClick={onCerrar}><X className="h-5 w-5" /></BotonIcono>
+        </header>
+        <div data-cuerpo className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6">{children}</div>
+        {pie && <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 bg-slate-50 px-5 py-3 sm:px-6">{pie}</footer>}
       </div>
     </div>
   );
