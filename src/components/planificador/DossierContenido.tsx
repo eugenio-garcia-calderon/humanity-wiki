@@ -75,7 +75,9 @@ export default function DossierContenido({ plan, r, paginaId, editar, previa, ac
               <li key={k}><a href={`#${k}`} className="rounded-lg px-2.5 py-1.5 hover:bg-slate-100 hover:text-slate-900">{t}</a></li>
             ))}
           </ul>
-          {abiertas.length > 0 && <BotonPrestar href={enlace()} className="ml-auto shrink-0 md:ml-2" />}
+          {/* Always, not only with an open round (2026-12-05, Eugenio: «no veo el botón de "hacer préstamo" en el link web
+              del dossier» — his round was not open yet). Without one, the loan page says so and how to get in touch. */}
+          <BotonPrestar href={enlace()} className="ml-auto shrink-0 md:ml-2" />
         </div>
       </nav>
       {/* Cover */}
@@ -265,18 +267,19 @@ export default function DossierContenido({ plan, r, paginaId, editar, previa, ac
           </Seccion>
         )}
 
-        {abiertas.length > 0 && (
-          // The call to action again at the end, for whoever read everything (Eugenio, 2026-12-05).
-          <section aria-labelledby="cta-prestar" className="my-10 rounded-3xl bg-slate-900 px-6 py-10 text-center text-white sm:px-10 print:hidden">
-            <h2 id="cta-prestar" className="text-2xl font-extrabold tracking-tight sm:text-3xl">¿Quieres formar parte de {p.nombre}?</h2>
-            <p className="mx-auto mt-3 max-w-2xl text-[17px] leading-relaxed text-slate-200">
+        {/* The call to action again at the end, for whoever read everything (Eugenio, 2026-12-05). Always there; what it
+            promises depends on whether a round is open. */}
+        <section aria-labelledby="cta-prestar" className="my-10 rounded-3xl bg-slate-900 px-6 py-10 text-center text-white sm:px-10 print:hidden" data-cta-prestar={abiertas.length ? 'abierta' : 'sin-ronda'}>
+          <h2 id="cta-prestar" className="text-2xl font-extrabold tracking-tight sm:text-3xl">¿Quieres formar parte de {p.nombre}?</h2>
+          <p className="mx-auto mt-3 max-w-2xl text-[17px] leading-relaxed text-slate-200">
+            {abiertas.length > 0 ? <>
               Presta desde {euros(Math.min(...abiertas.map(x => x.importeMin)))}, al {interesesOfrecidos([...new Set(abiertas.flatMap(x => x.intereses))].sort((a, b) => a - b))}.
               {abiertas.some(x => x.socios.activo) && ' Pasas a ser socio sin cuota y con descuento en sus servicios.'}
               {abiertas.some(x => x.recompensas.some(q => q.valor > 0)) && ' Y si quieres, puedes canjear tu préstamo usando sus servicios.'}
-            </p>
-            <BotonPrestar href={enlace()} grande className="mt-6" />
-          </section>
-        )}
+            </> : 'Todavía no hay una ronda de financiación abierta. Si te interesa prestar a este proyecto, pulsa el botón para ver cómo contactar.'}
+          </p>
+          <BotonPrestar href={enlace()} grande className="mt-6" />
+        </section>
         <footer className="border-t border-slate-200 py-8 text-sm text-slate-500">
           <p>Las cifras son proyecciones de la entidad promotora a partir de sus hipótesis: no son resultados garantizados.{actualizado ? ` Actualizado el ${new Date(actualizado).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}.` : ''}</p>
           <p className="mt-1">Preparado con el <a href="/planificador" className="font-semibold text-slate-700 underline">Planificador económico de proyectos</a> de Luz & Humanidad.</p>

@@ -13721,3 +13721,12 @@ Eugenio: «cuando se mande un email de invitación, con ese enlace no le hagas r
 - **Equipo**: cada invitación pendiente tiene un botón para copiar su enlace (para pasarlo a mano si el correo no está activo).
 - **Tablas anuales** (`Tablas.tsx`, Resumen y dossier): en el móvil la columna del concepto mide 8,5 rem, el texto puede partirse y usa un nombre corto («EBITDA», «Gastos activos», «Caja final»…); el nombre entero sigue en el texto al pasar el ratón, en pantallas anchas y en el PDF. Celdas más estrechas en el móvil y una línea fija en el borde de la columna. A 390 px se ven dos años enteros en lugar de menos de uno.
 - Probado en local con servidor real y Chrome sin ventana: invitar, abrir el enlace a 390 px (solo nombre y contraseña, sin casilla), crear la cuenta y caer en el plan con acceso; el mismo enlace después (410) y uno falsificado (404); las tablas a 390 px y en escritorio.
+
+### 2026-12-05 — Planificador: «Hacer un préstamo» siempre en el dossier
+
+Eugenio: «no veo el botón de "hacer préstamo" en el link web del dossier». El botón solo salía con una ronda **abierta**; con la ronda en borrador, o sin ronda, no había botón y nada lo explicaba.
+
+- **Dossier** (`DossierContenido.tsx`): el botón está siempre en el menú de arriba y en el cierre del final. Sin ronda abierta, el cierre dice que aún no hay ninguna y el botón lleva a la página del préstamo, que lo dice y da el contacto. Con ronda abierta, todo como antes (también el botón de cada ronda).
+- **Pestaña Dossier**: un aviso dice qué hace el botón ahora mismo («lleva a firmar la ronda abierta» o «hasta que abras una ronda solo dice que aún no hay ninguna», con cuántas hay en borrador) y enlaza a Financiación › Rondas.
+- Manual: la apertura de la ronda lo explica.
+- Probado en local con servidor real y Chrome sin ventana, en escritorio y a 390 px: dossier publicado sin ronda (dos botones, cierre «sin ronda», la página del préstamo lo dice) y con ronda abierta (tres botones, como antes).
