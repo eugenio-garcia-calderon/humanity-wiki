@@ -5,6 +5,12 @@
       "ruta": "src/main.tsx",
       "motivo": "Recargar una vez si falta un trozo de una versión anterior",
       "desde": "2026-12-05T19:41:25.863Z"
+    },
+    {
+      "agente": "prog1",
+      "ruta": "src/components/bloquesDatos/registro.tsx",
+      "motivo": "Mensaje de versión nueva en el bloque que no carga",
+      "desde": "2026-12-05T19:41:28.453Z"
     }
   ]
 }
