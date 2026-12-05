@@ -2,12 +2,6 @@
   "reservas": [
     {
       "agente": "prog1",
-      "ruta": "drizzle/0257_planificador_economico.sql",
-      "motivo": "Planificador económico de proyectos: cuentas abiertas en luzhumanidad.com, proyecto y página",
-      "desde": "2026-12-05T09:34:34.589Z"
-    },
-    {
-      "agente": "prog1",
       "ruta": "src/server/cacheCorta.ts",
       "motivo": "Planificador: sus guardados no vacían la memoria corta",
       "desde": "2026-12-05T10:16:15.400Z"
