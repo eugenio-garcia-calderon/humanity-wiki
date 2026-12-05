@@ -17,6 +17,12 @@
       "ruta": "src/AplicacionDeDominio.tsx",
       "motivo": "Planificador: ruta /planificador en luzhumanidad.com",
       "desde": "2026-12-05T10:16:18.292Z"
+    },
+    {
+      "agente": "prog1",
+      "ruta": "src/components/sitio/disenoUno/herramientas.tsx",
+      "motivo": "Planificador: su tarjeta en Economía",
+      "desde": "2026-12-05T10:17:47.450Z"
     }
   ]
 }
