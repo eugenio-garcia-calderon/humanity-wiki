@@ -2629,3 +2629,10 @@ The register is `plan.riesgos` (no table, like the rest of the plan). Each risk 
 
 ### 2026-12-05 — Planificador: independent investments in their own list, not a `null` asset
 `plan.inversiones` holds investments tied to no asset, each with its own `vidaUtil`; asset lines stay inside their asset. Alternative: one flat list of lines with an optional `activoId` (one place to edit, but every asset page and the engine would filter it, and the useful life would have to be copied onto each line). Moving a line between the two is `moverPartida`, which also re-points its tasks. Cost of switching later: a migration of `config.plan` (≈ 1 hour).
+
+### 2026-12-05 — Planificador: rewards and membership live in the contract, interest is the lender's choice
+- **Rewards are a voluntary redemption clause**, not a second product: capital is repaid in money by default; the lender may ask to offset outstanding capital with services at values fixed in the contract for its whole life. Interest runs on the capital left after each redemption. Alternative: rewards as a separate promise outside the contract (simpler, but unenforceable and invisible to a lawyer reviewing the round).
+- **Membership** is a clause of the same contract: member while the loan lasts, no annual fee, a discount on services paid in money (not on redemption values, which are already a price). The lender may resign; the loan does not change. Requires the entity to be an association or cooperative; the round's page says so.
+- **Interest options** reuse the loan block's existing `intereses[]` (the lender picks at signing). The plan's figures assume the highest option: prudent, and the plan cannot know what each lender will choose.
+- Both new clauses exist only in `directo`; `limpiarConfig` drops them for a supervised block, so SolarCrowd's contract cannot change by accident.
+- The dossier's rounds no longer embed the signing form: one call to action, one page for it. The form page keeps the platform's form untouched apart from starting open.

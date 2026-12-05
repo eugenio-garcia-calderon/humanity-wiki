@@ -12,6 +12,7 @@ import BotonOpinion from '../sitio/BotonOpinion';
 //   /planificador/entrar | registro   the account, on this same domain (auth.ts: open accounts, migration 0257)
 //   /planificador/manual              the manual
 //   /planificador/inversores/:pagina  the dossier for investors: no tool menu, printable to PDF, editable by the team
+//   /planificador/inversores/:pagina/prestamo  the loan form, reached from the dossier's «Hacer un préstamo»
 //   /planificador/:id/:pestana?       a plan: questionnaire the first time, then its tabs
 // The «¿Qué mejorarías?» button sits bottom right on every screen (`BotonOpinion`, sent to the Hormiguero).
 
@@ -19,6 +20,7 @@ const Inicio = lazy(() => import('./Inicio'));
 const Cuenta = lazy(() => import('./Cuenta'));
 const Manual = lazy(() => import('./Manual'));
 const VistaInversores = lazy(() => import('./VistaInversores'));
+const PaginaPrestamo = lazy(() => import('./VistaInversores').then(m => ({ default: m.PaginaPrestamo })));
 const Shell = lazy(() => import('./Shell'));
 
 type ContextoSesion = { sesion: Sesion; cargando: boolean; recargar: () => Promise<void> };
@@ -58,6 +60,7 @@ export default function AppPlanificador() {
             <Route path="registro" element={<Cuenta modo="registro" />} />
             <Route path="manual" element={<Manual />} />
             <Route path="inversores/:pagina" element={<VistaInversores />} />
+            <Route path="inversores/:pagina/prestamo" element={<PaginaPrestamo />} />
             <Route path=":id/*" element={<ConSesion><Shell /></ConSesion>} />
           </Routes>
         </Suspense>

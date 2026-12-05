@@ -138,14 +138,18 @@ export default function Manual() {
           </S>
 
           <S id="financiacion" titulo="Financiación: deudas y rondas">
+            <p>La pestaña tiene dos partes: <strong>Deudas actuales</strong> y <strong>Rondas de financiación</strong>.</p>
             <ul>
-              <li><strong>Quién pide el dinero:</strong> la entidad que firma con los inversores (nombre, NIF, representante, domicilio y correo).</li>
-              <li><strong>Deudas y préstamos:</strong> con quién, cuánto queda, interés, cuota mensual, vencimiento y garantía. Una deuda que empieza con el plan o antes <strong>ya existe</strong> (es lo que se debe hoy); una que empieza después es un <strong>préstamo nuevo</strong> cuyo dinero entra ese mes. Con cuota 0 se pagan solo intereses y el capital al vencer.</li>
-              <li><strong>Vencimientos:</strong> la lista de cuándo se devuelve cada deuda y cada ronda.</li>
-              <li><strong>Rondas de financiación:</strong> lo que pides a inversores: importe, interés anual, plazo en meses, mes en que entra el dinero, mínimo y máximo por persona, para qué es el dinero, <strong>garantías</strong> y <strong>cláusulas propias</strong>, y la cuenta (titular e IBAN) a la que transfieren. Capital e intereses simples se devuelven en un solo pago al vencer. Puedes decidir si cuenta en las cifras del plan.</li>
-              <li><strong>El contrato:</strong> «Ver el contrato» enseña el contrato que firmará cada inversor, generado con esos datos. Es una <strong>base</strong>: un abogado debe revisarlo. La ronda no se puede abrir hasta que marques «Un abogado ha revisado este contrato» y estén completos la entidad, su NIF, el IBAN y los correos.</li>
-              <li><strong>Abrir y cerrar:</strong> en borrador nadie la ve; <strong>abierta</strong>, aparece en el dossier y se puede firmar; <strong>cerrada</strong>, se ve pero ya no se firma. Con la ronda abierta o cerrada sus condiciones no se pueden cambiar: para otras condiciones, crea otra ronda.</li>
-              <li><strong>Préstamos firmados:</strong> quién ha firmado, cuánto, cuándo vence, sus documentos (contrato en PDF y justificante de transferencia) y su estado. Cuando veas el dinero en la cuenta, márcalo como «Dinero comprobado». Cada ronda enseña lo firmado frente a lo que se pide. Solo lo ve quien gestiona el plan.</li>
+              <li><strong>Deudas actuales:</strong> con quién, cuánto queda, interés, cuota mensual, vencimiento y garantía, y la lista de vencimientos. Una deuda que empieza con el plan o antes <strong>ya existe</strong> (es lo que se debe hoy); una que empieza después es un <strong>préstamo nuevo</strong> cuyo dinero entra ese mes. Con cuota 0 se pagan solo intereses y el capital al vencer.</li>
+              <li><strong>Rondas de financiación:</strong> la lista de rondas, cada una con lo que se busca, el mínimo, el interés, el plazo y lo firmado. Debajo, <strong>quién pide el dinero</strong> (nombre, NIF, representante, domicilio y correo de la entidad) y los préstamos firmados.</li>
+              <li>Pinchando en una ronda se configura: importe que se busca, mes en que entra el dinero, <strong>inversión mínima</strong> (3.000 € en una ronda nueva) y máxima, <strong>tiempo de devolución</strong> en meses, para qué es el dinero, y la cuenta (titular e IBAN) a la que transfieren los inversores.</li>
+              <li><strong>Interés a elegir:</strong> hasta cuatro opciones; quien presta elige una al firmar. Una ronda nueva ofrece 0 % (solidario) o 2 %. Las cifras del plan usan la más alta, por prudencia.</li>
+              <li><strong>Recompensas (canje):</strong> por defecto el capital se devuelve en dinero, pero quien presta puede, si quiere, canjear una parte o todo usando los servicios del proyecto. Cada recompensa dice qué es y cuánto resta del préstamo por cada uso: por ejemplo, una noche en el albergue con desayuno, 50 €; un festival, 300 €. Va al contrato como cláusula de canje voluntario y sale en el dossier.</li>
+              <li><strong>Socios:</strong> quien presta pasa a ser socio de la entidad mientras dure su préstamo, sin pagar la cuota anual, y con un <strong>descuento</strong> en los servicios del proyecto (10 % en una ronda nueva; se cambia en la ronda). También va al contrato y al dossier. Pensado para una asociación o cooperativa.</li>
+              <li><strong>Garantías</strong> y <strong>cláusulas propias</strong>, que se añaden al contrato.</li>
+              <li><strong>El contrato:</strong> «Ver el contrato» enseña el que firmará cada inversor, con todo lo anterior. Es una <strong>base</strong>: un abogado debe revisarlo. La ronda no se puede abrir hasta que marques «Un abogado ha revisado este contrato» y estén completos la entidad, su NIF, el IBAN y los correos.</li>
+              <li><strong>Abrir y cerrar:</strong> en borrador nadie la ve; <strong>abierta</strong>, aparece en el dossier con el botón «Hacer un préstamo»; <strong>cerrada</strong>, se ve pero ya no se firma. Con la ronda abierta o cerrada sus condiciones no se pueden cambiar: para otras condiciones, crea otra ronda.</li>
+              <li><strong>Préstamos firmados:</strong> quién ha firmado, cuánto, al interés que eligió, cuándo vence, sus documentos (contrato en PDF y justificante) y su estado. Cuando veas el dinero en la cuenta, márcalo como «Dinero comprobado». Solo lo ve quien gestiona el plan.</li>
             </ul>
           </S>
 
@@ -159,7 +163,8 @@ export default function Manual() {
 
           <S id="firma" titulo="Cómo firma un inversor">
             <ul>
-              <li>Abre el dossier con el enlace que le envías, lee las condiciones y los riesgos, y rellena sus datos y el importe.</li>
+              <li>Abre el dossier con el enlace que le envías y pulsa <strong>«Hacer un préstamo»</strong>: está en el menú de arriba del dossier, en cada ronda abierta y al final. Llega a una página con lo que ofrece la ronda (mínimo, interés a elegir, plazo, recompensas, socios) y el formulario.</li>
+              <li>Rellena sus datos (nombre, DNI, domicilio, correo, teléfono), cuánto presta, el interés que elige y su IBAN para la devolución.</li>
               <li>Lee el contrato completo con sus datos, lo <strong>firma con el dedo o el ratón</strong> y acepta las condiciones.</li>
               <li><strong>Transfiere el dinero directamente a la cuenta del proyecto</strong> y adjunta el justificante de la transferencia (PDF o captura del banco). Con eso queda formalizado.</li>
               <li>Descarga en ese momento el contrato firmado en PDF y recibe una copia por correo; la entidad también. Cada contrato lleva una huella (SHA-256) que demuestra que el texto no ha cambiado.</li>

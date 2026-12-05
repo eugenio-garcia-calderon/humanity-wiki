@@ -18,7 +18,8 @@
 //  · Growth is yearly and counts from the start of each line, not from the start of the plan.
 //  · What the engine assumes is written where the screen shows the result (Resumen → «Cómo se calcula»).
 
-import { limpiarConfig, type ConfigPrestamo } from '../bloquesDatos/prestamo/contrato';
+import { limpiarConfig, type ConfigPrestamo, type Recompensa, type Socios } from '../bloquesDatos/prestamo/contrato';
+export type { Recompensa, Socios };
 
 export const VERSION_PLAN = 1;
 /** How the tool names itself in the contracts it prepares (`prestamo/contrato.ts`, mode `directo`). */
@@ -101,8 +102,18 @@ export type Clausula = { titulo: string; texto: string };
 export type EstadoRonda = 'borrador' | 'abierta' | 'cerrada';
 /** A financing round: what is asked, on which terms, and how investors sign (the `prestamo` block, see server). */
 export type Ronda = {
-  id: string; nombre: string; importe: number; interes: number; plazoMeses: number; inicio: Mes;
+  id: string; nombre: string; importe: number;
+  /**
+   * The annual interest rates the lender chooses from when signing (Eugenio, 2026-12-05: «darle la opción de invertir
+   * al 0 % o al 2 %»). The plan's figures use the highest one (`interesPlan`): the prudent assumption.
+   */
+  intereses: number[];
+  plazoMeses: number; inicio: Mes;
   destino: string; importeMin: number; importeMax: number;
+  /** Services a lender may take instead of part of the capital, at a fixed value per use (contract clause). */
+  recompensas: Recompensa[];
+  /** Lenders become members of the entity while the loan lasts: no annual fee, a discount (contract clause). */
+  socios: Socios;
   garantias: string[]; clausulas: Clausula[];
   iban: string; titularCuenta: string; correoAvisos: string;
   /** Counted in the projections (the money comes in at `inicio`, returns with its interest at maturity). */
@@ -302,10 +313,19 @@ export function moverPartida(plan: Plan, partidaId: string, destino: string | nu
 export function activoNuevo(nombre = '', tipo: TipoActivo = 'negocio'): Activo {
   return { id: nuevoId('a'), nombre, tipo, descripcion: '', imagen: null, valoracion: 0, vidaUtil: TIPOS_ACTIVO[tipo].vidaUtil, ubicacion: '', partidas: [], ingresos: [], gastos: [] };
 }
+/** The minimum loan of a new round (Eugenio, 2026-12-05: «la inversión mínima vamos a colocarla en 3.000 euros»). */
+export const IMPORTE_MINIMO_RONDA = 3000;
+/** The interest options of a new round, and the members' discount (same day: «al 0 % o al 2 %», «un 10 %»). */
+export const INTERESES_RONDA = [0, 2];
+export const DESCUENTO_SOCIOS = 10;
+/** The rate the plan's figures assume for a round: the highest it offers. */
+export const interesPlan = (r: Pick<Ronda, 'intereses'>) => (r.intereses.length ? Math.max(...r.intereses) : 0);
+
 export function rondaNueva(inicio: Mes, n = 1): Ronda {
   return {
-    id: nuevoId('r'), nombre: `Ronda de financiación ${n}`, importe: 50000, interes: 5, plazoMeses: 36, inicio,
-    destino: '', importeMin: 500, importeMax: 50000, garantias: [], clausulas: [],
+    id: nuevoId('r'), nombre: `Ronda de financiación ${n}`, importe: 50000, intereses: [...INTERESES_RONDA], plazoMeses: 36, inicio,
+    destino: '', importeMin: IMPORTE_MINIMO_RONDA, importeMax: 50000, garantias: [], clausulas: [],
+    recompensas: [], socios: { activo: true, cuota: 0, descuento: DESCUENTO_SOCIOS },
     iban: '', titularCuenta: '', correoAvisos: '', enPlan: true, estado: 'borrador', revisadoJuridico: false,
     bloqueId: nuevoId('BPR'),
   };
@@ -397,9 +417,16 @@ export function limpiarPlan(x: any): Plan {
       cuota: n(d?.cuota, 0, 1e10), inicio: mes(d?.inicio, inicio), vencimiento: mes(d?.vencimiento, sumarMeses(inicio, 60)), garantia: s(d?.garantia, 600),
     })),
     rondas: lista(x?.rondas, LIM.rondas, (r: any) => {
-      const imin = n(r?.importeMin, 1, 1e8, 500);
+      const imin = n(r?.importeMin, 1, 1e8, IMPORTE_MINIMO_RONDA);
+      // A round saved before 2026-12-05 had one `interes`: it becomes its only option.
+      const ofrecidos = (Array.isArray(r?.intereses) ? r.intereses : typeof r?.interes === 'number' ? [r.interes] : INTERESES_RONDA)
+        .map((v: unknown) => Math.round(n(v, 0, 20) * 100) / 100);
       return {
-        id: id(r?.id, 'r'), nombre: s(r?.nombre, 140) || 'Ronda de financiación', importe: n(r?.importe, 0, 1e10), interes: n(r?.interes, 0, 20),
+        id: id(r?.id, 'r'), nombre: s(r?.nombre, 140) || 'Ronda de financiación', importe: n(r?.importe, 0, 1e10),
+        intereses: [...new Set<number>(ofrecidos)].sort((a, b) => a - b).slice(0, 4),
+        recompensas: lista(r?.recompensas, 30, (q: any) => ({ nombre: s(q?.nombre, 120), descripcion: s(q?.descripcion, 600), valor: n(q?.valor, 0, 1e6), unidad: s(q?.unidad, 40) || 'por uso' })),
+        // Membership is off for a round saved before it existed: only new rounds start with it on.
+        socios: r?.socios?.activo === true ? { activo: true, cuota: n(r.socios.cuota, 0, 1e5), descuento: n(r.socios.descuento, 0, 100, DESCUENTO_SOCIOS) } : { activo: false, cuota: n(r?.socios?.cuota, 0, 1e5), descuento: n(r?.socios?.descuento, 0, 100, DESCUENTO_SOCIOS) },
         plazoMeses: Math.round(n(r?.plazoMeses, 1, 120, 36)), inicio: mes(r?.inicio, inicio), destino: s(r?.destino, 600),
         importeMin: imin, importeMax: Math.max(imin, n(r?.importeMax, 1, 1e8, 50000)),
         garantias: lista(r?.garantias, 20, g => s(g, 1500)).filter(Boolean),
@@ -533,9 +560,9 @@ function calendarioRonda(r: Ronda, inicioPlan: Mes, total: number): Calendario {
   // The contract (`prestamo/contrato.ts`): simple interest, capital and interest in one payment at maturity.
   for (let k = Math.max(0, k0); k < total && k <= kv; k++) {
     if (k === k0) c.entrada[k] = r.importe;
-    if (k > k0) c.interesDevengado[k] = r.importe * r.interes / 100 / 12;
+    if (k > k0) c.interesDevengado[k] = r.importe * interesPlan(r) / 100 / 12;
     c.viva[k] = k < kv ? r.importe : 0;
-    if (k === kv) { c.capital[k] = r.importe; c.interesPagado[k] = r.importe * r.interes / 100 * r.plazoMeses / 12; }
+    if (k === kv) { c.capital[k] = r.importe; c.interesPagado[k] = r.importe * interesPlan(r) / 100 * r.plazoMeses / 12; }
   }
   return c;
 }
@@ -716,7 +743,7 @@ export function planParaInversores(p: Plan): Plan {
     // A draft round counted in the plan keeps only what the figures need (so the dossier's cash matches the plan's)
     // and none of its terms, account or name; one not counted is not sent at all.
     rondas: q.rondas.filter(r => r.estado !== 'borrador' || r.enPlan).map(r => (r.estado === 'borrador'
-      ? { ...r, nombre: 'Financiación prevista', destino: '', garantias: [], clausulas: [], iban: '', titularCuenta: '', correoAvisos: '', revisadoJuridico: false }
+      ? { ...r, nombre: 'Financiación prevista', destino: '', garantias: [], clausulas: [], iban: '', titularCuenta: '', correoAvisos: '', revisadoJuridico: false, recompensas: [], socios: { activo: false, cuota: 0, descuento: 0 } }
       : { ...r, correoAvisos: '' })),
     objetivos: [], tareas: [], personas: [],
     // Risk by risk, only those the team chose to show; who handles each one and the internal notes stay inside.
@@ -732,9 +759,10 @@ export function configPrestamoDeRonda(r: Ronda, p: Plan): ConfigPrestamo {
     abierto: r.estado === 'abierta', modo: 'directo', plataforma: PLATAFORMA,
     entidad: e.nombre, entidadNif: e.nif, entidadDomicilio: e.domicilio, representante: e.representante,
     titularCuenta: r.titularCuenta || e.nombre, iban: r.iban, destino: r.destino || `Las inversiones de ${p.proyecto.nombre}.`, subvencion: '',
-    intereses: [r.interes], plazoMin: r.plazoMeses, plazoMax: r.plazoMeses, anticipadaDesde: Math.min(6, r.plazoMeses),
+    intereses: r.intereses.length ? r.intereses : [0], plazoMin: r.plazoMeses, plazoMax: r.plazoMeses, anticipadaDesde: Math.min(6, r.plazoMeses),
     importeMin: r.importeMin, importeMax: r.importeMax,
     avisar: r.correoAvisos || e.correo, correoEntidad: e.correo, contacto: p.dossier.contacto || e.correo,
     garantias: r.garantias, clausulas: r.clausulas, revisado: r.revisadoJuridico,
+    recompensas: r.recompensas.filter(x => x.nombre.trim() && x.valor > 0), socios: r.socios,
   });
 }

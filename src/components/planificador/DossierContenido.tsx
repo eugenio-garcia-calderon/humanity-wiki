@@ -1,15 +1,14 @@
-import { lazy, Suspense, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Building2, MapPin, ShieldAlert } from 'lucide-react';
 import { cn } from '../../utils/cn';
 import { miniatura } from '../../utils/miniatura';
-import type { Bloque } from '../../utils/bloques';
 import { GraficoCaja, GraficoResultados } from './Graficos';
 import { TablaActivos, TablaCaja, TablaResultados } from './Tablas';
 import { EntradaTexto } from './ui';
 import { cuantos, ESTADOS_RIESGO, euros, eurosCorto, nivelRiesgo, NIVELES, NIVELES_F, nombreMes, pct, plazoTexto, puntuacionRiesgo, sumarMeses, TIPOS_ACTIVO, type Plan, type Resultado } from './modelo';
 import { RIESGOS_DIRECTO } from '../bloquesDatos/prestamo/contrato';
+import { BotonPrestar, ResumenRonda, interesesOfrecidos } from './OfertaRonda';
 
-const LecturaPrestamo = lazy(() => import('../bloquesDatos/prestamo/Lectura'));
 
 // The investor dossier: the project as an investor reads it, on the web and on paper. The same component draws the
 // public page (/planificador/inversores/:pagina), the preview in the «Dossier» tab and the PDF (the browser's print
@@ -44,15 +43,20 @@ function Dato({ etiqueta, valor, nota }: { etiqueta: string; valor: string; nota
   );
 }
 
-export default function DossierContenido({ plan, r, paginaId, bloques = [], editar, previa, actualizado }: {
-  plan: Plan; r: Resultado; paginaId?: string; bloques?: Bloque[]; editar?: EdicionDossier;
-  /** In the tab's preview: the rounds' signing form is not drawn (it only works on the real page). */
+export default function DossierContenido({ plan, r, paginaId, editar, previa, actualizado }: {
+  plan: Plan; r: Resultado; paginaId?: string; editar?: EdicionDossier;
+  /** In the tab's preview: the «Hacer un préstamo» buttons are drawn but lead nowhere (they need the published page). */
   previa?: boolean; actualizado?: string;
 }) {
   const p = plan.proyecto, d = plan.dossier;
   const set = (f: (x: Plan) => void) => editar?.cambiar(f);
   const rondas = plan.rondas.filter(x => x.estado !== 'borrador');
-  const buscando = rondas.filter(x => x.estado === 'abierta').reduce((t, x) => t + x.importe, 0);
+  const abiertas = rondas.filter(x => x.estado === 'abierta');
+  const buscando = abiertas.reduce((t, x) => t + x.importe, 0);
+  // «Hacer un préstamo» (Eugenio, 2026-12-05): the call to action of the dossier, in its top bar, in each round and at
+  // the bottom. It leads to the loan page (VistaInversores → PaginaPrestamo), where the platform's signing form lives.
+  const enlace = (bloqueId?: string) => (paginaId && !previa && !editar ? `/planificador/inversores/${paginaId}/prestamo${bloqueId && abiertas.length > 1 ? `?ronda=${encodeURIComponent(bloqueId)}` : ''}` : null);
+  const direccion = paginaId ? `${typeof window !== 'undefined' ? window.location.origin : ''}/planificador/inversores/${paginaId}/prestamo` : '';
   // Only risks marked for the dossier ever arrive here (`planParaInversores`); the filter is repeated so a plan passed
   // unfiltered by mistake still shows nothing internal. The most serious first; solved ones last.
   const riesgos = plan.riesgos.filter(x => x.enDossier)
@@ -62,6 +66,18 @@ export default function DossierContenido({ plan, r, paginaId, bloques = [], edit
 
   return (
     <article className="bg-white text-slate-900">
+      {/* The dossier's own menu: the project, its sections and the call to action. Not printed. */}
+      <nav aria-label="Dossier" className={cn('z-30 border-b border-slate-200 bg-white/95 backdrop-blur print:hidden', !previa && !editar && 'sticky top-0')}>
+        <div className="mx-auto flex h-14 max-w-5xl items-center gap-4 px-5 sm:px-8">
+          <a href="#proyecto" className="min-w-0 truncate text-sm font-extrabold text-slate-900">{p.nombre}</a>
+          <ul className="ml-auto hidden list-none items-center gap-1 p-0 text-sm font-semibold text-slate-600 md:flex">
+            {[['activos', plan.activos.length || plan.inversiones.length ? 'Activos' : ''], ['cifras', 'Cifras'], ['riesgos', riesgos.length || d.riesgos.trim() ? 'Riesgos' : ''], ['invertir', rondas.length ? 'Invertir' : '']].filter(([, t]) => t).map(([k, t]) => (
+              <li key={k}><a href={`#${k}`} className="rounded-lg px-2.5 py-1.5 hover:bg-slate-100 hover:text-slate-900">{t}</a></li>
+            ))}
+          </ul>
+          {abiertas.length > 0 && <BotonPrestar href={enlace()} className="ml-auto shrink-0 md:ml-2" />}
+        </div>
+      </nav>
       {/* Cover */}
       <header className={cn('relative isolate overflow-hidden', p.portada ? 'min-h-[26rem] print:min-h-[16rem]' : 'bg-slate-900')}>
         {p.portada && <>
@@ -179,33 +195,22 @@ export default function DossierContenido({ plan, r, paginaId, bloques = [], edit
         {rondas.length > 0 && (
           <Seccion id="invertir" titulo="Invertir en el proyecto">
             <div className="grid grid-cols-1 gap-8">
-              {rondas.map(x => {
-                const bloque = bloques.find(b => b.id === x.bloqueId);
-                return (
-                  <article key={x.id} className="rounded-2xl border border-slate-200 p-5 sm:p-6 print:break-inside-avoid">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <h3 className="text-xl font-bold text-slate-900">{x.nombre}</h3>
-                      <span className={cn('rounded-full px-3 py-1 text-sm font-bold', x.estado === 'abierta' ? 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200' : 'bg-slate-100 text-slate-700')}>{x.estado === 'abierta' ? 'Abierta' : 'Cerrada'}</span>
+              {rondas.map(x => (
+                <article key={x.id} className="rounded-2xl border border-slate-200 p-5 sm:p-6 print:break-inside-avoid">
+                  <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                    <h3 className="text-xl font-bold text-slate-900">{x.nombre}</h3>
+                    <span className={cn('rounded-full px-3 py-1 text-sm font-bold', x.estado === 'abierta' ? 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200' : 'bg-slate-100 text-slate-700')}>{x.estado === 'abierta' ? 'Abierta' : 'Cerrada'}</span>
+                  </div>
+                  <ResumenRonda x={x} entidad={p.entidad.nombre} />
+                  {x.estado === 'abierta' && (
+                    <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-5">
+                      <BotonPrestar href={enlace(x.bloqueId)} grande className="print:hidden" />
+                      <p className="text-sm text-slate-600 print:hidden">Rellenas tus datos, firmas el contrato y transfieres directamente a {p.entidad.nombre || 'la entidad'}. Unos cinco minutos.</p>
+                      {direccion && <p className="hidden text-sm text-slate-700 print:block">Para prestar: {direccion}</p>}
                     </div>
-                    <dl className="mt-4 grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
-                      <div><dt className="text-slate-500">Se buscan</dt><dd className="text-lg font-bold tabular-nums">{euros(x.importe)}</dd></div>
-                      <div><dt className="text-slate-500">Interés anual</dt><dd className="text-lg font-bold tabular-nums">{pct(x.interes, 2)}</dd></div>
-                      <div><dt className="text-slate-500">Plazo</dt><dd className="text-lg font-bold tabular-nums">{x.plazoMeses} meses</dd></div>
-                      <div><dt className="text-slate-500">Se devuelve en</dt><dd className="text-lg font-bold capitalize">{nombreMes(sumarMeses(x.inicio, x.plazoMeses), true)}</dd></div>
-                    </dl>
-                    <p className="mt-3 text-sm text-slate-600">Desde {euros(x.importeMin)} hasta {euros(x.importeMax)} por persona. Capital e intereses (simples) se devuelven en un solo pago al vencer.</p>
-                    {x.destino && <p className="mt-3 text-slate-700"><strong>Para qué:</strong> {x.destino}</p>}
-                    {x.garantias.filter(Boolean).length > 0 && (
-                      <div className="mt-3"><p className="font-semibold text-slate-800">Garantías</p><ul className="mt-1 list-disc pl-5 text-slate-700">{x.garantias.filter(Boolean).map((g, i) => <li key={i}>{g}</li>)}</ul></div>
-                    )}
-                    <div className="mt-5 print:hidden">
-                      {previa ? <p className="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600">En la página publicada aquí está el formulario para leer el contrato, firmarlo y transferir.</p>
-                        : bloque && paginaId ? <Suspense fallback={<p className="text-sm text-slate-500">Cargando el formulario…</p>}><LecturaPrestamo bloque={bloque} datos={(bloque as any).datos ?? {}} paginaId={paginaId} /></Suspense>
-                        : null}
-                    </div>
-                  </article>
-                );
-              })}
+                  )}
+                </article>
+              ))}
             </div>
           </Seccion>
         )}
@@ -260,6 +265,18 @@ export default function DossierContenido({ plan, r, paginaId, bloques = [], edit
           </Seccion>
         )}
 
+        {abiertas.length > 0 && (
+          // The call to action again at the end, for whoever read everything (Eugenio, 2026-12-05).
+          <section aria-labelledby="cta-prestar" className="my-10 rounded-3xl bg-slate-900 px-6 py-10 text-center text-white sm:px-10 print:hidden">
+            <h2 id="cta-prestar" className="text-2xl font-extrabold tracking-tight sm:text-3xl">¿Quieres formar parte de {p.nombre}?</h2>
+            <p className="mx-auto mt-3 max-w-2xl text-[17px] leading-relaxed text-slate-200">
+              Presta desde {euros(Math.min(...abiertas.map(x => x.importeMin)))}, al {interesesOfrecidos([...new Set(abiertas.flatMap(x => x.intereses))].sort((a, b) => a - b))}.
+              {abiertas.some(x => x.socios.activo) && ' Pasas a ser socio sin cuota y con descuento en sus servicios.'}
+              {abiertas.some(x => x.recompensas.some(q => q.valor > 0)) && ' Y si quieres, puedes canjear tu préstamo usando sus servicios.'}
+            </p>
+            <BotonPrestar href={enlace()} grande className="mt-6" />
+          </section>
+        )}
         <footer className="border-t border-slate-200 py-8 text-sm text-slate-500">
           <p>Las cifras son proyecciones de la entidad promotora a partir de sus hipótesis: no son resultados garantizados.{actualizado ? ` Actualizado el ${new Date(actualizado).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}.` : ''}</p>
           <p className="mt-1">Preparado con el <a href="/planificador" className="font-semibold text-slate-700 underline">Planificador económico de proyectos</a> de Luz & Humanidad.</p>

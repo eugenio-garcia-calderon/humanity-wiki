@@ -99,13 +99,14 @@ function Firma({ onCambio }: { onCambio: (png: string | null) => void }) {
 
 const leerComoDataUrl = (f: File) => new Promise<string>((ok, mal) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => mal(r.error); r.readAsDataURL(f); });
 
-export default function Lectura({ bloque, datos, paginaId }: PropsLectura) {
+/** `desplegado`: the form starts open (the Planificador's own loan page, reached from «Hacer un préstamo»). */
+export default function Lectura({ bloque, datos, paginaId, desplegado: abiertoAlEntrar }: PropsLectura & { desplegado?: boolean }) {
   const cfg = useMemo(() => limpiarConfig(datos), [datos]);
   const falta = faltaParaAbrir(cfg);
   const abiertoAlPublico = cfg.abierto && !falta;
   const m = marca(cfg);
   const casillas = aceptaciones(cfg);
-  const [desplegado, setDesplegado] = useState(false);
+  const [desplegado, setDesplegado] = useState(!!abiertoAlEntrar);
   const [campos, setCampos] = useState<Campos>(() => ({ ...VACIO, interes: String(cfg.intereses[0] ?? ''), plazo: String(cfg.plazoMin) }));
   const [errores, setErrores] = useState<Errores>({});
   const [paso, setPaso] = useState(1);
@@ -234,8 +235,15 @@ export default function Lectura({ bloque, datos, paginaId }: PropsLectura) {
         <div>
           <h3 className="text-xl font-black text-slate-900">Presta a {cfg.entidad}</h3>
           <p className="mt-1 text-[15px] text-slate-600">
-            {cfg.intereses.map(i => (i === 0 ? '0 % (solidario)' : `${porcentaje(i)} anual`)).join(' o ')} · de {cfg.plazoMin} a {cfg.plazoMax} meses · desde {euros(cfg.importeMin)}
+            {cfg.intereses.map(i => (i === 0 ? '0 % (solidario)' : `${porcentaje(i)} anual`)).join(' o ')} · {cfg.plazoMin === cfg.plazoMax ? `${cfg.plazoMin} meses` : `de ${cfg.plazoMin} a ${cfg.plazoMax} meses`} · desde {euros(cfg.importeMin)}
           </p>
+          {/* Planificador rounds (`directo`): what else a lender gets, in the contract's own words (contrato.ts). */}
+          {(cfg.socios.activo || cfg.recompensas.length > 0) && (
+            <ul className="mt-2 space-y-0.5 text-sm text-slate-700">
+              {cfg.socios.activo && <li>Pasas a ser socia o socio de {cfg.entidad} sin pagar la cuota anual{cfg.socios.cuota > 0 ? ` (${euros(cfg.socios.cuota)})` : ''}, con un {porcentaje(cfg.socios.descuento)} de descuento en sus servicios.</li>}
+              {cfg.recompensas.length > 0 && <li>Si quieres, puedes canjear parte del préstamo usando sus servicios: {cfg.recompensas.map(r => `${r.nombre.toLowerCase()} (${euros(r.valor)} ${r.unidad})`).join(', ')}.</li>}
+            </ul>
+          )}
           {/* Public on purpose (Eugenio, 2026-11-10): the money goes straight to the entity, so who and where is part of the offer. */}
           <dl className="mt-3 space-y-1 text-sm text-slate-700">
             <div className="flex flex-wrap items-center gap-x-2"><dt className="text-slate-500">Cuenta de {cfg.titularCuenta}:</dt>
@@ -291,7 +299,7 @@ export default function Lectura({ bloque, datos, paginaId }: PropsLectura) {
             {paso >= 2 && (
               <div className="mt-4 space-y-3">
                 <div className="rounded-xl bg-slate-50 p-4 text-[15px] text-slate-800">
-                  <strong>En resumen:</strong> prestas {p ? euros(p.importe) : '—'} a {cfg.entidad}{p ? (p.interes === 0 ? ', sin intereses' : ` al ${porcentaje(p.interes)} anual`) : ''}, durante {p ? `${p.plazo} meses` : '—'}. Transfieres tú directamente a {cfg.entidad}, que te devuelve el dinero en un único pago, como tarde al vencimiento. {esDirecto(cfg) ? `El contrato es solo entre tú y ${cfg.entidad}: nadie más lo supervisa ni garantiza.` : `${m} supervisa el contrato y media si hay cualquier problema.`}
+                  <strong>En resumen:</strong> prestas {p ? euros(p.importe) : '—'} a {cfg.entidad}{p ? (p.interes === 0 ? ', sin intereses' : ` al ${porcentaje(p.interes)} anual`) : ''}, durante {p ? `${p.plazo} meses` : '—'}. Transfieres tú directamente a {cfg.entidad}, que te devuelve el dinero en un único pago, como tarde al vencimiento{cfg.recompensas.length > 0 ? ', o antes en servicios si tú lo pides (canje)' : ''}.{cfg.socios.activo ? ` Pasas a ser socia o socio sin cuota anual, con un ${porcentaje(cfg.socios.descuento)} de descuento.` : ''} {esDirecto(cfg) ? `El contrato es solo entre tú y ${cfg.entidad}: nadie más lo supervisa ni garantiza.` : `${m} supervisa el contrato y media si hay cualquier problema.`}
                 </div>
                 <Pliegue titulo="Leer el contrato completo">
                   <div className="max-h-[60vh] space-y-3 overflow-y-auto pr-1">
