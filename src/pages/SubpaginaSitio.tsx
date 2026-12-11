@@ -42,6 +42,7 @@ const SolSolidario = lazy(() => import('./SolSolidario'));
 const CadenaSolar = lazy(() => import('./CadenaSolar'));
 const AgriculturaSintropica = lazy(() => import('./AgriculturaSintropica'));
 const DemocraciaOrganica = lazy(() => import('./DemocraciaOrganica'));
+const CalefaccionRenovable = lazy(() => import('./CalefaccionRenovable'));
 const APLICACIONES: Record<string, (p: { inicio: string; conBarra: boolean; pagina: DatosPagina }) => ReactNode> = {
   conciencia: ({ inicio, conBarra }) => <Conciencia enSitio={{ inicio, conBarra }} />,
   'modelo-socioeconomico': ({ inicio }) => <ModeloSocioeconomico enSitio={{ inicio }} />,
@@ -63,6 +64,9 @@ const APLICACIONES: Record<string, (p: { inicio: string; conBarra: boolean; pagi
   'agricultura-sintropica': () => <AgriculturaSintropica />,
   // 2026-11-28 (Eugenio): «un modelo de democracia orgánica moderna… en /politica este sexto bloque». The study, framed.
   'democracia-organica': () => <DemocraciaOrganica />,
+  // 2026-12-11 (Eugenio): «un proyecto dentro del área de innovación de energía que explique de forma gráfica y animada»
+  // la calefacción con aerotermia solar, leña y depósito de inercia. luzhumanidad.com/energia/calefaccion (migration 0258).
+  'calefaccion-renovable': () => <CalefaccionRenovable />,
 };
 // Apps that sit under the site's own top bar, like any other page of the site
 // (2026-11-12, Eugenio on the consciousness map: «haz que aparezca el menú
@@ -71,7 +75,7 @@ const APLICACIONES: Record<string, (p: { inicio: string; conBarra: boolean; pagi
 // for the bar in its own heights (see `conBarra` in Conciencia.tsx).
 // The observatorio too (2026-11-12, Eugenio: «pon el menú superior en el observatorio de polarización»).
 // Política, not any more (2026-11-18, Eugenio: «quita el menú de Luz & Humanidad»): its footer names Luz & Humanidad instead.
-const CON_BARRA = new Set(['conciencia', 'sol-solidario', 'cadena-solar']);
+const CON_BARRA = new Set(['conciencia', 'sol-solidario', 'cadena-solar', 'calefaccion-renovable']);
 // EMBEDDED IN THE PAGE (2026-11-12, Eugenio: «que el modelo socioeconómico esté
 // embebido en la página de luzhumanidad.com, que aparezca el menú de Luz &
 // Humanidad arriba, y que se pueda expandir a pantalla completa y salir»).

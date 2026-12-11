@@ -1242,3 +1242,6 @@ Saved designs from before 2026-11-27 have no `parametros.proyecto`: `proyectoDeD
 
 ### 2026-12-05 — Deploys delete the previous build's chunks
 Each deploy builds an image with only the new `dist/`, so a tab opened before it cannot load any lazy chunk it had not loaded yet. Today's fix is client-side (`utils/recargaPorVersion.ts`: reload once on `vite:preloadError`). The server-side fix is to keep the last two or three builds' `dist/assets` on a volume and serve the union (≈ 1–2 hours, Dockerfile + compose + a cleanup step); with it a stale tab keeps working without reloading at all.
+
+### 2026-12-11 — Calefacción renovable: bare buttons and its own small UI kit
+`src/components/calefaccion/ui.tsx` (Tarjeta, Indicador, Selector, Interruptor, Numero, Barra, Aviso) and about 25 bare `<button>` across the panels, styled with Tailwind classes; colours are palette variables (`var(--color-…)`) and HSL computed from temperatures, no hex. The same pieces exist in slightly different form in AgriculturaSintropica and the planner. Lifting Selector, Interruptor and Indicador into `src/components/ui/` and pointing the three apps at them is ≈ 2 hours today; each further app that copies them adds ≈ 30 min.
