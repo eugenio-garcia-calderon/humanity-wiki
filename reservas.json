@@ -17,12 +17,6 @@
       "ruta": "src/components/sitio/VistaProyectosSitio.tsx",
       "motivo": "enlace a prensa",
       "desde": "2026-12-12T17:04:43.490Z"
-    },
-    {
-      "agente": "prog1",
-      "ruta": "src/components/sitio/VideosSitio.tsx",
-      "motivo": "preview player without YouTube overlays",
-      "desde": "2026-12-12T17:29:19.419Z"
     }
   ]
 }
