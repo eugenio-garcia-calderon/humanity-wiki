@@ -1,34 +1,52 @@
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement } from 'react';
+import { Canvas, useThree } from '@react-three/fiber';
 import { CameraControls, CameraControlsImpl } from '@react-three/drei';
 import { EffectComposer, Outline, Selection, ToneMapping } from '@react-three/postprocessing';
 import { ToneMappingMode } from 'postprocessing';
 import * as THREE from 'three';
-import { ArrowUp, ArrowUpRight, Check, Clock, Hand, Home as Casa, MapPin, Minus, Plus, Users, X } from 'lucide-react';
-import { CONTENIDO, ESCALAS, NOMBRE_AREA, ORDEN_AREAS, SIN_MAPA, type Escala3D, type IdArea, type IdEscala, type Solucion } from './escalas';
-import { ContextoMapa, ICONO_AREA, areasDePieza } from './piezas';
-import { Comunidad3D, Pueblo3D } from './Escenas';
+import { ArrowLeft, ArrowUp, ArrowUpRight, Check, Clock, Hand, Home as Casa, MapPin, Minus, Plus, Users } from 'lucide-react';
+import { CONTENIDO, ESCALAS, NOMBRE_AREA, areasDePieza, type IdArea, type IdEscala } from './escalas';
+import { ContextoMapa } from './piezas';
+import { Aldea3D, Pueblo3D } from './Escenas';
+import { Individuo3D, Familia3D, Ciudad3D, Pais3D, Continente3D, Planeta3D } from './Escenas2';
+import { Geometria, ANILLO, radioDe } from '../disenoCuatro/geometria';
+import { EmblemaArea } from '../disenoTres/emblemas';
+import { MARCA } from '../disenoTres/marca';
+import { Ajustado } from '../disenoTres/ajustado';
+import { miniatura } from '../../../utils/miniatura';
 import type { DatosPortada, ProyectoPortada } from '../portadaEscaparate';
 
 // ============================================================================
-// DISEÑO 5 — THE MAP OF SOLUTIONS, SCALE BY SCALE (2026-12-12, 22:08 and 22:12, Eugenio)
+// DISEÑO 5 — THE MAP OF SOLUTIONS, SCALE BY SCALE (2026-12-12, Eugenio)
 // ============================================================================
-// «Un mapa 3D… que el usuario clique en vivienda, en las placas solares… en la flota de vehículos… en el bosque
-// comestible… Hazlo todo para que sea como lo más interactivo y parecido a un videojuego posible.» A small world you
-// can turn and fly over: the community (5–100 people, drawn from his photo of a finca) and the town. Every piece is a
-// hotspot; a click flies the camera there and opens its area: the solutions at that scale, which of them the
-// association already works on (a project of its own, matched by title in `escalas.ts`) and which are still «Pendiente
-// de trabajar», what to do when the problem needs the scale above, and the people of the area. The seven scales sit in
-// a level ladder; the five without a map yet say what is already known and that the rest is still road to walk.
+// 22:08: «Un mapa 3D… que el usuario clique en vivienda, en las placas solares… en la flota de vehículos… en el
+// bosque comestible… parecido a un videojuego.» 22:49, on the first version: «haz que la imagen 3D sea estática y no
+// esté continuamente cambiando la cámara… para que no maree. Pon en el mapa el nombre, no solo el icono de cada área…
+// en vez de comunidad llámalo aldea… el título son soluciones para comunidades humanas. Debajo el logo… bien grande…
+// la escala… mete… planeta… como si fuese parte de un menú superior… que ocupe la pantalla entera… lo de 16 de 27
+// soluciones en marcha… quítalo… en vez de poner abajo lo de energía, movilidad… ponlo… como en el diseño 4, en forma
+// de círculos dentro de un círculo… en la parte derecha… la pestaña que se abre a la derecha, que sea más grande y los
+// proyectos sean más grandes… quita el contador de soluciones.»
 //
-// Cost: one WebGL canvas, only drawn while it is on screen (`frameloop`), no models to download (every piece is a
-// handful of boxes and cones in `piezas.tsx`), postprocessing limited to the hover outline.
+// So: a title and the logo, then a world filling the screen. The eight scales are the menu along its top. The camera
+// never moves on its own: it stands still until you drag it, and a click lights the piece and its area instead of
+// flying there. On the right, Diseño 4's circle of areas (its geometry, emblems and gold); choosing an area there or
+// on the map turns that column into the area's panel: the solutions at that scale, «En marcha» with their projects
+// in large or «Pendiente de trabajar», what to do when it needs the scale above, and the people of the area. No
+// counters anywhere.
+//
+// Cost: one WebGL canvas, drawn only while on screen; no models to download; postprocessing limited to the outline.
 
 export type PersonaMapa = { id: string; nombre: string; foto: string | null; rol?: string; areas: string[]; proyectos: string[] };
 
+/** Diseño 4's order round the ring: neighbours are related. */
+const ORDEN_CIRCULO: IdArea[] = ['energia', 'movilidad', 'informatica', 'economia', 'politica', 'seguridad', 'conciencia', 'relaciones', 'salud', 'agricultura', 'vivienda'];
+const NOCHE = { ...MARCA, '--noche': 'rgb(46 34 92)', '--noche-2': 'rgb(30 22 62)', '--oro': 'rgb(236 210 130)' } as CSSProperties;
+const TINTAS_ORO = { '--morado': 'rgb(236 210 130)', '--amarillo': 'rgb(236 210 130 / 0.28)', '--verde': 'rgb(236 210 130 / 0.8)' } as CSSProperties;
+
 const sinTildes = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 /** A person's area name (from the Sistemas table) as an area of the map, or null. «Comunidad» is the wheel's other
- *  name for Vivienda (2026-12-12). */
+ *  name for Vivienda. */
 function areaDeNombre(nombre: string): IdArea | null {
   const t = sinTildes(nombre);
   if (/salud|medicin/.test(t)) return 'salud';
@@ -45,60 +63,55 @@ function areaDeNombre(nombre: string): IdArea | null {
   return null;
 }
 
-// Where the camera looks from, per map: far enough to see the whole island, low enough to feel like a game.
-const VISTA: Record<Escala3D, { pos: [number, number, number]; cerca: number; lejos: number; foco: number; sombra: number }> = {
-  comunidad: { pos: [60, 50, 70], cerca: 14, lejos: 170, foco: 1, sombra: 46 },
-  pueblo: { pos: [104, 88, 120], cerca: 20, lejos: 280, foco: 1.7, sombra: 76 },
+// Where the camera stands for each map: the whole world in view, a little from above, like a game board.
+type Vista = { pos: [number, number, number]; cerca: number; lejos: number; sombra: number; niebla?: [number, number]; espacio?: boolean };
+const VISTA: Record<IdEscala, Vista> = {
+  individuo: { pos: [20, 17, 24], cerca: 8, lejos: 70, sombra: 18, niebla: [80, 160] },
+  familia: { pos: [35, 31, 41], cerca: 12, lejos: 130, sombra: 28, niebla: [130, 260] },
+  aldea: { pos: [69, 57, 80], cerca: 14, lejos: 200, sombra: 46, niebla: [200, 380] },
+  pueblo: { pos: [118, 100, 137], cerca: 20, lejos: 320, sombra: 76, niebla: [300, 600] },
+  ciudad: { pos: [172, 152, 198], cerca: 40, lejos: 480, sombra: 118, niebla: [440, 880] },
+  pais: { pos: [218, 200, 262], cerca: 60, lejos: 640, sombra: 170, niebla: [600, 1150] },
+  continente: { pos: [276, 252, 328], cerca: 90, lejos: 820, sombra: 230, niebla: [800, 1500] },
+  planeta: { pos: [0, 36, 150], cerca: 55, lejos: 320, sombra: 45, espacio: true },
 };
+const CIELO = '#cfe7f6', ESPACIO = '#0b1026';
 
-type Mando = { volar: (id: string) => void; inicio: () => void; zoom: (k: number) => void };
+type Mando = { inicio: () => void; zoom: (k: number) => void };
 
-/** The camera: CameraControls with the page's wheel left alone, a slow idle turn, and flights to pieces. */
-function Camara({ escala, posiciones, mando, girar }: {
-  escala: Escala3D; posiciones: React.MutableRefObject<Map<string, THREE.Vector3>>; mando: React.MutableRefObject<Mando | null>; girar: boolean;
-}) {
+/** The camera stands still: no idle turn, no flights. It moves only when someone drags it or presses zoom. */
+function Camara({ escala, mando }: { escala: IdEscala; mando: React.MutableRefObject<Mando | null> }) {
   const ref = useRef<CameraControls>(null);
   const { gl, size } = useThree();
-  const quieto = useRef(0);
-  // A portrait screen sees less sideways: start farther so the whole island fits.
-  const lejos = size.width < size.height ? 1.3 : 1;
-  const base = VISTA[escala];
-  const v = { ...base, pos: base.pos.map(n => n * lejos) as [number, number, number] };
+  // A portrait screen sees less sideways: start farther, so the whole world fits across.
+  const aspecto = size.width / Math.max(1, size.height);
+  const lejos = aspecto < 1 ? Math.min(1.8, 0.8 / aspecto) : 1;
+  const v = VISTA[escala];
+  const pos = v.pos.map(n => n * lejos) as [number, number, number];
   useEffect(() => {
     const c = ref.current; if (!c) return;
     // The wheel scrolls the page; zoom is on the buttons and the pinch.
     c.mouseButtons.wheel = CameraControlsImpl.ACTION.NONE;
     // One finger: a horizontal drag turns the world, a vertical one scrolls the page.
     const t = setTimeout(() => { gl.domElement.style.touchAction = 'pan-y'; }, 0);
-    const despertar = () => { quieto.current = 0; };
-    c.addEventListener('controlstart', despertar);
-    return () => { clearTimeout(t); c.removeEventListener('controlstart', despertar); };
+    return () => clearTimeout(t);
   }, [gl]);
   useEffect(() => {
     const c = ref.current; if (!c) return;
-    c.minDistance = v.cerca; c.maxDistance = v.lejos;
-    c.setLookAt(v.pos[0], v.pos[1], v.pos[2], 0, 0, 0, true);
-  }, [escala]);
+    c.minDistance = v.cerca; c.maxDistance = v.lejos * lejos;
+    c.maxPolarAngle = v.espacio ? Math.PI - 0.15 : 1.32;
+    c.minPolarAngle = v.espacio ? 0.15 : 0.35;
+    // A new map: the camera is simply there, no travelling.
+    c.setLookAt(pos[0], pos[1], pos[2], 0, 0, 0, false);
+  }, [escala, lejos]);
   mando.current = {
-    volar: id => {
-      const p = posiciones.current.get(id), c = ref.current;
-      if (!p || !c) return;
-      quieto.current = 0;
-      const k = v.foco;
-      c.setLookAt(p.x + 20 * k * lejos, p.y + 21 * k * lejos, p.z + 25 * k * lejos, p.x, p.y + 1, p.z, true);
-    },
-    inicio: () => { quieto.current = 0; ref.current?.setLookAt(v.pos[0], v.pos[1], v.pos[2], 0, 0, 0, true); },
-    zoom: k => { quieto.current = 0; ref.current?.dolly(k * (escala === 'pueblo' ? 22 : 12), true); },
+    inicio: () => { ref.current?.setLookAt(pos[0], pos[1], pos[2], 0, 0, 0, false); },
+    zoom: k => { ref.current?.dolly(k * v.cerca * 0.9, true); },
   };
-  useFrame((_, d) => {
-    quieto.current += d;
-    if (girar && quieto.current > 4 && ref.current) ref.current.rotate(d * 0.05, 0, false);
-  });
-  return <CameraControls ref={ref} makeDefault maxPolarAngle={1.32} minPolarAngle={0.35} smoothTime={0.6} dollyToCursor={false} />;
+  return <CameraControls ref={ref} makeDefault smoothTime={0.35} dollyToCursor={false} />;
 }
 
-/** On wide screens the panel covers the right of the map: move the picture's centre left by that much, so the camera
- *  still frames what it flies to in the free part. A view offset, not a moved camera: turning still pivots on the piece. */
+/** On wide screens the right column covers part of the map: the picture's centre moves left by its width. */
 function Desplazar({ px }: { px: number }) {
   const { camera, size } = useThree();
   useEffect(() => {
@@ -115,34 +128,25 @@ function Desplazar({ px }: { px: number }) {
   return null;
 }
 
-function useAncho(min: number) {
-  const [si, setSi] = useState(() => typeof window !== 'undefined' && window.matchMedia(`(min-width: ${min}px)`).matches);
-  useEffect(() => {
-    const m = window.matchMedia(`(min-width: ${min}px)`);
-    const f = () => setSi(m.matches);
-    m.addEventListener('change', f);
-    return () => m.removeEventListener('change', f);
-  }, [min]);
-  return si;
-}
-
-function Mundo({ escala, suave }: { escala: Escala3D; suave: boolean }) {
-  const s = VISTA[escala].sombra;
+const ESCENA: Record<IdEscala, () => ReactElement> = {
+  individuo: Individuo3D, familia: Familia3D, aldea: Aldea3D, pueblo: Pueblo3D, ciudad: Ciudad3D, pais: Pais3D, continente: Continente3D, planeta: Planeta3D,
+};
+function Mundo({ escala, suave }: { escala: IdEscala; suave: boolean }) {
+  const v = VISTA[escala], s = v.sombra, Escena = ESCENA[escala];
   return (
     <>
-      <color attach="background" args={['#cfe7f6']} />
-      <fog attach="fog" args={['#cfe7f6', escala === 'pueblo' ? 260 : 170, escala === 'pueblo' ? 520 : 330]} />
-      <hemisphereLight args={['#eaf6ff', '#6f8f4a', 0.95]} />
-      <directionalLight position={[40, 70, 30]} intensity={2.3} color="#fff3dc" castShadow
+      <color attach="background" args={[v.espacio ? ESPACIO : CIELO]} />
+      {v.niebla && <fog attach="fog" args={[CIELO, v.niebla[0], v.niebla[1]]} />}
+      <hemisphereLight args={v.espacio ? ['#c9d6ff', '#1a2140', 0.55] : ['#eaf6ff', '#6f8f4a', 0.95]} />
+      <directionalLight position={v.espacio ? [80, 50, 90] : [s * 0.9, s * 1.5, s * 0.7]} intensity={v.espacio ? 2.6 : 2.3} color="#fff3dc" castShadow
         shadow-mapSize={suave ? [1024, 1024] : [2048, 2048]} shadow-bias={-0.0004}
-        shadow-camera-left={-s} shadow-camera-right={s} shadow-camera-top={s} shadow-camera-bottom={-s} shadow-camera-far={220} />
-      <ambientLight intensity={0.25} />
-      {escala === 'pueblo' ? <Pueblo3D /> : <Comunidad3D />}
+        shadow-camera-left={-s} shadow-camera-right={s} shadow-camera-top={s} shadow-camera-bottom={-s} shadow-camera-far={s * 6} />
+      <ambientLight intensity={v.espacio ? 0.15 : 0.25} />
+      <Escena />
     </>
   );
 }
 
-/** Is the box on screen and the tab visible? Nothing is drawn otherwise. */
 function useEnPantalla(ref: React.RefObject<HTMLElement | null>) {
   const [si, setSi] = useState(false);
   useEffect(() => {
@@ -156,96 +160,111 @@ function useEnPantalla(ref: React.RefObject<HTMLElement | null>) {
   }, [ref]);
   return si;
 }
-
+function useAncho(min: number) {
+  const [si, setSi] = useState(() => typeof window !== 'undefined' && window.matchMedia(`(min-width: ${min}px)`).matches);
+  useEffect(() => {
+    const m = window.matchMedia(`(min-width: ${min}px)`);
+    const f = () => setSi(m.matches);
+    m.addEventListener('change', f);
+    return () => m.removeEventListener('change', f);
+  }, [min]);
+  return si;
+}
 function hayWebGL() {
   try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; }
 }
 
-export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, enlacePersona }: {
+export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, enlacePersona, logo, marca }: {
   portada?: DatosPortada | null;
   personas?: PersonaMapa[] | null;
   enlaceProyecto: (p: ProyectoPortada) => string;
   enlacePersona: (id: string) => string;
+  logo?: string | null;
+  marca?: string;
 }) {
-  const [nivel, setNivel] = useState<IdEscala>('comunidad');
-  const [mapa, setMapa] = useState<Escala3D>('comunidad');
+  const [escala, setEscala] = useState<IdEscala>('aldea');
   const [area, setArea] = useState<IdArea | null>(null);
   const [pieza, setPieza] = useState<string | null>(null);
   const [encima, setEncima] = useState<string | null>(null);
   const [tocado, setTocado] = useState(false);
-  const caja = useRef<HTMLDivElement>(null);
-  const panel = useRef<HTMLDivElement>(null);
+  const caja = useRef<HTMLElement>(null);
+  const columna = useRef<HTMLElement>(null);
+  const bajo = useRef<HTMLDivElement>(null);
   const visible = useEnPantalla(caja);
-  const posiciones = useRef(new Map<string, THREE.Vector3>());
   const mando = useRef<Mando | null>(null);
   const [gl] = useState(() => (typeof document === 'undefined' ? true : hayWebGL()));
   const [tactil] = useState(() => typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches);
-  const [calma] = useState(() => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
   const ancho = useAncho(1024);
+  // The right column's width, measured: the picture's centre moves left by exactly that much.
+  const [colW, setColW] = useState(0);
+  useLayoutEffect(() => {
+    const el = columna.current;
+    if (!el || !ancho) { setColW(0); return; }
+    const medir = () => setColW(el.offsetWidth + 16);
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ancho]);
 
   const cargando = portada === undefined;
   const proyectos = portada?.proyectos || [];
   /** The association's projects behind a solution: matched by title, so a renamed project is found by its new name. */
   const proyectosDe = useCallback((re?: RegExp) => (re ? proyectos.filter(p => re.test(p.titulo)) : []), [proyectos]);
-  const enMarchaSol = useCallback((s: { proyecto?: RegExp }) => proyectosDe(s.proyecto).length > 0, [proyectosDe]);
-  const enMarcha = useCallback((id: string) => cargando || ORDEN_AREAS.some(a => CONTENIDO[mapa][a].soluciones.some(s => s.pieza === id && enMarchaSol(s))), [cargando, mapa, enMarchaSol]);
+  const enMarcha = useCallback((id: string) => cargando || Object.values(CONTENIDO[escala]).some(a => a.soluciones.some(s => s.pieza === id && proyectosDe(s.proyecto).length > 0)), [cargando, escala, proyectosDe]);
 
-  const cuenta = useMemo(() => {
-    const por: Partial<Record<IdArea, { hechas: number; total: number }>> = {};
-    let hechas = 0, total = 0;
-    for (const a of ORDEN_AREAS) {
-      const sol = CONTENIDO[mapa][a].soluciones, h = sol.filter(enMarchaSol).length;
-      por[a] = { hechas: h, total: sol.length }; hechas += h; total += sol.length;
-    }
-    return { por, hechas, total };
-  }, [mapa, enMarchaSol]);
-
-  const registrar = useCallback((id: string, p: THREE.Vector3) => { posiciones.current.set(id, p); }, []);
+  const registrar = useCallback(() => {}, []);
   const elegir = useCallback((id: string) => {
     setTocado(true);
     setPieza(id);
-    const suyas = areasDePieza(mapa, id);
+    const suyas = areasDePieza(escala, id);
     setArea(a => (a && suyas.includes(a) ? a : suyas[0] || null));
-    mando.current?.volar(id);
-  }, [mapa]);
-  const elegirArea = (a: IdArea | null) => {
-    setTocado(true);
-    setArea(a); setPieza(null);
-    if (!a) { mando.current?.inicio(); return; }
-    const primera = CONTENIDO[mapa][a].soluciones.find(s => s.pieza)?.pieza;
-    if (primera) mando.current?.volar(primera);
-  };
-  const irA = (e: IdEscala) => {
-    setTocado(true);
-    setNivel(e); setPieza(null);
-    const def = ESCALAS.find(x => x.id === e)!;
-    if (def.mapa) setMapa(e as Escala3D);
-  };
-  // A piece chosen on the phone: bring the panel into view under the map.
+  }, [escala]);
+  const elegirArea = (a: IdArea | null) => { setTocado(true); setArea(a); setPieza(null); };
+  const irA = (e: IdEscala) => { setTocado(true); setEscala(e); setPieza(null); };
+  // On a phone the panel is under the map: bring it into view when something is chosen.
   useEffect(() => {
-    if (!area || !tactil || !panel.current) return;
-    const r = panel.current.getBoundingClientRect();
-    if (r.top > window.innerHeight) panel.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (!area || ancho || !bajo.current) return;
+    const r = bajo.current.getBoundingClientRect();
+    if (r.top > window.innerHeight * 0.6) bajo.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, [area, pieza]);
+  useEffect(() => {
+    if (!area) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { setArea(null); setPieza(null); } };
+    window.addEventListener('keydown', esc);
+    return () => window.removeEventListener('keydown', esc);
+  }, [area]);
 
-  const ctx = useMemo(() => ({ escala: mapa, enMarcha, encima, setEncima, area, pieza, elegir, registrar }), [mapa, enMarcha, encima, area, pieza, elegir, registrar]);
-  const conMapa = ESCALAS.find(x => x.id === nivel)!.mapa;
-  const nivelIdx = ESCALAS.findIndex(x => x.id === nivel);
+  const ctx = useMemo(() => ({ escala, enMarcha, encima, setEncima, area, pieza, elegir, registrar }), [escala, enMarcha, encima, area, pieza, elegir, registrar]);
+  const idx = ESCALAS.findIndex(x => x.id === escala);
+  const def = ESCALAS[idx];
+  const siguiente = ESCALAS[idx + 1] || null;
+  const imagenLogo = logo && /^(https?:|\/)/.test(logo) ? miniatura(logo, 400) : null;
+
+  const columnaContenido = area
+    ? <Panel {...{ escala, area, pieza, cargando, proyectosDe, enlaceProyecto, enlacePersona, personas }}
+        volver={() => elegirArea(null)} elegir={elegir} subir={siguiente ? () => irA(siguiente.id) : null} siguiente={siguiente?.nombre || null} />
+    : <CirculoAreas escala={escala} elegir={a => elegirArea(a)} logo={imagenLogo} marca={marca || ''} />;
 
   return (
-    <section data-ancla="proyectos" aria-label="Mapa de soluciones por escala" className="relative mt-2 scroll-mt-36 outline-none sm:mt-4 sm:scroll-mt-24">
-      <header className="mx-auto mb-5 max-w-3xl text-center sm:mb-7">
-        <p className="text-xs font-black uppercase tracking-[0.2em] text-emerald-700">Mapa de soluciones</p>
-        <h2 className="mt-2 text-3xl font-black tracking-tight text-slate-900 sm:text-5xl">Comunidades que se bastan a sí mismas</h2>
-        <p className="mx-auto mt-3 max-w-2xl text-base text-slate-600 sm:text-lg">
-          Cada área de Luz & Humanidad, escala a escala. Pulsa en las placas, los coches, el bosque o las casas: verás lo que ya estamos haciendo y el camino que nos queda.
-        </p>
+    <div data-diseno="5" style={NOCHE}>
+      <style>{'.luz-oro .fill-white{fill:rgb(236 210 130 / .1)}'}</style>
+      {/* THE TITLE AND THE LOGO, large */}
+      <header className="mx-auto max-w-4xl px-4 pb-8 pt-4 text-center sm:pb-12 sm:pt-8">
+        <h1 className="text-4xl font-black tracking-tight text-[var(--morado)] sm:text-6xl lg:text-7xl">Soluciones para comunidades humanas</h1>
+        <div className="mt-6 flex flex-col items-center sm:mt-10">
+          {imagenLogo && <img src={imagenLogo} alt={marca || 'Logo'} className="h-40 w-40 rounded-full bg-white object-contain p-2 shadow-[0_20px_60px_-20px_rgb(46_34_92/0.55)] ring-4 ring-[var(--amarillo)] sm:h-60 sm:w-60" />}
+          {marca && <p className="mt-4 text-2xl font-black tracking-tight text-[var(--morado)] sm:text-4xl">{marca}</p>}
+        </div>
       </header>
 
-      <div ref={caja} className="relative h-[64vh] min-h-[420px] overflow-hidden rounded-[28px] border border-sky-100 bg-[#cfe7f6] shadow-[0_30px_80px_-30px_rgb(30_60_90/0.45)] sm:h-[min(84vh,820px)] sm:min-h-[560px]">
+      {/* THE WORLD, filling the screen */}
+      <section ref={caja} data-ancla="proyectos" aria-label="Mapa de soluciones por escala"
+        className="relative ml-[calc(50%-50vw)] h-[calc(100svh-72px)] min-h-[520px] w-screen scroll-mt-[72px] overflow-hidden outline-none"
+        style={{ background: VISTA[escala].espacio ? ESPACIO : CIELO }}>
         {gl ? (
           <Canvas shadows dpr={[1, tactil ? 1.5 : 2]} frameloop={visible ? 'always' : 'never'}
-            camera={{ position: VISTA.comunidad.pos, fov: 36, near: 0.5, far: 600 }}
+            camera={{ position: VISTA.aldea.pos, fov: 36, near: 0.5, far: 3000 }}
             gl={{ antialias: false, powerPreference: 'high-performance' }}
             onPointerMissed={() => setPieza(null)}>
             <ContextoMapa.Provider value={ctx}>
@@ -255,33 +274,33 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
                     <Outline blur visibleEdgeColor={0xfce438} hiddenEdgeColor={0xfce438} edgeStrength={8} width={900} />
                     <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
                   </EffectComposer>
-                  <Mundo escala={mapa} suave={tactil} />
+                  <Mundo key={escala} escala={escala} suave={tactil} />
                 </Selection>
               </Suspense>
-              <Desplazar px={ancho && conMapa ? 400 : 0} />
-              <Camara escala={mapa} posiciones={posiciones} mando={mando} girar={!calma && !pieza && !area && conMapa} />
+              <Desplazar px={ancho ? colW : 0} />
+              <Camara escala={escala} mando={mando} />
             </ContextoMapa.Provider>
           </Canvas>
         ) : (
           <div className="grid h-full place-items-center p-8 text-center text-sm font-bold text-slate-600">
-            Este navegador no puede dibujar el mapa en 3D. Debajo están todas las áreas y sus soluciones.
+            Este navegador no puede dibujar el mapa en 3D. Las áreas y sus soluciones siguen a la derecha.
           </div>
         )}
 
-        {/* LEVEL LADDER: the seven scales, the community lit */}
-        <nav aria-label="Escala" className="absolute left-3 right-3 top-3 z-50 sm:right-auto sm:left-4 sm:top-4">
-          <ol className="flex w-max max-w-full flex-row gap-1.5 overflow-x-auto rounded-2xl bg-white/85 p-1.5 shadow-lg backdrop-blur [scrollbar-width:none] sm:flex-col-reverse sm:overflow-visible">
+        {/* THE SCALES: the menu along the top */}
+        <nav aria-label="Escala" className="absolute inset-x-0 top-0 z-50 flex justify-center px-3 pt-3 sm:px-5 sm:pt-4" style={{ right: ancho ? colW : 0 }}>
+          <ol className="flex max-w-full gap-1 overflow-x-auto rounded-2xl bg-white/90 p-1.5 shadow-lg backdrop-blur [scrollbar-width:none]">
             {ESCALAS.map((e, i) => {
-              const act = e.id === nivel;
+              const act = e.id === escala;
               return (
-                <li key={e.id}>
-                  <button type="button" onClick={() => irA(e.id)} aria-current={act ? 'step' : undefined}
-                    className={`group flex w-full items-center gap-2 whitespace-nowrap rounded-xl px-2.5 py-1.5 text-left transition-colors ${act ? 'bg-[rgb(46_34_92)] text-white' : 'text-slate-700 hover:bg-slate-100'}`}>
-                    <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-black ${act ? 'bg-[rgb(252_228_56)] text-[rgb(46_34_92)]' : e.mapa ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}`}>{i + 1}</span>
-                    <span className="flex flex-col leading-tight">
-                      <span className="text-[13px] font-black">{e.nombre}</span>
-                      <span className={`hidden text-[10px] font-semibold sm:block ${act ? 'text-white/75' : 'text-slate-500'}`}>{e.mapa ? e.personas : 'Próximamente'}</span>
+                <li key={e.id} className="shrink-0">
+                  <button type="button" onClick={() => irA(e.id)} aria-current={act ? 'page' : undefined}
+                    className={`flex flex-col items-center rounded-xl px-2.5 py-1.5 leading-tight transition-colors 2xl:px-3.5 ${act ? 'bg-[var(--morado)] text-white' : 'text-slate-700 hover:bg-slate-100'}`}>
+                    <span className="flex items-center gap-1.5 text-[13px] font-black sm:text-sm">
+                      <span className={`hidden h-5 w-5 place-items-center rounded-full text-[10px] font-black 2xl:grid ${act ? 'bg-[var(--amarillo)] text-[var(--morado)]' : 'bg-slate-100 text-slate-500'}`}>{i + 1}</span>
+                      {e.nombre}
                     </span>
+                    <span className={`hidden text-[10px] font-semibold 2xl:block ${act ? 'text-white/75' : 'text-slate-500'}`}>{e.personas}</span>
                   </button>
                 </li>
               );
@@ -289,274 +308,201 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
           </ol>
         </nav>
 
-        {/* PROGRESS: the road walked and the road left, for the map on screen */}
-        {conMapa && (
-          <div className="pointer-events-none absolute right-3 top-3 z-40 hidden w-56 rounded-2xl bg-white/85 p-3 shadow-lg backdrop-blur md:block lg:right-[25.5rem]">
-            <p className="text-[11px] font-black uppercase tracking-wider text-slate-500">{ESCALAS[nivelIdx].nombre}</p>
-            <p className="mt-0.5 text-sm font-black text-slate-900">{cargando ? 'Contando…' : `${cuenta.hechas} de ${cuenta.total} soluciones en marcha`}</p>
-            <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200">
-              <div className="h-full rounded-full bg-emerald-500 transition-[width] duration-700" style={{ width: `${cargando ? 0 : (100 * cuenta.hechas) / Math.max(1, cuenta.total)}%` }} />
-            </div>
-            {!cargando && <p className="mt-1.5 text-[11px] font-semibold text-slate-500">{cuenta.total - cuenta.hechas} pendientes de trabajar</p>}
-          </div>
-        )}
+        {/* WHAT THIS SCALE IS */}
+        <div className="pointer-events-none absolute bottom-4 left-4 z-40 hidden max-w-sm rounded-2xl bg-white/85 p-4 shadow-lg backdrop-blur sm:block">
+          <p className="text-[11px] font-black uppercase tracking-wider text-emerald-700">Escala {idx + 1} · {def.nombre} · {def.personas}</p>
+          <p className="mt-0.5 text-lg font-black leading-snug text-slate-900">{def.titulo}</p>
+          <p className="mt-1 text-[13px] leading-snug text-slate-600">{def.texto}</p>
+        </div>
 
         {/* ZOOM AND HOME */}
-        {conMapa && gl && (
-          <div className="absolute bottom-20 right-3 z-40 flex flex-col gap-1.5 sm:bottom-24 lg:right-[25.5rem]">
+        {gl && (
+          <div className="absolute bottom-4 z-40 flex flex-col gap-1.5" style={{ right: (ancho ? colW : 0) + 16 }}>
             {[
               { icono: <Plus className="h-4 w-4" />, txt: 'Acercar', f: () => mando.current?.zoom(1) },
               { icono: <Minus className="h-4 w-4" />, txt: 'Alejar', f: () => mando.current?.zoom(-1) },
               { icono: <Casa className="h-4 w-4" />, txt: 'Ver todo', f: () => { setPieza(null); mando.current?.inicio(); } },
             ].map(b => (
               <button key={b.txt} type="button" onClick={b.f} aria-label={b.txt} title={b.txt}
-                className="grid h-9 w-9 place-items-center rounded-full bg-white/90 text-slate-800 shadow-md backdrop-blur transition-colors hover:bg-white">{b.icono}</button>
+                className="grid h-10 w-10 place-items-center rounded-full bg-white/90 text-slate-800 shadow-md backdrop-blur transition-colors hover:bg-white">{b.icono}</button>
             ))}
-          </div>
-        )}
-
-        {/* AREA CHIPS */}
-        {conMapa && (
-          <div className="absolute inset-x-0 bottom-0 z-40 lg:right-[25rem]">
-            <div className="flex gap-1.5 overflow-x-auto px-3 pb-3 pt-6 [scrollbar-width:none] sm:flex-wrap sm:justify-center sm:px-4">
-              {ORDEN_AREAS.map(a => {
-                const I = ICONO_AREA[a], act = area === a, c = cuenta.por[a]!;
-                return (
-                  <button key={a} type="button" onClick={() => elegirArea(act ? null : a)} aria-pressed={act}
-                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-black shadow-md backdrop-blur transition-colors ${act ? 'bg-[rgb(252_228_56)] text-[rgb(46_34_92)]' : 'bg-white/90 text-slate-800 hover:bg-white'}`}>
-                    <I className="h-3.5 w-3.5" strokeWidth={2.5} />{NOMBRE_AREA[a]}
-                    {!cargando && <span className={`text-[11px] font-bold ${act ? 'text-[rgb(46_34_92)]/70' : 'text-slate-400'}`}>{c.hechas}/{c.total}</span>}
-                  </button>
-                );
-              })}
-            </div>
           </div>
         )}
 
         {/* FIRST-TIME HINT */}
-        {conMapa && gl && !tocado && (
-          <div className="pointer-events-none absolute left-1/2 top-[38%] z-30 -translate-x-1/2 lg:left-[calc(50%-12.5rem)]">
-            <p className="flex items-center gap-2 rounded-full bg-[rgb(46_34_92)]/90 px-4 py-2 text-sm font-black text-white shadow-xl">
-              <Hand className="h-4 w-4 animate-bounce text-[rgb(252_228_56)]" />
-              {tactil ? 'Toca un icono · desliza para girar' : 'Pulsa en cualquier cosa · arrastra para girar'}
+        {gl && !tocado && (
+          <div className="pointer-events-none absolute left-1/2 top-24 z-30 -translate-x-1/2" style={ancho ? { left: `calc((100% - ${colW}px) / 2)` } : undefined}>
+            <p className="flex items-center gap-2 whitespace-nowrap rounded-full bg-[var(--morado)]/90 px-4 py-2 text-sm font-black text-white shadow-xl">
+              <Hand className="h-4 w-4 text-[var(--amarillo)]" />
+              {tactil ? 'Toca un nombre del mapa' : 'Pulsa en un nombre o en cualquier cosa del mapa'}
             </p>
           </div>
         )}
 
-        {/* A SCALE WITHOUT A MAP YET */}
-        {!conMapa && <SinMapa nivel={nivel} proyectosDe={proyectosDe} enlaceProyecto={enlaceProyecto} volver={() => irA(mapa)} cargando={cargando} />}
-
-        {/* PANEL, beside the map on wide screens */}
-        {conMapa && (
-          <aside className="absolute bottom-3 right-3 top-3 z-40 hidden w-[24rem] overflow-hidden rounded-3xl bg-white/95 shadow-2xl backdrop-blur lg:block">
-            <div className="h-full overflow-y-auto p-5">
-              <Panel {...{ mapa, area, pieza, cargando, proyectosDe, enMarchaSol, enlaceProyecto, enlacePersona, personas, cuenta }}
-                elegirArea={elegirArea} elegir={elegir} subir={() => irA(ESCALAS[nivelIdx + 1].id)} />
-            </div>
+        {/* THE RIGHT COLUMN: the circle of areas, or the chosen area */}
+        {ancho && (
+          <aside ref={columna} aria-label={area ? `Área de ${NOMBRE_AREA[area]}` : 'Áreas'}
+            className={`absolute bottom-3 right-3 top-3 z-40 w-[clamp(440px,40vw,720px)] overflow-hidden rounded-[28px] shadow-2xl ${area ? 'bg-white' : 'bg-[var(--noche)]'}`}>
+            <div className="h-full overflow-y-auto">{columnaContenido}</div>
           </aside>
         )}
-      </div>
+      </section>
 
-      {/* PANEL, under the map on phones and tablets */}
-      {conMapa && (
-        <div ref={panel} className="mt-4 scroll-mt-24 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm lg:hidden">
-          <Panel {...{ mapa, area, pieza, cargando, proyectosDe, enMarchaSol, enlaceProyecto, enlacePersona, personas, cuenta }}
-            elegirArea={elegirArea} elegir={elegir} subir={() => irA(ESCALAS[nivelIdx + 1].id)} />
-        </div>
-      )}
-    </section>
-  );
-}
-
-function Insignia({ si, cargando }: { si: boolean; cargando: boolean }) {
-  if (cargando) return null;
-  return si
-    ? <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-black text-emerald-800"><Check className="h-3 w-3" strokeWidth={3} />En marcha</span>
-    : <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-dashed border-slate-300 px-2 py-0.5 text-[11px] font-black text-slate-500"><Clock className="h-3 w-3" />Pendiente de trabajar</span>;
-}
-
-function Panel({ mapa, area, pieza, cargando, proyectosDe, enMarchaSol, enlaceProyecto, enlacePersona, personas, cuenta, elegirArea, elegir, subir }: {
-  mapa: Escala3D; area: IdArea | null; pieza: string | null; cargando: boolean;
-  proyectosDe: (re?: RegExp) => ProyectoPortada[]; enMarchaSol: (s: Solucion) => boolean;
-  enlaceProyecto: (p: ProyectoPortada) => string; enlacePersona: (id: string) => string;
-  personas?: PersonaMapa[] | null;
-  cuenta: { por: Partial<Record<IdArea, { hechas: number; total: number }>>; hechas: number; total: number };
-  elegirArea: (a: IdArea | null) => void; elegir: (id: string) => void; subir: () => void;
-}) {
-  const nombreEscala = mapa === 'pueblo' ? 'un pueblo' : 'una comunidad';
-  if (!area) {
-    return (
-      <div>
-        <p className="text-[11px] font-black uppercase tracking-wider text-emerald-700">{mapa === 'pueblo' ? 'Escala 4 · Pueblo' : 'Escala 3 · Comunidad'}</p>
-        <h3 className="mt-1 text-2xl font-black leading-tight text-slate-900">{mapa === 'pueblo' ? 'Lo que comparte un pueblo' : 'Lo básico de cada área, en casa'}</h3>
-        <p className="mt-2 text-sm text-slate-600">
-          {mapa === 'pueblo'
-            ? 'Diez comunidades forman un pueblo. Aquí está lo que una comunidad sola no resuelve.'
-            : 'Entre 5 y 100 personas que producen su energía, su comida y sus cuidados, y solo suben a la escala siguiente cuando de verdad lo necesitan.'}
-        </p>
-        <p className="mt-4 text-xs font-black uppercase tracking-wider text-slate-500">Elige un área</p>
-        <ul className="mt-2 grid grid-cols-2 gap-2">
-          {ORDEN_AREAS.map(a => {
-            const I = ICONO_AREA[a], c = cuenta.por[a]!;
-            return (
-              <li key={a}>
-                <button type="button" onClick={() => elegirArea(a)}
-                  className="flex w-full items-center gap-2 rounded-2xl border border-slate-200 p-2.5 text-left transition-colors hover:border-[rgb(46_34_92)] hover:bg-violet-50">
-                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[rgb(46_34_92)] text-[rgb(252_228_56)]"><I className="h-4 w-4" strokeWidth={2.5} /></span>
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm font-black text-slate-900">{NOMBRE_AREA[a]}</span>
-                    {!cargando && <span className="block text-[11px] font-semibold text-slate-500">{c.hechas} de {c.total} en marcha</span>}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
-    );
-  }
-
-  const datos = CONTENIDO[mapa][area];
-  const I = ICONO_AREA[area];
-  const c = cuenta.por[area]!;
-  // The area's people: those whose areas include it, and those working on one of its projects at this scale.
-  const filas = new Set(datos.soluciones.flatMap(s => proyectosDe(s.proyecto)).map(p => p.fila).filter(Boolean) as string[]);
-  const gente = (personas || []).filter(p => p.areas.some(n => areaDeNombre(n) === area) || p.proyectos.some(x => filas.has(x)));
-  const siguiente = mapa === 'comunidad' ? 'Pueblo' : 'Ciudad';
-  return (
-    <div>
-      <div className="flex items-start gap-3">
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[rgb(46_34_92)] text-[rgb(252_228_56)]"><I className="h-6 w-6" strokeWidth={2.5} /></span>
-        <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-black uppercase tracking-wider text-emerald-700">{NOMBRE_AREA[area]} en {nombreEscala}</p>
-          <h3 className="text-lg font-black leading-snug text-slate-900">{datos.lema}</h3>
-        </div>
-        <button type="button" onClick={() => elegirArea(null)} aria-label="Cerrar el área" className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-slate-500 hover:bg-slate-100"><X className="h-4 w-4" /></button>
-      </div>
-      {!cargando && (
-        <div className="mt-3">
-          <div className="h-1.5 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-emerald-500" style={{ width: `${(100 * c.hechas) / Math.max(1, c.total)}%` }} /></div>
-          <p className="mt-1 text-[11px] font-semibold text-slate-500">{c.hechas} de {c.total} soluciones en marcha</p>
-        </div>
-      )}
-
-      <ul className="mt-4 space-y-2.5">
-        {datos.soluciones.map(s => {
-          const suyos = proyectosDe(s.proyecto), si = suyos.length > 0, aqui = !!pieza && s.pieza === pieza;
-          return (
-            <li key={s.titulo} className={`rounded-2xl border p-3 transition-colors ${aqui ? 'border-[rgb(252_228_56)] bg-amber-50 ring-2 ring-[rgb(252_228_56)]' : si ? 'border-slate-200 bg-white' : 'border-dashed border-slate-300 bg-slate-50/70'}`}>
-              <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
-                <p className={`min-w-0 basis-36 flex-1 text-sm font-black ${si || cargando ? 'text-slate-900' : 'text-slate-600'}`}>{s.titulo}</p>
-                <Insignia si={si} cargando={cargando} />
-              </div>
-              <p className="mt-1 text-[13px] leading-snug text-slate-600">{s.texto}</p>
-              {suyos.length > 0 && (
-                <ul className="mt-2 space-y-1.5">
-                  {suyos.slice(0, 3).map(p => (
-                    <li key={p.pagina}>
-                      <a href={enlaceProyecto(p)} className="group flex items-center gap-2 rounded-xl bg-slate-50 p-1.5 pr-2 transition-colors hover:bg-violet-50">
-                        {p.portada
-                          ? <img src={p.portada} alt="" loading="lazy" className="h-9 w-12 shrink-0 rounded-lg object-cover" />
-                          : <span className="h-9 w-12 shrink-0 rounded-lg bg-slate-200" />}
-                        <span className="min-w-0 flex-1 truncate text-[13px] font-bold text-[rgb(46_34_92)]">{p.titulo}</span>
-                        <ArrowUpRight className="h-4 w-4 shrink-0 text-slate-400 group-hover:text-[rgb(46_34_92)]" />
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {s.pieza && !aqui && (
-                <button type="button" onClick={() => elegir(s.pieza!)} className="mt-2 inline-flex items-center gap-1 text-[12px] font-black text-emerald-700 hover:underline">
-                  <MapPin className="h-3.5 w-3.5" />Ver en el mapa
-                </button>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-
-      {datos.subir && (
-        <div className="mt-4 rounded-2xl bg-violet-50 p-3">
-          <p className="text-[11px] font-black uppercase tracking-wider text-violet-700">Cuando hace falta más</p>
-          <p className="mt-1 text-[13px] leading-snug text-slate-700">{datos.subir}</p>
-          <button type="button" onClick={subir} className="mt-2 inline-flex items-center gap-1 rounded-full bg-[rgb(46_34_92)] px-3 py-1.5 text-[12px] font-black text-white hover:bg-[rgb(60_45_120)]">
-            <ArrowUp className="h-3.5 w-3.5" />Subir a {siguiente}
-          </button>
-        </div>
-      )}
-
-      {gente.length > 0 && (
-        <div className="mt-4">
-          <p className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-slate-500"><Users className="h-3.5 w-3.5" />Personas de {NOMBRE_AREA[area]}</p>
-          <ul className="mt-2 flex flex-wrap gap-2">
-            {gente.map(p => (
-              <li key={p.id}>
-                <a href={enlacePersona(p.id)} className="flex items-center gap-2 rounded-full border border-slate-200 py-1 pl-1 pr-3 transition-colors hover:border-[rgb(46_34_92)] hover:bg-violet-50">
-                  {p.foto
-                    ? <img src={p.foto} alt="" loading="lazy" className="h-7 w-7 rounded-full object-cover" />
-                    : <span className="grid h-7 w-7 place-items-center rounded-full bg-slate-200 text-[11px] font-black text-slate-600">{p.nombre.slice(0, 1)}</span>}
-                  <span className="text-[13px] font-bold text-slate-800">{p.nombre}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
+      {/* On phones and tablets the column goes under the map */}
+      {!ancho && (
+        <div ref={bajo} className={`ml-[calc(50%-50vw)] w-screen scroll-mt-16 ${area ? 'bg-white' : 'bg-[var(--noche)]'}`}>
+          <div className="mx-auto max-w-xl">{columnaContenido}</div>
         </div>
       )}
     </div>
   );
 }
 
-function SinMapa({ nivel, proyectosDe, enlaceProyecto, volver, cargando }: {
-  nivel: IdEscala; proyectosDe: (re?: RegExp) => ProyectoPortada[]; enlaceProyecto: (p: ProyectoPortada) => string; volver: () => void; cargando: boolean;
-}) {
-  const def = ESCALAS.find(e => e.id === nivel)!;
-  const idx = ESCALAS.findIndex(e => e.id === nivel);
-  const items = SIN_MAPA[nivel] || [];
-  const abajo = idx < 2;
-  const texto: Partial<Record<IdEscala, ReactNode>> = {
-    individuo: 'Donde empieza todo: la conciencia de cada persona, su salud y cómo se relaciona con los demás.',
-    familia: 'El nido: la casa, su energía y los cuidados de cada día.',
-    ciudad: 'Lo que un pueblo no resuelve solo: el hospital, el transporte entre pueblos, la universidad.',
-    pais: 'Las leyes, la economía pública y la seguridad de todos.',
-    continente: 'Lo que ningún país resuelve solo: el clima, la energía y la paz.',
-  };
+// ── Diseño 4's circle of areas, rescued: gold geometry on night purple, the logo in the middle ──
+function CirculoAreas({ escala, elegir, logo, marca }: { escala: IdEscala; elegir: (a: IdArea) => void; logo: string | null; marca: string }) {
+  const n = ORDEN_CIRCULO.length;
+  const angulos = useMemo(() => ORDEN_CIRCULO.map((_, i) => -90 + (i * 360) / n), [n]);
+  const radio = radioDe(n);
+  const def = ESCALAS.find(e => e.id === escala)!;
   return (
-    <div className="absolute inset-0 z-40 grid place-items-center bg-[rgb(46_34_92)]/35 p-4 pt-20 backdrop-blur-md sm:pt-4">
-      <div className="max-h-full w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl">
-        <p className="text-[11px] font-black uppercase tracking-wider text-emerald-700">Escala {idx + 1} · {def.personas}</p>
-        <h3 className="mt-1 text-3xl font-black text-slate-900">{def.nombre}</h3>
-        <p className="mt-2 text-sm text-slate-600">{texto[nivel]}</p>
-        <p className="mt-4 rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-3 text-[13px] font-semibold text-slate-600">
-          Esta escala todavía no tiene mapa. {abajo ? 'Empezamos por las comunidades, la escala de arriba.' : 'Ahora nos centramos en dominar las comunidades; después, el pueblo.'}
-        </p>
-        {items.length > 0 && (
-          <>
-            <p className="mt-4 text-xs font-black uppercase tracking-wider text-slate-500">Lo que ya sabemos de esta escala</p>
-            <ul className="mt-2 space-y-2">
-              {items.map(it => {
-                const I = ICONO_AREA[it.area], suyos = proyectosDe(it.proyecto);
-                return (
-                  <li key={it.titulo} className={`rounded-2xl border p-3 ${suyos.length ? 'border-slate-200' : 'border-dashed border-slate-300 bg-slate-50/70'}`}>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[rgb(46_34_92)] text-[rgb(252_228_56)]"><I className="h-3.5 w-3.5" strokeWidth={2.5} /></span>
-                      <span className="min-w-0 flex-1 basis-40 text-sm font-black text-slate-900">{it.titulo}</span>
-                      <Insignia si={suyos.length > 0} cargando={cargando} />
-                    </div>
-                    {suyos.slice(0, 2).map(p => (
-                      <a key={p.pagina} href={enlaceProyecto(p)} className="mt-1.5 flex items-center gap-1 pl-9 text-[13px] font-bold text-[rgb(46_34_92)] hover:underline">
-                        {p.titulo}<ArrowUpRight className="h-3.5 w-3.5" />
-                      </a>
+    <div className="relative flex min-h-full flex-col justify-center px-4 py-6 sm:px-6">
+      <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(ellipse at 50% 45%, rgb(82 64 150 / 0.75) 0%, rgb(46 34 92 / 0) 65%)' }} />
+      <p className="relative text-center text-[11px] font-black uppercase tracking-[0.2em] text-[var(--oro)]">Áreas de innovación · {def.nombre}</p>
+      <div className="relative mx-auto mt-3 aspect-square w-full max-w-[560px]">
+        <Geometria angulos={angulos} />
+        {ORDEN_CIRCULO.map((a, i) => {
+          const g = (angulos[i] * Math.PI) / 180;
+          const x = 50 + ANILLO * Math.cos(g), y = 50 + ANILLO * Math.sin(g);
+          return (
+            <button key={a} type="button" onClick={() => elegir(a)} data-circulo={a} aria-label={`${NOMBRE_AREA[a]}: ver sus soluciones en ${def.de}`}
+              className="group absolute z-[1] aspect-square -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-full shadow-[0_0_0_1.5px_rgb(236_210_130/0.75),0_0_24px_-6px_rgb(236_210_130/0.35)] outline-none transition-[transform,box-shadow] duration-300 [container-type:inline-size] hover:z-[2] hover:scale-[1.12] hover:shadow-[0_0_0_3px_rgb(252_228_56),0_0_0_9px_rgb(252_228_56/0.18),0_0_48px_2px_rgb(252_228_56/0.55)] focus-visible:scale-[1.12] focus-visible:ring-4 focus-visible:ring-[var(--amarillo)]"
+              style={{ left: `${x}%`, top: `${y}%`, width: `${radio * 2}%`, background: 'radial-gradient(circle at 50% 38%, rgb(58 44 112 / 0.94), rgb(24 17 50 / 0.95) 72%)' }}>
+              <span aria-hidden className="absolute inset-0 rounded-full opacity-0 transition-opacity duration-300 group-hover:opacity-100" style={{ background: 'radial-gradient(circle at 50% 40%, rgb(110 88 190 / 0.95), rgb(46 34 92 / 0.95) 75%)' }} />
+              <span aria-hidden className="absolute inset-[5%] rounded-full ring-1 ring-[var(--oro)]/25" />
+              <span className="luz-oro absolute inset-[8%] transition-transform duration-300 group-hover:-translate-y-[4%]" style={TINTAS_ORO}><EmblemaArea area={a} /></span>
+              <span className="absolute inset-x-[10%] top-1/2 -translate-y-1/2 text-center font-black tracking-tight text-[var(--crema)] [text-shadow:0_1px_6px_rgb(17_12_36/0.9)] group-hover:text-white">
+                <Ajustado base="15.5cqi" lineas={2}>{NOMBRE_AREA[a]}</Ajustado>
+              </span>
+            </button>
+          );
+        })}
+        <div className="absolute left-1/2 top-1/2 grid aspect-square w-[23.5%] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full"
+          style={{ background: 'radial-gradient(circle, rgb(74 58 138 / 0.96), rgb(30 22 62 / 0.96) 72%)', boxShadow: '0 0 0 1.5px rgb(236 210 130 / 0.8), 0 0 28px -8px rgb(236 210 130 / 0.5)' }}>
+          <div className="grid aspect-square w-[68%] place-items-center overflow-hidden rounded-full bg-white shadow-[0_0_0_2px_rgb(236_210_130),0_0_40px_-6px_rgb(236_210_130/0.7)]">
+            {logo ? <img src={logo} alt="" className="h-[92%] w-[92%] object-contain" draggable={false} /> : <span className="px-1 text-center text-[10px] font-black text-[var(--morado)]">{marca}</span>}
+          </div>
+        </div>
+      </div>
+      <p className="relative mx-auto mt-4 max-w-sm text-center text-sm font-semibold text-[var(--crema)]/80">Elige un área, o pulsa un nombre en el mapa.</p>
+    </div>
+  );
+}
+
+function Insignia({ si, cargando }: { si: boolean; cargando: boolean }) {
+  if (cargando) return null;
+  return si
+    ? <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-black text-emerald-800"><Check className="h-3.5 w-3.5" strokeWidth={3} />En marcha</span>
+    : <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-dashed border-slate-300 px-2.5 py-1 text-xs font-black text-slate-500"><Clock className="h-3.5 w-3.5" />Pendiente de trabajar</span>;
+}
+
+// ── The chosen area, large ──
+function Panel({ escala, area, pieza, cargando, proyectosDe, enlaceProyecto, enlacePersona, personas, volver, elegir, subir, siguiente }: {
+  escala: IdEscala; area: IdArea; pieza: string | null; cargando: boolean;
+  proyectosDe: (re?: RegExp) => ProyectoPortada[];
+  enlaceProyecto: (p: ProyectoPortada) => string; enlacePersona: (id: string) => string;
+  personas?: PersonaMapa[] | null;
+  volver: () => void; elegir: (id: string) => void; subir: (() => void) | null; siguiente: string | null;
+}) {
+  const datos = CONTENIDO[escala][area];
+  const def = ESCALAS.find(e => e.id === escala)!;
+  // The area's people: those whose areas include it, and those working on one of its projects at this scale.
+  const filas = new Set(datos.soluciones.flatMap(s => proyectosDe(s.proyecto)).map(p => p.fila).filter(Boolean) as string[]);
+  const gente = (personas || []).filter(p => p.areas.some(nm => areaDeNombre(nm) === area) || p.proyectos.some(x => filas.has(x)));
+  // The same project can serve two solutions of the area: its large card goes with the first one only.
+  const vistos = new Set<string>();
+  return (
+    <div>
+      <div className="sticky top-0 z-10 flex items-center gap-3 bg-[var(--noche)] px-5 py-4 text-white sm:px-6">
+        <button type="button" onClick={volver} aria-label="Volver a las áreas" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/10 transition-colors hover:bg-white/20"><ArrowLeft className="h-5 w-5" /></button>
+        <span className="luz-oro h-12 w-12 shrink-0 rounded-full p-1 shadow-[0_0_0_1.5px_rgb(236_210_130/0.75)]" style={TINTAS_ORO}><EmblemaArea area={area} /></span>
+        <div className="min-w-0">
+          <p className="text-[11px] font-black uppercase tracking-wider text-[var(--oro)]">{NOMBRE_AREA[area]} en {def.de}</p>
+          <h3 className="text-xl font-black leading-tight sm:text-2xl">{NOMBRE_AREA[area]}</h3>
+        </div>
+      </div>
+      <div className="px-5 pb-8 pt-5 sm:px-6">
+        <p className="text-xl font-black leading-snug text-slate-900 sm:text-2xl">{datos.lema}</p>
+
+        <ul className="mt-5 space-y-4">
+          {datos.soluciones.map(s => {
+            const todos = proyectosDe(s.proyecto);
+            const suyos = todos.filter(p => !vistos.has(p.pagina));
+            suyos.forEach(p => vistos.add(p.pagina));
+            const si = todos.length > 0, aqui = !!pieza && s.pieza === pieza;
+            return (
+              <li key={s.titulo} className={`rounded-3xl border p-4 transition-colors sm:p-5 ${aqui ? 'border-[var(--amarillo)] bg-amber-50 ring-2 ring-[var(--amarillo)]' : si ? 'border-slate-200 bg-white' : 'border-dashed border-slate-300 bg-slate-50/70'}`}>
+                <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1.5">
+                  <p className={`min-w-0 flex-1 basis-48 text-lg font-black leading-snug ${si || cargando ? 'text-slate-900' : 'text-slate-600'}`}>{s.titulo}</p>
+                  <Insignia si={si} cargando={cargando} />
+                </div>
+                <p className="mt-1.5 text-[15px] leading-snug text-slate-600">{s.texto}</p>
+                {suyos.length > 0 && (
+                  <ul className="mt-3 grid gap-3">
+                    {suyos.slice(0, 3).map(p => (
+                      <li key={p.pagina}>
+                        <a href={enlaceProyecto(p)} className="group block overflow-hidden rounded-2xl border border-slate-200 bg-white transition-shadow hover:shadow-lg">
+                          {p.portada
+                            ? <img src={miniatura(p.portada, 800)} alt="" loading="lazy" className="aspect-[16/9] w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
+                            : <span className="block aspect-[16/9] w-full bg-gradient-to-br from-violet-100 to-amber-50" />}
+                          <span className="flex items-center gap-2 p-3">
+                            <span className="min-w-0 flex-1">
+                              <span className="block text-base font-black leading-snug text-[var(--morado)]">{p.titulo}</span>
+                              {p.descripcion && <span className="mt-0.5 line-clamp-2 block text-[13px] leading-snug text-slate-600">{p.descripcion}</span>}
+                            </span>
+                            <ArrowUpRight className="h-5 w-5 shrink-0 text-slate-400 transition-colors group-hover:text-[var(--morado)]" />
+                          </span>
+                        </a>
+                      </li>
                     ))}
-                  </li>
-                );
-              })}
-            </ul>
-          </>
+                  </ul>
+                )}
+                {s.pieza && !aqui && (
+                  <button type="button" onClick={() => elegir(s.pieza!)} className="mt-3 inline-flex items-center gap-1 text-[13px] font-black text-emerald-700 hover:underline">
+                    <MapPin className="h-4 w-4" />Señalar en el mapa
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+
+        {datos.subir && subir && (
+          <div className="mt-5 rounded-3xl bg-violet-50 p-4 sm:p-5">
+            <p className="text-[11px] font-black uppercase tracking-wider text-violet-700">Cuando hace falta más</p>
+            <p className="mt-1 text-[15px] leading-snug text-slate-700">{datos.subir}</p>
+            <button type="button" onClick={subir} className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[var(--morado)] px-4 py-2 text-sm font-black text-white hover:bg-[rgb(60_45_120)]">
+              <ArrowUp className="h-4 w-4" />Subir a {siguiente}
+            </button>
+          </div>
         )}
-        <p className="mt-4 text-[13px] font-semibold text-slate-500">Todo lo demás de esta escala está pendiente de trabajar: es el camino que nos queda por recorrer.</p>
-        <button type="button" onClick={volver} className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[rgb(46_34_92)] px-4 py-2 text-sm font-black text-white hover:bg-[rgb(60_45_120)]">
-          <MapPin className="h-4 w-4" />Volver al mapa
-        </button>
+
+        {gente.length > 0 && (
+          <div className="mt-6">
+            <p className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-slate-500"><Users className="h-4 w-4" />Personas de {NOMBRE_AREA[area]}</p>
+            <ul className="mt-3 flex flex-wrap gap-2.5">
+              {gente.map(p => (
+                <li key={p.id}>
+                  <a href={enlacePersona(p.id)} className="flex items-center gap-2.5 rounded-full border border-slate-200 py-1 pl-1 pr-4 transition-colors hover:border-[var(--morado)] hover:bg-violet-50">
+                    {p.foto
+                      ? <img src={miniatura(p.foto, 96)} alt="" loading="lazy" className="h-10 w-10 rounded-full object-cover" />
+                      : <span className="grid h-10 w-10 place-items-center rounded-full bg-slate-200 text-sm font-black text-slate-600">{p.nombre.slice(0, 1)}</span>}
+                    <span className="text-sm font-bold text-slate-800">{p.nombre}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
     </div>
   );

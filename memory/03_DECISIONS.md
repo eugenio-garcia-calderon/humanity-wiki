@@ -2742,3 +2742,12 @@ Eugenio wants to edit the texts and colours of «La pirámide del amor» and «L
   shown as done by hand. Alternative: a «Soluciones» table in the platform (editable by Eugenio, ≈ half a day).
 - Wheel left to the page (zoom on buttons and pinch); one finger turns sideways and scrolls up and down. A view offset
   moves the picture's centre left on wide screens so the panel never covers what the camera flies to.
+
+### 2026-12-12 — Diseño 5 v2: a still camera and a view offset
+- Eugenio found the idle turn and the flights dizzying: the camera now only moves when the visitor drags or zooms, and
+  a scale change places it without travelling. A click lights the piece and its area (outline and yellow labels).
+- The right column (circle or panel, one width so the picture does not jump) covers the right of the canvas; a
+  `setViewOffset` of exactly its measured width moves the picture's centre into the free part. Alternative: a narrower
+  canvas beside the column (simpler, but the world would stop at the column instead of running under it).
+- The planet is a displaced icosahedron coloured by a fixed sum of waves (no texture to download); its pieces sit on the
+  hemisphere the camera first sees, and their markers hide on the far side.

@@ -19,7 +19,7 @@ import {
 const rng = (semilla: number) => { let s = semilla; return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; };
 
 // ── Small extra pieces ──
-function Banco({ en, rot = 0 }: { en: [number, number, number]; rot?: number }) {
+export function Banco({ en, rot = 0 }: { en: [number, number, number]; rot?: number }) {
   return (
     <group position={en} rotation-y={rot}>
       <Caja en={[0, 0.4, 0]} tam={[1.8, 0.12, 0.5]} color={COLORES.madera} />
@@ -27,7 +27,7 @@ function Banco({ en, rot = 0 }: { en: [number, number, number]; rot?: number }) 
     </group>
   );
 }
-function Valla({ desde, hasta }: { desde: [number, number]; hasta: [number, number] }) {
+export function Valla({ desde, hasta }: { desde: [number, number]; hasta: [number, number] }) {
   const dx = hasta[0] - desde[0], dz = hasta[1] - desde[1], largo = Math.hypot(dx, dz), n = Math.max(2, Math.round(largo / 2));
   const ang = -Math.atan2(dz, dx);
   return (
@@ -39,7 +39,7 @@ function Valla({ desde, hasta }: { desde: [number, number]; hasta: [number, numb
     </group>
   );
 }
-function Tunel({ largo = 12, radio = 2.4 }: { largo?: number; radio?: number }) {
+export function Tunel({ largo = 12, radio = 2.4 }: { largo?: number; radio?: number }) {
   return (
     <group>
       <mesh rotation-z={Math.PI / 2} position={[0, 0, 0]} castShadow receiveShadow>
@@ -57,7 +57,7 @@ function Tunel({ largo = 12, radio = 2.4 }: { largo?: number; radio?: number }) 
     </group>
   );
 }
-function Domo({ radio = 3.2, color = '#f4f1ea' }: { radio?: number; color?: string }) {
+export function Domo({ radio = 3.2, color = '#f4f1ea' }: { radio?: number; color?: string }) {
   return (
     <group>
       <mesh position={[0, 0, 0]} castShadow material={mat(color)}>
@@ -69,7 +69,7 @@ function Domo({ radio = 3.2, color = '#f4f1ea' }: { radio?: number; color?: stri
     </group>
   );
 }
-function Contenedor({ color = '#f2f2ee', franja = '#3aa76d' }: { color?: string; franja?: string }) {
+export function Contenedor({ color = '#f2f2ee', franja = '#3aa76d' }: { color?: string; franja?: string }) {
   return (
     <group>
       <Caja tam={[4.2, 2.4, 2.2]} color={color} />
@@ -78,7 +78,7 @@ function Contenedor({ color = '#f2f2ee', franja = '#3aa76d' }: { color?: string;
     </group>
   );
 }
-function Torre({ alto = 14 }: { alto?: number }) {
+export function Torre({ alto = 14 }: { alto?: number }) {
   return (
     <group>
       {[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z], i) => (
@@ -92,7 +92,7 @@ function Torre({ alto = 14 }: { alto?: number }) {
     </group>
   );
 }
-function Vigia() {
+export function Vigia() {
   return (
     <group>
       {[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z], i) => <Caja key={i} en={[x * 0.9, 0, z * 0.9]} tam={[0.22, 6, 0.22]} color={COLORES.madera} />)}
@@ -103,7 +103,7 @@ function Vigia() {
     </group>
   );
 }
-function Tractor({ color = '#c0392b' }: { color?: string }) {
+export function Tractor({ color = '#c0392b' }: { color?: string }) {
   return (
     <group>
       <Caja en={[0.4, 0.5, 0]} tam={[2.2, 1, 1.4]} color={color} />
@@ -115,7 +115,7 @@ function Tractor({ color = '#c0392b' }: { color?: string }) {
     </group>
   );
 }
-function Generador() {
+export function Generador() {
   return (
     <group>
       <Caja en={[0, 0.35, 0]} tam={[2.6, 1.4, 1.4]} color={COLORES.amarillo} />
@@ -127,7 +127,7 @@ function Generador() {
     </group>
   );
 }
-function Fuego() {
+export function Fuego() {
   const m = useRef<THREE.PointLight>(null);
   const llama = useRef<THREE.Mesh>(null);
   useFrame(({ clock }) => {
@@ -143,7 +143,7 @@ function Fuego() {
     </group>
   );
 }
-function Cruz({ y, z }: { y: number; z: number }) {
+export function Cruz({ y, z }: { y: number; z: number }) {
   return (
     <group position={[0, y, z]}>
       <mesh material={mat(COLORES.rojo, { emissive: COLORES.rojo, emissiveIntensity: 0.3 })}><boxGeometry args={[0.9, 0.28, 0.06]} /></mesh>
@@ -151,7 +151,7 @@ function Cruz({ y, z }: { y: number; z: number }) {
     </group>
   );
 }
-function Puesto({ color = '#e76f51' }: { color?: string }) {
+export function Puesto({ color = '#e76f51' }: { color?: string }) {
   return (
     <group>
       <Caja tam={[3, 1, 1.6]} color={COLORES.madera} />
@@ -163,7 +163,7 @@ function Puesto({ color = '#e76f51' }: { color?: string }) {
     </group>
   );
 }
-function Fuente() {
+export function Fuente() {
   return (
     <group>
       <mesh position={[0, 0.35, 0]} material={mat('#cfc6b8')}><cylinderGeometry args={[3, 3.2, 0.7, 20]} /></mesh>
@@ -173,7 +173,7 @@ function Fuente() {
     </group>
   );
 }
-function Bus({ color = '#2a9d8f' }: { color?: string }) {
+export function Bus({ color = '#2a9d8f' }: { color?: string }) {
   return (
     <group>
       <mesh position={[0, 1.4, 0]} castShadow material={mat(color)}><boxGeometry args={[7, 2.4, 2.4]} /></mesh>
@@ -183,7 +183,7 @@ function Bus({ color = '#2a9d8f' }: { color?: string }) {
     </group>
   );
 }
-function Triciclo() {
+export function Triciclo() {
   return (
     <group>
       <Caja en={[-0.5, 0.4, 0]} tam={[1.4, 1.1, 1.1]} color="#f4a261" />
@@ -195,8 +195,8 @@ function Triciclo() {
   );
 }
 
-// ── THE COMMUNITY ──
-export function Comunidad3D() {
+// ── THE ALDEA (called «comunidad» until 2026-12-12, 22:49) ──
+export function Aldea3D() {
   const pinos = useMemo(() => {
     const r = rng(11), out: Array<{ x: number; z: number; s: number }> = [];
     for (let i = 0; i < 70; i++) {

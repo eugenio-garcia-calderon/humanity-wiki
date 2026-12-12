@@ -1,10 +1,10 @@
 import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import { Select } from '@react-three/postprocessing';
 import * as THREE from 'three';
 import { Zap, Car, Home, Sprout, HeartPulse, Shield, Coins, Wifi, Landmark, Sparkles, HeartHandshake, type LucideIcon } from 'lucide-react';
-import { CONTENIDO, ORDEN_AREAS, NOMBRE_AREA, type IdArea, type Escala3D } from './escalas';
+import { NOMBRE_AREA, areasDePieza, type IdArea, type IdEscala } from './escalas';
 
 // ============================================================================
 // DISEÑO 5 — THE PIECES OF THE MAP (2026-12-12)
@@ -18,13 +18,8 @@ export const ICONO_AREA: Record<IdArea, LucideIcon> = {
   economia: Coins, informatica: Wifi, politica: Landmark, conciencia: Sparkles, relaciones: HeartHandshake,
 };
 
-/** Every area a piece serves at a scale (the centro social serves housing, food and culture). */
-export function areasDePieza(escala: Escala3D, pieza: string): IdArea[] {
-  return ORDEN_AREAS.filter(a => CONTENIDO[escala][a].soluciones.some(s => s.pieza === pieza));
-}
-
 type Ctx = {
-  escala: Escala3D;
+  escala: IdEscala;
   /** Is anything on this piece already worked on by the association (a project behind it)? */
   enMarcha: (pieza: string) => boolean;
   encima: string | null; setEncima: (id: string | null) => void;
@@ -35,35 +30,56 @@ type Ctx = {
 export const ContextoMapa = createContext<Ctx | null>(null);
 
 /** A clickable piece: hover outline, a marker floating over it, and its area on click. */
-export function Punto({ id, en, alto = 5, marca, etiqueta, children }: {
+export function Punto({ id, en, alto = 5, marca, marcaEn, normal, etiqueta, children }: {
   id: string; en: [number, number, number]; alto?: number; etiqueta: string; children: ReactNode;
   /** Where the marker stands, relative to `en`, for pieces that move (the bus, the velomóviles): default straight above. */
   marca?: [number, number];
+  /** The marker's whole position relative to `en`, for pieces on a sphere (the planet), where «above» is outwards. */
+  marcaEn?: [number, number, number];
+  /** Outwards, for pieces on a sphere: the marker hides while the piece is on the far side. */
+  normal?: [number, number, number];
 }) {
   const c = useContext(ContextoMapa)!;
   const areas = areasDePieza(c.escala, id);
   const area = c.area && areas.includes(c.area) ? c.area : areas[0] || null;
   const grupo = useRef<THREE.Group>(null);
-  const mx = marca?.[0] ?? 0, mz = marca?.[1] ?? 0;
-  useEffect(() => { c.registrar(id, new THREE.Vector3(en[0] + mx, en[1], en[2] + mz)); }, [id, en[0], en[1], en[2], mx, mz]);
+  const mx = marcaEn ? marcaEn[0] : marca?.[0] ?? 0, mz = marcaEn ? marcaEn[2] : marca?.[1] ?? 0;
+  const my = marcaEn ? marcaEn[1] : alto;
+  useEffect(() => { c.registrar(id, new THREE.Vector3(en[0] + mx, en[1] + (marcaEn ? my : 0), en[2] + mz)); }, [id, en[0], en[1], en[2], mx, my, mz]);
   const encendido = c.encima === id || (!!c.area && areas.includes(c.area));
   const Icono = area ? ICONO_AREA[area] : Sparkles;
   const elegido = c.pieza === id;
   const enMarcha = c.enMarcha(id);
+  const marcador = useRef<HTMLDivElement>(null);
+  const { camera } = useThree();
+  const n = useMemo(() => (normal ? new THREE.Vector3(...normal).normalize() : null), [normal?.[0], normal?.[1], normal?.[2]]);
+  const tmp = useMemo(() => new THREE.Vector3(), []);
+  useFrame(() => {
+    if (!n || !marcador.current) return;
+    tmp.set(en[0], en[1], en[2]);
+    const visto = camera.position.clone().sub(tmp).normalize().dot(n) > 0.12;
+    const v = visto ? 'visible' : 'hidden';
+    if (marcador.current.style.visibility !== v) marcador.current.style.visibility = v;
+  });
   return (
     <group ref={grupo} position={en}
       onPointerOver={e => { e.stopPropagation(); c.setEncima(id); document.body.style.cursor = 'pointer'; }}
       onPointerOut={() => { c.setEncima(null); document.body.style.cursor = ''; }}
       onClick={e => { e.stopPropagation(); c.elegir(id); }}>
       <Select enabled={encendido}>{children}</Select>
-      <Html position={[mx, alto, mz]} center zIndexRange={[30, 0]} style={{ pointerEvents: 'none' }}>
-        <div className="flex select-none flex-col items-center" style={{ transform: 'translateY(-50%)' }}>
-          <button type="button" onClick={() => c.elegir(id)} aria-label={`${etiqueta}${area ? ` · ${NOMBRE_AREA[area]}` : ''}`}
+      <Html position={[mx, my, mz]} center zIndexRange={[30, 0]} style={{ pointerEvents: 'none' }}>
+        {/* 2026-12-12 (22:49), Eugenio: «pon en el mapa el nombre, no solo el icono de cada área». Always the area's
+            name; the piece's own name joins it on hover or when chosen. */}
+        <div ref={marcador} className="flex select-none flex-col items-center" style={{ transform: 'translateY(-50%)' }}>
+          <button type="button" onClick={() => c.elegir(id)} aria-label={`${etiqueta}${area ? ` · ${NOMBRE_AREA[area]}` : ''}${enMarcha ? '' : ' · pendiente de trabajar'}`}
             onPointerEnter={() => c.setEncima(id)} onPointerLeave={() => c.setEncima(null)}
-            className={`luz5-marcador pointer-events-auto grid place-items-center rounded-full border-2 shadow-[0_4px_12px_rgb(0_0_0/0.35)] transition-transform duration-200 ${enMarcha ? 'border-white' : 'border-dashed border-white/80'} ${encendido || elegido ? 'h-10 w-10 scale-110 bg-[rgb(252_228_56)] text-[rgb(46_34_92)]' : enMarcha ? 'h-8 w-8 bg-[rgb(46_34_92)] text-[rgb(252_228_56)]' : 'h-8 w-8 bg-slate-500/90 text-white'}`}>
-            <Icono className="h-[55%] w-[55%]" strokeWidth={2.5} />
+            className={`luz5-marcador pointer-events-auto flex items-center gap-1 whitespace-nowrap rounded-full border-2 py-0.5 pl-0.5 pr-2 text-[11px] font-black leading-none shadow-[0_3px_10px_rgb(0_0_0/0.3)] transition-[transform,background-color] duration-200 ${enMarcha ? 'border-white' : 'border-dashed border-white/90'} ${encendido || elegido ? 'z-10 scale-110 bg-[rgb(252_228_56)] text-[rgb(46_34_92)]' : enMarcha ? 'bg-[rgb(46_34_92)] text-white' : 'bg-slate-500/95 text-white'}`}>
+            <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full ${encendido || elegido ? 'bg-[rgb(46_34_92)] text-[rgb(252_228_56)]' : enMarcha ? 'bg-[rgb(252_228_56)] text-[rgb(46_34_92)]' : 'bg-white/90 text-slate-600'}`}>
+              <Icono className="h-3 w-3" strokeWidth={2.75} />
+            </span>
+            {area ? NOMBRE_AREA[area] : etiqueta}
           </button>
-          <span aria-hidden className={`mt-1 whitespace-nowrap rounded-full bg-white/95 px-2 py-0.5 text-[11px] font-black text-[rgb(46_34_92)] shadow transition-opacity duration-200 ${encendido || elegido ? 'opacity-100' : 'opacity-0'}`}>
+          <span aria-hidden className={`mt-1 whitespace-nowrap rounded-full bg-white/95 px-2 py-0.5 text-[11px] font-black text-[rgb(46_34_92)] shadow transition-opacity duration-200 ${c.encima === id || elegido ? 'opacity-100' : 'opacity-0'}`}>
             {etiqueta}{!enMarcha && <span className="ml-1 font-bold text-slate-500">· pendiente</span>}
           </span>
         </div>
