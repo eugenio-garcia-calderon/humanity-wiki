@@ -134,6 +134,7 @@ import { registrarFormulariosSitio } from './formulariosSitio.js';
 import { registrarFiguras } from './figuras.js';
 import { registrarPrestamos } from './prestamos.js';
 import { registrarPlanificador } from './planificador.js';
+import { registrarRedes } from './redes.js';
 
 /**
  * Un módulo de la API.
@@ -504,6 +505,13 @@ export const MODULOS: Modulo[] = [
     nota: 'Formalizar un préstamo desde el bloque «Formalizar préstamo» (2026-11-10, SolarCrowd, migración 0180): firma, '
         + 'justificante, contrato en PDF y copia por correo. Solo rutas `/api/prestamo/…`; el envío trae su propio tipo '
         + '(`application/x-prestamo-json`) porque el JSON global de server.ts corta en 100 kB.',
+  },
+  {
+    nombre: 'redes',
+    montar: (app, db) => registrarRedes(app, db),
+    nota: 'Redes sociales de Luz & Humanidad (2026-12-12, humanity.wiki/redes): conexión con Facebook e Instagram (Meta Graph API), '
+        + 'publicaciones con una versión por red, aprobación, calendario, números, aprendizajes y comunidad. Solo administración; '
+        + 'rutas `/api/redes/…` y una imagen pública por versión aprobada (`/api/redes/imagen/:id.jpg`) para que Meta la descargue.',
   },
   {
     nombre: 'planificador',

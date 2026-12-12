@@ -141,6 +141,17 @@ jobs:
               echo "SMTP_USUARIO=${{ secrets.SMTP_USUARIO }}" >> .env.production
               echo "SMTP_CLAVE=$(echo '${{ secrets.SMTP_CLAVE }}' | tr -d ' ')" >> .env.production
             fi
+            # LAS REDES SOCIALES (2026-12-12, humanity.wiki/redes, `src/server/redes.ts`): la app de Meta de Luz & Humanidad
+            # para publicar en su página de Facebook y su Instagram. META_CONFIG_ID solo si la app usa «Facebook Login
+            # for Business» con una configuración; si no, se piden los permisos por su nombre.
+            for V in META_APP_ID META_APP_SECRET META_CONFIG_ID; do
+              case "$V" in
+                META_APP_ID) VAL='${{ secrets.META_APP_ID }}' ;;
+                META_APP_SECRET) VAL='${{ secrets.META_APP_SECRET }}' ;;
+                META_CONFIG_ID) VAL='${{ secrets.META_CONFIG_ID }}' ;;
+              esac
+              if [ -n "$VAL" ]; then sed -i "/^$V=/d" .env.production; echo "$V=$VAL" >> .env.production; fi
+            done
             # La llave de la lista de traducciones (`src/server/traducciones.ts`). Secreto de GitHub.
             if [ -n "${{ secrets.TRADUCCIONES_TOKEN }}" ]; then
               sed -i '/^TRADUCCIONES_TOKEN=/d' .env.production

@@ -37,6 +37,7 @@ const Calendario = lazy(() => import('./pages/Calendario'));
 const Competiciones = lazy(() => import('./pages/Competiciones'));
 const CalendarioArte = lazy(() => import('./pages/CalendarioArte'));
 const Aeromovil = lazy(() => import('./pages/Aeromovil'));
+const Redes = lazy(() => import('./pages/Redes'));
 const Conciencia = lazy(() => import('./pages/Conciencia'));
 const AgriculturaSintropica = lazy(() => import('./pages/AgriculturaSintropica'));
 const ModeloSocioeconomico = lazy(() => import('./pages/ModeloSocioeconomico'));
@@ -344,6 +345,9 @@ export default function App() {
                   (2026-11-05, Eugenio). Quien diseña entra por el enlace, sin
                   cuenta, y no debe ver Humanity.Wiki: ni herramientas, ni iniciar
                   sesión, ni buscador, ni el feedback o la IA flotantes. */}
+              {/* Redes de Luz & Humanidad (2026-12-12, Eugenio): página PROPIA, fuera del Layout, solo
+                  para la administración. Publicaciones, calendario, números y comunidad. */}
+              <Route path="redes/*" element={<Redes />} />
               <Route path="calendario-arte" element={<CalendarioArte />} />
               {/* Aeromóvil Gota: página PROPIA, fuera del Layout (2026-11-05,
                   Eugenio). Su menú es el del Aeromóvil (diseño 3D, tareas,

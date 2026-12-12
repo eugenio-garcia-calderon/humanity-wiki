@@ -14002,3 +14002,21 @@ en Energía… Y a Sebastián Plugins, mételo en Movilidad».
 - Same evening, after checking in production: the preview showed YouTube's title, a pause button and its logo over the
   video (YouTube's small-player layout, below ~400 px wide, ignores controls=0). The preview player is now drawn at 160 %
   and shrunk back. Measured from hover to moving picture in real Chrome: 1.5–1.8 s (it was 5–6 s by Eugenio's count).
+
+### 2026-12-12 (evening) — humanity.wiki/redes: the social networks of Luz & Humanidad, phase 1 (Facebook and Instagram)
+
+Eugenio: «créame una aplicación con la URL humanity.wiki/redes que me permita gestionar todas las redes sociales de Luz y
+Humanidad… dándole a la aprobación… se publiquen… track… calendario… lo que funciona y lo que no… Empecemos por la de
+Instagram y Facebook», then WhatsApp, e-mail (Cloudflare) and a CRM of the people who interact most.
+- `src/server/redes.ts` + migration `0268_redes_sociales.sql`: connect with Facebook (OAuth, the user signs in on
+  Facebook; Page keys encrypted with `CLAVE_MAESTRA`; the linked Instagram professional account comes with the Page);
+  posts with one text per network; approval as the only way out (now, or at the calendar date via a minute pass that
+  claims versions with UPDATE … RETURNING so nothing goes out twice); a public JPEG per approved version for Instagram;
+  followers per day and numbers per post read back every 6 h; learnings (human or AI) that the AI reads before
+  proposing texts; a weekly community list of who comments and mentions us. Admin only (level 4).
+- `src/pages/Redes.tsx`, `src/components/redes/`: Bandeja, Calendario, Números, Comunidad, Aprendizajes, Cuentas, and
+  the post editor (idea, picture, networks, date, «Proponer los textos con IA», «Aprobar» with a second confirmation).
+- `deploy.yml`: `META_APP_ID`, `META_APP_SECRET`, `META_CONFIG_ID` travel from GitHub secrets to `.env.production`.
+- Tested locally against a fake Graph API (27 checks: permissions, OAuth state, encryption, publish to both networks,
+  scheduled vs immediate, withdrawal, numbers, community without duplicates, real delete). Not tested against the real
+  Meta API: there is no Meta app yet; the screen lists the steps.
