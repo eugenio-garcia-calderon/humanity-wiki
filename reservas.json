@@ -11,6 +11,12 @@
       "ruta": "src/components/sitio/VistaProyectosSitio.tsx",
       "motivo": "history as a growing tree",
       "desde": "2026-12-12T18:09:21.420Z"
+    },
+    {
+      "agente": "prog1",
+      "ruta": "src/components/sitio/HistoriaSitio.tsx",
+      "motivo": "history as a growing tree",
+      "desde": "2026-12-12T18:09:24.370Z"
     }
   ]
 }
