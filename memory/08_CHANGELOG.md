@@ -13881,3 +13881,7 @@ Eugenio, con una rueda de permacultura como modelo: «rediseña el diseño núme
 - Nada al lado: un rótulo pequeño en una esquina (abajo en el móvil) dice dónde estás.
 - No tiene edición en el sitio: los textos se siguen editando en los diseños 1 y 2.
 - Probado en local con una página de prueba con datos como los de la web (10 áreas, 31 proyectos, los 4 principios reales), en escritorio y a 390 px: reposo, principios, áreas con 1, 2 y 7 proyectos.
+
+### 2026-12-12 — luzhumanidad.com: el subtítulo del logo es «Creando Soluciones para Comunidades Humanas»
+
+Eugenio: «En el logo, cambia el subtítulo que ahora mismo es Optimización de los sistemas de la humanidad, pon ahora "Creando Soluciones para Comunidades Humanas"». Migración 0263: `sitio.eslogan` de la raíz, con sus traducciones al inglés («Creating Solutions for Human Communities») y al portugués («Criando Soluções para Comunidades Humanas») ya en `traducciones_textos`, para que las réplicas no enseñen la frase en español hasta el repaso diario. Probada dos veces en local.
