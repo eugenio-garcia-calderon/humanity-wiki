@@ -11,6 +11,12 @@
       "ruta": "src/components/sitio/AparicionesSitio.tsx",
       "motivo": "bigger media cards",
       "desde": "2026-12-12T20:33:39.287Z"
+    },
+    {
+      "agente": "prog1",
+      "ruta": "drizzle/0271_ocultar_competicion_bis.sql",
+      "motivo": "hide the competition, by row",
+      "desde": "2026-12-12T20:43:08.022Z"
     }
   ]
 }
