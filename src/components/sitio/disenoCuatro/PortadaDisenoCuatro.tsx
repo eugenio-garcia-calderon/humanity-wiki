@@ -567,11 +567,8 @@ function Rotulo({ modo, s, secciones, total, principios, vertical, lugar, volver
           {principios?.texto && <p className="mt-1 line-clamp-3 text-sm leading-snug text-[var(--crema)]/75">{principios.texto}</p>}
           {atras}
         </div>
-      ) : (
-        <p className="text-balance rounded-full bg-[var(--noche-2)]/85 px-3 py-1.5 text-center text-[13px] font-semibold text-[var(--oro)] shadow-[0_0_0_1px_rgb(236_210_130/0.3)] backdrop-blur" data-rotulo="reposo">
-          {secciones} áreas, {total} proyectos · pulsa un círculo para entrar en él
-        </p>
-      )}
+      ) : null /* At rest, nothing: 2026-12-12, Eugenio, «elimina este mensaje de abajo a la izquierda» (the count and
+                  the «pulsa un círculo» hint; the hover of each circle already invites the click). */}
     </div>
   );
 }
