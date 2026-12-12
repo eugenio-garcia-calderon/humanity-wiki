@@ -47,6 +47,12 @@
       "ruta": "src/components/sitio/InspiranSitio.tsx",
       "motivo": "variante morada",
       "desde": "2026-12-12T15:49:54.929Z"
+    },
+    {
+      "agente": "prog1",
+      "ruta": "src/components/sitio/disenoUno/diseno.ts",
+      "motivo": "Diseño 4 por defecto",
+      "desde": "2026-12-12T15:49:57.083Z"
     }
   ]
 }
