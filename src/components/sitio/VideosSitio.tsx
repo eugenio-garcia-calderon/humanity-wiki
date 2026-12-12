@@ -54,7 +54,7 @@ const fechaCorta = (v: VideoSitio) => {
 };
 const origen = () => (typeof window !== 'undefined' ? encodeURIComponent(window.location.origin) : '');
 const reproductor = (id: string, vista: boolean) => vista
-  ? `${YT}/embed/${id}?autoplay=1&mute=1&controls=0&playsinline=1&loop=1&playlist=${id}&rel=0&modestbranding=1&iv_load_policy=3&disablekb=1&enablejsapi=1&origin=${origen()}`
+  ? `${YT}/embed/${id}?autoplay=1&mute=1&controls=0&playsinline=1&loop=1&playlist=${id}&rel=0&modestbranding=1&iv_load_policy=3&disablekb=1&fs=0&cc_load_policy=0&enablejsapi=1&origin=${origen()}`
   : `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0&modestbranding=1`;
 
 export default function VideosSitio({ videos, oscuro = false }: { videos: VideoSitio[]; oscuro?: boolean }) {
@@ -173,9 +173,12 @@ function Tarjeta({ v, t, viendo, ver, dejar, abrir }: {
           className="relative block aspect-video w-full overflow-hidden rounded-2xl bg-black text-left shadow-md outline-none ring-offset-2 transition-transform duration-300 hover:scale-[1.02] focus-visible:ring-4 focus-visible:ring-[rgb(252_228_56)]">
           <img src={v.miniatura} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" draggable={false}
             className={cn('absolute inset-0 h-full w-full object-cover transition-opacity duration-500', viendo && cargado && 'opacity-0')} />
+          {/* The player is drawn at 160 % and shrunk back (to 102 %). Below about 400 px wide YouTube switches to its
+              small layout, which lays its title, a pause button and its logo over the video even with controls=0
+              (seen in production on 2026-12-12); at this size it uses the normal one, which keeps them hidden. */}
           {viendo && (
             <iframe ref={marco} src={reproductor(v.id, true)} title={v.titulo} tabIndex={-1} aria-hidden onLoad={escuchar}
-              className={cn('pointer-events-none absolute inset-0 h-full w-full scale-[1.02] transition-opacity duration-500', cargado ? 'opacity-100' : 'opacity-0')}
+              className={cn('pointer-events-none absolute left-0 top-0 h-[160%] w-[160%] origin-top-left scale-[0.6375] transition-opacity duration-500', cargado ? 'opacity-100' : 'opacity-0')}
               referrerPolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture" />
           )}
           <span aria-hidden className={cn('absolute left-1/2 top-1/2 grid h-14 w-14 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-black/55 text-white backdrop-blur-sm transition-opacity duration-300', viendo ? 'opacity-0' : 'opacity-100')}>
