@@ -13979,3 +13979,7 @@ Eugenio: «Crea una nueva rama de innovación que sea "Relaciones". Y ahí mete 
 - **Diseño 4 con once círculos**: el radio de cada área se ajusta al número de áreas para que no se toquen. Relaciones va entre Conciencia y Salud.
 - Vídeos: la miniatura se queda encima 1,5 s después de cargar el reproductor, para que no se vean primero la barra y el «cargando» de YouTube (visto en la web publicada).
 - Probado en local con 11 áreas, en escritorio y a 390 px: ningún círculo toca a otro y Relaciones se abre con sus dos proyectos.
+
+### 2026-12-12 (tarde) — Diseño 4: sin el mensaje de abajo a la izquierda
+
+Eugenio, con una captura: «elimina este mensaje de abajo a la izquierda». En reposo ya no sale «11 áreas, 32 proyectos · pulsa un círculo para entrar en él». El rótulo sigue saliendo con un área o los principios abiertos (nombre, visión y «Toda la geometría»). El Diseño 3 conserva el suyo.
