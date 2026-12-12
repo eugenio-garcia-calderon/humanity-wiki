@@ -2,12 +2,6 @@
   "reservas": [
     {
       "agente": "prog1",
-      "ruta": "src/components/sitio/PrincipiosSitio.tsx",
-      "motivo": "Diseño 3 de luzhumanidad.com: la flor de las áreas",
-      "desde": "2026-12-12T12:30:16.177Z"
-    },
-    {
-      "agente": "prog1",
       "ruta": "src/components/sitio/disenoUno/diseno.ts",
       "motivo": "Diseño 3 de luzhumanidad.com: la flor de las áreas",
       "desde": "2026-12-12T12:30:18.385Z"
