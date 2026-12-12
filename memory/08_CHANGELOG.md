@@ -14170,3 +14170,7 @@ personas… van apareciendo ramas… energía… movilidad… economía… comun
   area turns it into a wider panel with large project cards (16:9 picture, title, line). No counters, no progress bars.
 - Phones: the column goes under the map and scrolls into view when something is chosen.
 - Checked in a local harness (headless Chrome, SwiftShader) at 1440 and 390 px, all eight scales.
+- Fix the same night: in production the map filled only 90 % of the screen, because the site's content sits inside
+  `zoom: 0.9` and 100vw there is 0.9 of the screen. The map now sets `zoom: 1/k` on itself (k = its ancestors' zoom),
+  so it is full width and its canvas measures and receives the pointer in one unit. Checked in production by setting it
+  by hand in the console before shipping: left 0, width 1280 of 1280, height exactly the screen minus the header.
