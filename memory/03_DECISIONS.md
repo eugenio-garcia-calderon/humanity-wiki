@@ -2679,3 +2679,17 @@ Eugenio wants to edit the texts and colours of «La pirámide del amor» and «L
   - Keep the Bicicleta page instead: it would have lost the campaign half.
   - A new page: it would have lost both histories of edits and comments.
 - **Cost:** the archived page still exists, so anything only it said can be recovered by hand.
+
+## 2026-12-12 — Diseño 3 groups people by their biggest project, then by area
+
+- **Context:** Eugenio asked for the people «por clusters según el proyecto en el que trabajan». Most people are in one or two projects, and one person (Eugenio) is in nearly all of them.
+- **Chosen:**
+  - Each person goes to the project of theirs that has the most people.
+  - A project left with a single person gives way to its area («Vivienda», «Energía»), so there are no groups of one under a long project name.
+  - People with no project form «En el laboratorio».
+  - Anyone in 6 or more projects goes on their own, first.
+- **Alternatives:**
+  - One group per project: a person in two projects would appear twice, and most groups would hold one person.
+  - Group by area only: «Plataforma de Inversión Solar» and «Aeromóvil» are real teams, and they would disappear.
+  - Put the person in every group: same duplication.
+- **Cost:** someone in two teams is shown in one. Hovering them rings the other team's group instead.

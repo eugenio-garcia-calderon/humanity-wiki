@@ -8,6 +8,7 @@ import { plano, sinInnovacion, type Destino, type FilaPortada, type GrupoPortada
 import type { ConfigPrincipios } from '../PrincipiosSitio';
 import type { EstadoTarjeta } from '../../tablas/TarjetaPortada';
 import { EmblemaArea, EmblemaPrincipio } from './emblemas';
+import { MARCA } from './marca';
 import type { DatosPortada } from '../portadaEscaparate';
 
 // The communities map carries d3-geo and the dot map: it loads on its own, after the flower.
@@ -43,17 +44,6 @@ type Seccion = { id: string; area: string; nombre: string; corto: string; lema: 
 type Modo = 'reposo' | 'principios' | 'area';
 type Pt = { x: number; y: number };
 
-/** The inks, sampled from the logo (`config.icono` of the root page): its purple rgb(46 34 92) and yellow rgb(252 228 56),
- *  a cream and a lavender made from them, and one green. Set once on the design's root; everything inside uses them. */
-const MARCA = {
-  '--morado': 'rgb(46 34 92)',
-  '--amarillo': 'rgb(252 228 56)',
-  '--amarillo-claro': 'rgb(254 243 170)',
-  '--crema': 'rgb(255 251 234)',
-  '--lavanda': 'rgb(240 237 250)',
-  '--verde': 'rgb(92 164 108)',
-  '--verde-claro': 'rgb(208 232 200)',
-} as CSSProperties;
 
 /** The pairs of affinity, round the flower from the top, clockwise. Neighbours across a gap are related too. */
 const RAMILLETES: string[][] = [

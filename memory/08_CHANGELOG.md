@@ -13913,3 +13913,19 @@ Eugenio: «Las comunidades beneficiadas… ponlas en un mapa mundi… que se pue
 - Huelva y Lepe, que Eugenio nombró: ninguna de las 21 comunidades está allí según sus páginas. Queda preguntado.
 - El mapa se carga en su propio trozo (18 kB), después de la flor.
 - Probado en local con una página de prueba con las 21 comunidades y sus lugares reales, en escritorio (1440) y a 390 px: ningún par de fotos se pisa, sin desbordamiento horizontal, tarjeta con el ratón y tocando, en Kenia y en Madrid.
+
+### 2026-12-12 (tarde) — Diseño 3: la historia como un sendero y las personas en grupos que se mueven
+
+Eugenio: «el cómo ha crecido el laboratorio, hazlo como un camino… un sendero que tiene curvas… ramificaciones, ampliación… áreas que se añaden. Y luego la parte de personas, en vez de ser tan cuadriculado y matricial… intermezclados… animados y se muevan… por clusters también según el proyecto en el que trabajan.» Solo en el Diseño 3; los diseños 1 y 2 conservan la línea del tiempo y la cuadrícula de fotos.
+
+- **`sitio/disenoTres/SenderoDisenoTres.tsx`**: un camino morado que baja haciendo curvas, una curva por año. Cada año va en el exterior de su curva, con sus proyectos (por su «Fecha Inicio», como antes) y sus hitos con fuente.
+  - El camino es un haz de carriles amarillos, uno por área. Cuando un área aparece por primera vez («Se suma Movilidad»), entra como una rama desde ese año y el camino se ensancha.
+  - En el móvil el camino baja por el borde izquierdo.
+  - Se dibuja la primera vez que entra en pantalla (salvo con movimiento reducido; y se enseña igual a los 8 segundos o en una pestaña oculta).
+- **`sitio/disenoTres/PersonasDisenoTres.tsx`**: cada persona en un grupo, sobre una mancha lavanda con el nombre del grupo encima. Debajo de cada foto, solo el nombre, como pidió Eugenio por la mañana. Cada foto flota un poco a su ritmo.
+  - El grupo es el proyecto suyo con más gente. Si ese proyecto se queda con una sola persona, va al grupo de su área.
+  - Quien está en casi todos los proyectos (6 o más) va solo, primero y centrado.
+  - Al pasar el ratón por alguien se rodean de amarillo los otros grupos en los que también trabaja.
+  - Con los datos de hoy: Plataforma de Inversión Solar, Vivienda, Aeromóvil, Energía, Festival Arte Ser Humano, Cursos Instaladores Solares, Salud y «En el laboratorio».
+- **`sitio/disenoTres/marca.ts`**: los colores del logo, ahora compartidos por la flor, el sendero y las personas.
+- Probado en local con páginas de prueba con los datos reales de hoy (52 proyectos, 4 hitos, 22 personas y sus proyectos), en escritorio y a 390 px: ningún año pisa a otro, ninguna foto pisa a otra, sin desbordamiento, el anillo al pasar el ratón.

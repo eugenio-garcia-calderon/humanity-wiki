@@ -21,6 +21,9 @@ import { useDiseno } from './disenoUno/diseno';
 const PortadaDisenoUno = lazy(() => import('./disenoUno/PortadaDisenoUno'));
 const PortadaDisenoDos = lazy(() => import('./disenoDos/PortadaDisenoDos'));
 const PortadaDisenoTres = lazy(() => import('./disenoTres/PortadaDisenoTres'));
+// Diseño 3's history path and people groups (2026-12-12): designs 1 and 2 keep `HistoriaSitio` and the photo grid.
+const SenderoDisenoTres = lazy(() => import('./disenoTres/SenderoDisenoTres'));
+const PersonasDisenoTres = lazy(() => import('./disenoTres/PersonasDisenoTres'));
 import { pedirRutas } from '../../utils/rutasLegibles';
 const NoticiasSitio = lazy(() => import('./NoticiasSitio'));
 
@@ -295,6 +298,16 @@ export default function VistaProyectosSitio({ raizId, edicion }: { raizId: strin
         rol: colRol ? String(f.celdas[colRol]?.valor || '').trim() : '',
         areas: lista(f.celdas[colAreas]?.valor), proyectos: lista(f.celdas[colProy]?.valor) }));
   }, [personas, raiz]);
+
+  // A project's name and area by its row, for Diseño 3's people groups (`PersonasDisenoTres`).
+  const proyectoDe = useMemo(() => {
+    const m = new Map<string, { titulo: string; area: string | null }>();
+    if (modelo && proyectos) for (const f of proyectos.filas) {
+      const titulo = String(f.celdas[modelo.colNombre]?.valor || f.pagina?.titulo || '').trim();
+      if (titulo) m.set(f.id, { titulo, area: lista(f.celdas[modelo.colArea]?.valor).map(modelo.nombreArea).find(Boolean) || null });
+    }
+    return (id: string) => m.get(id) || null;
+  }, [modelo, proyectos]);
 
   // En el escaparate se espera también a la presentación, el mapa y la historia: si no, un
   // `#personas` bajaría antes de que se pintaran y la página se movería después.
@@ -649,12 +662,20 @@ export default function VistaProyectosSitio({ raizId, edicion }: { raizId: strin
           después de verlos y antes de las personas y los medios. */}
       {/* «Dónde trabajamos», oculto con `sitio.mostrarMapa: false` (2026-11-13, Eugenio: «oculta la sección de dónde trabajamos»). */}
       {escaparate && datos && raiz.config?.sitio?.mostrarMapa !== false && <MapaProyectosSitio datos={datos} enlace={enlaceProyecto} />}
-      {escaparate && datos && <HistoriaSitio datos={datos} enlace={enlaceProyecto} />}
+      {escaparate && datos && (diseno === '3'
+        ? <Suspense fallback={null}><SenderoDisenoTres datos={datos} enlace={enlaceProyecto} /></Suspense>
+        : <HistoriaSitio datos={datos} enlace={enlaceProyecto} />)}
 
       {/* LAS PERSONAS, AL FINAL DE LA PORTADA (2026-11-05, Eugenio: «que la base de datos de
           personas esté en la página inicial y que te haga un scroll down hasta allí»). El menú
           baja hasta aquí (`sitio.anclas`, en `VistaPagina`) en vez de abrir otra página. */}
-      {gente && gente.length > 0 && genteVisible && (
+      {gente && gente.length > 0 && genteVisible && diseno === '3' && !activa && (
+        <Suspense fallback={null}>
+          <PersonasDisenoTres titulo="Personas que han contribuido en el laboratorio de Luz & Humanidad" personas={genteVisible}
+            proyectoDe={proyectoDe} enlace={id => (sitio ? sitio.enlacePagina(id) : `/p/${id}`)} />
+        </Suspense>
+      )}
+      {gente && gente.length > 0 && genteVisible && !(diseno === '3' && !activa) && (
         <section data-ancla="personas" className="mt-20 scroll-mt-36 sm:scroll-mt-24">
           {/* 2026-11-27, Eugenio: «el título de personas un poco más grande, como el resto de títulos… pon personas que han
               contribuido en el laboratorio de Luz y Humanidad». Same size as «Cómo ha crecido el laboratorio». */}

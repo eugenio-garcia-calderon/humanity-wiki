@@ -1249,3 +1249,8 @@ Each deploy builds an image with only the new `dist/`, so a tab opened before it
 ### 2026-12-12 — Diseño 3 (the flower) has no in-place editing and fixed pairs of areas
 - The team edits titles, phrases and visions in Diseño 1 or 2; the flower only reads them. Adding the editors there is ≈ 1 hour (the same `EdicionPortada` as Diseño 2, in the corner caption).
 - The pairs of affinity are a constant in the code (`RAMILLETES`). A new area gets a place of its own automatically, but pairing it with another means editing that constant (2 minutes), or moving the pairs to `sitio.ramilletes` in the root's config so Eugenio can change them without a deploy (≈ 30 minutes).
+
+### 2026-12-12 — Diseño 3's map, path and people: three hand-tuned layouts
+- **The map** (`MapaComunidades.tsx`) places the Spain lens and the world's downward shift by hand (`DISPOSICION`), so the lens never covers a community abroad *today*. A community in North Africa or southern Europe would land under the lens. Checking that in code is ≈ 30 minutes (move the lens up, or flag the pin). A place on a community page can only be set by a migration: there is no field for `config.lugar` on screen. Adding one to the page editor is ≈ 1 hour.
+- **The path** (`SenderoDisenoTres.tsx`) measures each year in the page and lays the bends out from those heights. It is one SVG for the whole history. With far more years (40 or more), a lighter drawing per year would be worth it (≈ 2 hours). Today: 11 years.
+- **The people** (`PersonasDisenoTres.tsx`): «someone in 6 or more projects goes on their own, first» is a fixed rule (`EN_TODO`). Hand-placed positions for groups of 1 to 4, a sunflower beyond. A group of 12 would be tall on a phone. Fine with today's largest group (4).
