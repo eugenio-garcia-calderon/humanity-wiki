@@ -2,12 +2,6 @@
   "reservas": [
     {
       "agente": "prog1",
-      "ruta": "drizzle/0261_historia_laboratorio.sql",
-      "motivo": "Historia del laboratorio: 60 días, Vuelta solar, baterías, Villabosque",
-      "desde": "2026-12-12T11:58:44.716Z"
-    },
-    {
-      "agente": "prog1",
       "ruta": "src/components/sitio/disenoUno/herramientas.tsx",
       "motivo": "Bicicleta solar unida a la Vuelta a España",
       "desde": "2026-12-12T12:01:29.238Z"
