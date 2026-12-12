@@ -1,3 +1,10 @@
 {
-  "reservas": []
+  "reservas": [
+    {
+      "agente": "prog1",
+      "ruta": "src/components/sitio/VistaProyectosSitio.tsx",
+      "motivo": "Diseño 5 v2",
+      "desde": "2026-12-12T22:08:46.758Z"
+    }
+  ]
 }
