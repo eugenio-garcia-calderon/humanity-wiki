@@ -2,12 +2,6 @@
   "reservas": [
     {
       "agente": "prog1",
-      "ruta": "src/components/sitio/VideosSitio.tsx",
-      "motivo": "video sound and coordination group",
-      "desde": "2026-12-12T20:00:33.802Z"
-    },
-    {
-      "agente": "prog1",
       "ruta": "src/components/sitio/disenoTres/PersonasDisenoTres.tsx",
       "motivo": "video sound and coordination group",
       "desde": "2026-12-12T20:00:42.908Z"
