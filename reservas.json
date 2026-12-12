@@ -59,6 +59,12 @@
       "ruta": "src/components/sitio/VistaProyectosSitio.tsx",
       "motivo": "color de Relaciones",
       "desde": "2026-12-12T16:27:54.824Z"
+    },
+    {
+      "agente": "prog1",
+      "ruta": "src/components/sitio/VideosSitio.tsx",
+      "motivo": "vista previa sin el cargando de YouTube",
+      "desde": "2026-12-12T16:29:17.380Z"
     }
   ]
 }
