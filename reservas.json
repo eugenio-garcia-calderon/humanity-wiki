@@ -1,3 +1,10 @@
 {
-  "reservas": []
+  "reservas": [
+    {
+      "agente": "prog1",
+      "ruta": "src/components/piramides/amor.ts",
+      "motivo": "Pirámide del amor: crítica y entendimiento",
+      "desde": "2026-12-12T21:16:48.529Z"
+    }
+  ]
 }
