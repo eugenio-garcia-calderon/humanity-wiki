@@ -14115,3 +14115,26 @@ personas… van apareciendo ramas… energía… movilidad… economía… comun
 - Meeting of Eugenio and María Roca: the first vehicle is the four-wheel faired bicycle (EPAC: 250 W nominal, peak up to 1.500 W through the controller, legal by locked limits), built by Tony Mira. They asked for a list of requirements for the maker, a payment plan (start / during / delivery), start and end dates, an IP and commercial agreement, open-book work, sliders and an export with the concrete numbers, balanced between both sides.
 - New whole-page tab «Acuerdo» after «Compras» (`acuerdo/PaginaAcuerdo.tsx`), owner-only: parties, the vehicle asked for, 30 switchable requirements in six groups (`acuerdo/exigencias.ts`), dates, price (materials at cost + hours), payments (signing / milestones / delivery / warranty retention) with dates and amounts, delay penalty and early bonus, acceptance and warranty, open book, IP (ours / shared / the maker's, open hardware, right of first refusal, royalty), confidentiality, exit, free notes. A balance meter (`equilibrio`, our heuristic over six factors) says who carries more risk. «Ver el acuerdo» / «Descargar» / «Copiar texto» build the 15-clause document (`documento`).
 - Stored in the private file (`aeromovil_expediente`, key `acuerdo-prototipo`). `scripts/acuerdo.ts` must end «Todo OK».
+
+## 2026-12-12 (22:15) — Pirámide del amor: cuatro escalones por mitad (crítica, aceptación, entendimiento, amor)
+
+- **Petición de Eugenio:**
+  - en cada mitad faltaba un escalón entre aceptación y amor: el entendimiento («antes de poder amar a alguien, tienes que no solo aceptarle, sino entenderle»);
+  - «cuestionamiento» pasa a ser «crítica», un escalón más oscuro;
+  - «otro» pasa a ser «prójimo», más formal.
+- **Los escalones** (`amor.ts`) son ahora ocho:
+  - abajo, Crítica propia, Aceptación propia, Entendimiento propio y Amor propio;
+  - arriba, en espejo, Crítica del prójimo, Aceptación del prójimo, Entendimiento del prójimo y Amor al prójimo;
+  - los dos de crítica se pintan más oscuros (`oscurecerCriticas`).
+- **Flechas:** seis, de tres tipos, cada uno con su color e icono:
+  - compasión (crítica → aceptación);
+  - escuchar y conocer la historia (aceptación → entendimiento), con un color de acento nuevo, el cuarto;
+  - admiración y reconocimiento (entendimiento → amor).
+  - Los acentos 0–2 conservan su significado, para que unos colores guardados no cambien de sitio.
+- **Las seis preguntas** se abren ahora desde «Entendimiento propio» y no desde la base. Son preguntas para entenderse, no para criticarse.
+- **Dibujo:** ocho filas de 84 de alto. Las flechas del centro salen un poco hacia la cintura, para no nacer donde acaban las de subir.
+- **Contenido guardado:** uno guardado con seis escalones se descarta en sus escalones, flechas y colores de escalón, porque caería en los escalones equivocados. No había nada guardado: se comprobó en producción antes del cambio.
+- **Migración 0272:**
+  - el subtítulo y los textos de la página (buscadores y tarjeta) dejan de decir «cuestionamiento», «tres escalones» y «el otro»; cada bloque cambia solo si conserva el texto de 0259;
+  - portada redibujada con ocho filas, como `ilustracion-v2`.
+  - Probada dos veces tras 0259 y 0260 en un Postgres de usar y tirar.

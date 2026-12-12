@@ -2725,3 +2725,10 @@ Eugenio wants to edit the texts and colours of «La pirámide del amor» and «L
 - The terms of a negotiation with a named person (price, hours, royalty) are not public: the tab shows a lock to visitors and the values go to the owner-only `aeromovil_expediente` (key `acuerdo-prototipo`), the same store as Compras' marks. Alternative: a public calculator with values in localStorage (anyone could play with it, but one device only and nothing Claude can read). The defaults in the code are generic starting points.
 - The document is markdown sections rendered by `homologacion/epac/exportar.ts` (`paginaHtml`): one renderer for every exported paper of the Aeromóvil. It is a draft to negotiate, and both the page and the document say to have a lawyer read it.
 - Defaults chosen so the balance meter reads «Equilibrado» (30 % at signing, 40 % in 3 milestones, 25 % at delivery, 5 % retained; IP to Luz & Humanidad compensated by a 3 % royalty for 5 years and 3 years of right of first refusal; 5 % handling on materials). The meter is ours, not a legal measure.
+
+## 2026-12-12 — The six questions open from «Entendimiento propio», not from the base
+
+- **Context:** Eugenio first hung the six questions («ser consciente de quién, cómo, cuándo, dónde, con quién y para qué eres») from «cuestionamiento propio», the base. That evening the base became «crítica propia», «a darker step», and an understanding step was added.
+- **Chosen:** they open from «Entendimiento propio».
+- **Why:** they are questions to understand oneself, and criticism is the step to leave behind.
+- **Alternative:** keep them on the base. One constant in `amor.ts` (`ENTENDIMIENTO_PROPIO`) moves them back, if Eugenio prefers.
