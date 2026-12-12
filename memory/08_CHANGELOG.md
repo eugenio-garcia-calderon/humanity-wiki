@@ -14085,3 +14085,11 @@ círculo de la derecha… alineados por el centro.»
 - Migration `0270_ocultar_competicion.sql`: «Competición de vehículos solares» is hidden (`oculta = true`), not deleted;
   unticking it in the table's editor brings it back.
 - Tested locally at 1440 and 390 px (flower, petal swap, the arrow's two steps back).
+- Same night, checked in production: with the shared player the preview came on in 1.1 s from the hover (1.5–1.8 s
+  before), muted with «Sin sonido hasta que pulses en la página» before any click, and «Con sonido» after one (the
+  browser did not pause it; whether it is audible cannot be heard from the test browser). But the player landed 10 %
+  small and off to one side: the page sits inside `zoom: 0.9`, and the position was taken from screen rectangles. Now
+  from offsets (CSS pixels). And YouTube's small-player overlays (pause button, «Más vídeos», its logo) showed because
+  the shared player was born 160 px wide; it now waits card-sized.
+- Media carousel cards bigger (Eugenio, 21:33: «Pon un poco más grande las tarjetas de los medios»): 370 px wide and
+  124 px tall (were 300 × 92), picture 150 px, title 15 px.
