@@ -144,14 +144,20 @@ jobs:
             # LAS REDES SOCIALES (2026-12-12, humanity.wiki/redes, `src/server/redes.ts`): la app de Meta de Luz & Humanidad
             # para publicar en su página de Facebook y su Instagram. META_CONFIG_ID solo si la app usa «Facebook Login
             # for Business» con una configuración; si no, se piden los permisos por su nombre.
-            for V in META_APP_ID META_APP_SECRET META_CONFIG_ID; do
-              case "$V" in
-                META_APP_ID) VAL='${{ secrets.META_APP_ID }}' ;;
-                META_APP_SECRET) VAL='${{ secrets.META_APP_SECRET }}' ;;
-                META_CONFIG_ID) VAL='${{ secrets.META_CONFIG_ID }}' ;;
-              esac
-              if [ -n "$VAL" ]; then sed -i "/^$V=/d" .env.production; echo "$V=$VAL" >> .env.production; fi
-            done
+            # OJO: un `if` por variable, como las demás. drone-ssh (script_stop) añade una comprobación detrás de CADA
+            # línea, y dentro de un `case` eso es un error de sintaxis: el 2026-12-12 un `for … case` tumbó el despliegue.
+            if [ -n "${{ secrets.META_APP_ID }}" ]; then
+              sed -i '/^META_APP_ID=/d' .env.production
+              echo "META_APP_ID=${{ secrets.META_APP_ID }}" >> .env.production
+            fi
+            if [ -n "${{ secrets.META_APP_SECRET }}" ]; then
+              sed -i '/^META_APP_SECRET=/d' .env.production
+              echo "META_APP_SECRET=${{ secrets.META_APP_SECRET }}" >> .env.production
+            fi
+            if [ -n "${{ secrets.META_CONFIG_ID }}" ]; then
+              sed -i '/^META_CONFIG_ID=/d' .env.production
+              echo "META_CONFIG_ID=${{ secrets.META_CONFIG_ID }}" >> .env.production
+            fi
             # La llave de la lista de traducciones (`src/server/traducciones.ts`). Secreto de GitHub.
             if [ -n "${{ secrets.TRADUCCIONES_TOKEN }}" ]; then
               sed -i '/^TRADUCCIONES_TOKEN=/d' .env.production
