@@ -16,6 +16,8 @@ export type ProyectoPortada = {
   pagina: string; /** Its row in «Proyectos» (since 2026-11-27, for the Diseño 1 illustration in «Nuestra historia»). */
   fila?: string; titulo: string; url: string; descripcion: string; portada: string | null;
   ano: string | null; estado: string | null; color: string | null; areas: string[]; lugar: LugarPortada | null;
+  /** Its own pictures, cover first, up to 7 (since 2026-12-12; older cached answers lack it). */
+  imagenes?: string[];
 };
 /** Un hito de «Nuestra historia» (`config.sitio.historia` de la raíz), siempre con su fuente. */
 export type HitoPortada = { ano: string; texto: string; fuente: { nombre: string; url: string }; proyecto: string | null };

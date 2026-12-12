@@ -79,11 +79,12 @@ function enfoque(w: number, h: number) {
   const R = Math.min(47, corto / 2, (largo - 4 - 2 * miniMin) / 2);
   const mini = Math.max(miniMin, Math.min(21, (largo - 4 - 2 * R) / 2));
   const total = 2 * mini + 4 + 2 * R;
-  // Wide: centred across, the small geometry up at the top so the caption fits under it. Tall: from the top,
-  // leaving the bottom for the caption.
+  // Wide: centred across, and the small geometry level with the large circle, centre to centre (2026-12-12, 21:05,
+  // Eugenio: «que el círculo de la izquierda y el círculo de la derecha están alineados por el centro»; it used to sit
+  // up at the top to leave room for a caption, which is gone). Tall: from the top.
   const inicio = ancho ? -total / 2 : -hy + 3;
   const a = inicio + mini, b = inicio + 2 * mini + 4 + R;
-  const pequena = ancho ? { x: a, y: Math.min(0, -hy + 3 + mini) } : { x: 0, y: a };
+  const pequena = ancho ? { x: a, y: 0 } : { x: 0, y: a };
   const burbuja = ancho ? { x: b, y: 0 } : { x: 0, y: b };
   // The empty place faces the large circle, whichever way it lies.
   const dir = (Math.atan2(burbuja.y - pequena.y, burbuja.x - pequena.x) * 180) / Math.PI;
@@ -241,15 +242,18 @@ export default function PortadaDisenoCuatro({ grupos, beneficiarias, destino, no
   return (
     <div data-diseno="4" style={NOCHE}>
       <style>{'.luz-oro .fill-white{fill:rgb(236 210 130 / .1)}'}</style>
-      {/* The tone of the projects' pictures: their dark to the night, their light to gold. */}
+      {/* The tone of the projects' pictures: their dark to the night, their light to gold — mixed back with their own
+          colours, 40 % tone and 60 % picture (2026-12-12, 21:05, Eugenio: «el filtro… amarillo… redúcelo un poco, es
+          todo demasiado amarillo»; it was 100 % tone). */}
       <svg width="0" height="0" aria-hidden className="absolute">
         <filter id="luz-oro-duotono" colorInterpolationFilters="sRGB">
-          <feColorMatrix type="matrix" values="0.2126 0.7152 0.0722 0 0 0.2126 0.7152 0.0722 0 0 0.2126 0.7152 0.0722 0 0 0 0 0 1 0" />
-          <feComponentTransfer>
+          <feColorMatrix in="SourceGraphic" type="matrix" values="0.2126 0.7152 0.0722 0 0 0.2126 0.7152 0.0722 0 0 0.2126 0.7152 0.0722 0 0 0 0 0 1 0" result="gris" />
+          <feComponentTransfer in="gris" result="oro">
             <feFuncR type="table" tableValues="0.067 0.55 0.96" />
             <feFuncG type="table" tableValues="0.047 0.45 0.88" />
             <feFuncB type="table" tableValues="0.141 0.33 0.62" />
           </feComponentTransfer>
+          <feComposite in="oro" in2="SourceGraphic" operator="arithmetic" k1="0" k2="0.4" k3="0.6" k4="0" />
         </filter>
       </svg>
 
@@ -273,7 +277,7 @@ export default function PortadaDisenoCuatro({ grupos, beneficiarias, destino, no
             !actual && 'pointer-events-none opacity-0 [transition-delay:0ms,0ms,0ms,650ms]')}
             style={{ left: `calc(50% + ${r2(burbuja.c.x)}cqmin)`, top: `calc(50% + ${r2(burbuja.c.y)}cqmin)`, width: `${r2(burbuja.R * 2)}cqmin` }}
             data-burbuja={previa.area}>
-            <Burbuja s={previa} abierta={enfocada} rayo={enfocada ? rayo : null} volver={() => elegir(null)}
+            <Burbuja s={previa} abierta={enfocada} rayo={enfocada ? rayo : null} volver={() => elegir(null)} dir={E.dir}
               destino={destino} nombreFila={nombreFila} estadoDe={estadoDe} textosDe={textosDe} infoDe={infoDe} />
           </div>
         )}
@@ -447,8 +451,10 @@ function Centro({ modo, logo, marca, principios, titulo, derecho, abrir, cerrar,
 }
 
 // ── The chosen area, inflated: its heart in the middle, its projects round it ──
-function Burbuja({ s, abierta, rayo, volver, destino, nombreFila, estadoDe, textosDe, infoDe }: {
+function Burbuja({ s, abierta, rayo, volver, dir, destino, nombreFila, estadoDe, textosDe, infoDe }: {
   s: Seccion; abierta: boolean; rayo: ReturnType<typeof haz>; volver: () => void;
+  /** Where the small geometry lies, seen from it (degrees): the way back points the other way. */
+  dir: number;
   destino: (f: FilaPortada) => Destino | null; nombreFila: (f: FilaPortada) => string; estadoDe?: EstadoDe; textosDe?: TextosDe;
   infoDe: Map<string, ProyectoPortada>;
 }) {
@@ -501,8 +507,26 @@ function Burbuja({ s, abierta, rayo, volver, destino, nombreFila, estadoDe, text
       ))}
       {jAbierto >= 0 && (
         <ProyectoInflado key={abierto} fila={s.filas[jAbierto]} sitio={sitios[jAbierto]} area={s.nombre} info={infoDe.get(s.filas[jAbierto].id) || null}
-          destino={destino} nombreFila={nombreFila} estadoDe={estadoDe} textosDe={textosDe} cerrar={() => setAbierto(null)} />
+          destino={destino} nombreFila={nombreFila} estadoDe={estadoDe} textosDe={textosDe} />
       )}
+      {/* The way back, tied to the geometry (2026-12-12, 21:05, Eugenio: «el volver atrás, que esté conectado
+          geométricamente con… una flecha que apunte al círculo»): a small circle on the rim, exactly where the beam
+          from the small geometry meets it, its arrow pointing back along the beam. From a project it goes back to the
+          area; from the area, to the whole geometry. */}
+      {(() => {
+        const ang = rad(dir + 180);
+        const x = 50 + 50 * Math.cos(ang), y = 50 + 50 * Math.sin(ang);
+        const etiqueta = abierto ? `Volver a ${s.nombre}` : 'Volver a todas las áreas';
+        return (
+          <button type="button" onClick={() => (abierto ? setAbierto(null) : volver())} aria-label={etiqueta} title={etiqueta} data-volver=""
+            className={cn('group absolute z-40 grid aspect-square w-[9%] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-[rgb(46_34_92)] text-[rgb(252_228_56)] outline-none [container-type:inline-size] transition-[opacity,transform,background-color] duration-300',
+              'shadow-[0_0_0_2px_rgb(252_228_56),0_0_24px_-2px_rgb(252_228_56/0.6)] hover:scale-110 hover:bg-[rgb(252_228_56)] hover:text-[rgb(46_34_92)] focus-visible:ring-4 focus-visible:ring-white',
+              abierta ? 'opacity-100 delay-500' : 'pointer-events-none opacity-0')}
+            style={{ left: `${r2(x)}%`, top: `${r2(y)}%` }}>
+            <ArrowLeft className="h-[52%] w-[52%]" strokeWidth={2.75} style={{ transform: `rotate(${r2(dir)}deg)` }} />
+          </button>
+        );
+      })()}
     </>
   );
 }
@@ -510,30 +534,47 @@ function Burbuja({ s, abierta, rayo, volver, destino, nombreFila, estadoDe, text
 // ── A project, inflated in place: it grows from its own circle until it fills the area's circle ──
 // Eugenio: «al pinchar… en fábrica, casas ecológicas, que sin cambiar de pantalla, sin que cargue otra página, se
 // expanda de nuevo el círculo y me muestre la información más relevante de ese proyecto… Luego obviamente tendrá que
-// haber un conocer más y que ya te lleva a la página completa.» The picture in its own colours (the small circles tone
-// it in gold), the name, its state, its year and its areas, its line, «Conocer más» and the way back to the area.
-function ProyectoInflado({ fila, sitio, area, info, destino, nombreFila, estadoDe, textosDe, cerrar }: {
+// haber un conocer más y que ya te lleva a la página completa.» And at 21:05: «quiero ver más allá de una imagen…
+// como un pétalo de imágenes alrededor de ese proyecto. Como una flor… aunque sean círculos, que rodee el proyecto…
+// No hace falta que sea 360 grados». So: its pictures as a flower in the upper half — one big circle and up to six
+// petals round its top — then its name, state, year, areas, its line and «Conocer más». A petal, tapped, takes the
+// middle. The way back is the arrow on the rim (`Burbuja`).
+const PETALO = 7.2, CENTRO_FLOR = { x: 50, y: 31, r: 15.5 };
+function ProyectoInflado({ fila, sitio, area, info, destino, nombreFila, estadoDe, textosDe }: {
   fila: FilaPortada; sitio: { x: number; y: number; rho: number }; area: string; info: ProyectoPortada | null;
   destino: (f: FilaPortada) => Destino | null; nombreFila: (f: FilaPortada) => string; estadoDe?: EstadoDe; textosDe?: TextosDe;
-  cerrar: () => void;
 }) {
   const [crecido, setCrecido] = useState(false);
-  const volverRef = useRef<HTMLButtonElement>(null);
+  const conocerRef = useRef<HTMLAnchorElement>(null);
   useEffect(() => { const t = requestAnimationFrame(() => setCrecido(true)); return () => cancelAnimationFrame(t); }, []);
-  useEffect(() => { if (crecido) volverRef.current?.focus({ preventScroll: true }); }, [crecido]);
+  useEffect(() => { if (crecido) conocerRef.current?.focus({ preventScroll: true }); }, [crecido]);
   const h = HERRAMIENTAS[fila.id];
   const tx = textosDe?.(fila);
   const titulo = tx?.titulo || h?.titulo || nombreFila(fila);
   const estado = estadoDe?.(fila) || null;
   const texto = tx?.frase || info?.descripcion || fila.pagina?.descripcion || fila.pagina?.resumen || h?.texto || '';
-  const img = info?.portada || fila.pagina?.imagen || null;
+  const fotos = useMemo(() => {
+    const xs = [...(info?.imagenes || []), info?.portada, fila.pagina?.imagen].filter((u): u is string => !!u);
+    return [...new Set(xs)].slice(0, 7);
+  }, [info, fila.pagina?.imagen]);
+  const [enMedio, setEnMedio] = useState(0);
+  const petalos = fotos.map((u, i) => ({ u, i })).filter(x => x.i !== enMedio).slice(0, 6);
   const enc = fila.pagina?.encuadre;
   const dest = destino(fila);
   const areas = (info?.areas || []).filter(a => a && a.toLowerCase() !== area.toLowerCase()).slice(0, 2);
   // From its own circle (position and size) to the whole area's circle.
   const desde = `translate(${r2(sitio.x - 50)}%, ${r2(sitio.y - 50)}%) scale(${r2(sitio.rho / 50)})`;
-  const boton = 'inline-flex items-center gap-[0.35em] rounded-full font-black outline-none focus-visible:ring-4 focus-visible:ring-[var(--amarillo)]';
+  const boton = 'inline-flex items-center gap-[0.35em] rounded-full font-black outline-none focus-visible:ring-4 focus-visible:ring-white';
   const conocer = <>Conocer más <ArrowUpRight className="h-[1.1em] w-[1.1em]" /></>;
+  // The petals on an arc over the top of the big circle, from its left to its right.
+  const dist = CENTRO_FLOR.r + PETALO + 1.2;
+  const lugarPetalo = (k: number, n: number) => {
+    // Five or six petals need a wider arc (from a little below the left to a little below the right) not to overlap.
+    const desdeA = n >= 5 ? 165 : 190, arco = n >= 5 ? 210 : 160;
+    const a = rad(n === 1 ? 300 : desdeA + (k * arco) / Math.max(1, n - 1));
+    return { x: CENTRO_FLOR.x + dist * Math.cos(a), y: CENTRO_FLOR.y + dist * Math.sin(a) };
+  };
+  const foto = (u: string, w: number) => miniatura(u, w);
   return (
     <div role="dialog" aria-modal="false" aria-label={titulo} data-proyecto-abierto={fila.id}
       className="absolute inset-0 z-30 overflow-hidden rounded-full [container-type:inline-size] motion-reduce:transition-none"
@@ -543,28 +584,43 @@ function ProyectoInflado({ fila, sitio, area, info, destino, nombreFila, estadoD
         background: 'radial-gradient(circle at 50% 38%, rgb(60 45 118), rgb(18 13 38) 78%)',
         boxShadow: '0 0 0 2px rgb(252 228 56), 0 0 70px -10px rgb(236 210 130 / 0.6)',
       }}>
-      <div className={cn('absolute inset-[11%] flex flex-col items-center justify-center text-center transition-opacity duration-300', crecido ? 'opacity-100 delay-300' : 'opacity-0')}>
-        {(h || img) && (
-          <span className="relative block aspect-[16/9] w-[64%] shrink-0 overflow-hidden rounded-[3cqi] shadow-lg ring-2 ring-[var(--oro)]/70">
-            {h ? <span className={cn('absolute inset-0', h.fondo)}><h.Visual /></span>
-              : <img src={miniatura(img!, 800)} alt="" decoding="async" draggable={false} className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: `${enc?.x ?? 50}% ${enc?.y ?? 40}%` }} />}
-          </span>
-        )}
-        <h3 className="mt-[3cqi] w-full font-black leading-[1.05] tracking-tight text-[var(--crema)]" style={{ fontSize: titulo.length > 34 ? '5cqi' : '6.2cqi' }}>{titulo}</h3>
-        <p className="mt-[1.6cqi] flex flex-wrap items-center justify-center gap-[1.2cqi] font-bold text-[var(--oro)]" style={{ fontSize: '2.9cqi' }}>
+      {/* The flower: the big circle and its petals */}
+      <div className={cn('absolute inset-0 transition-opacity duration-300', crecido ? 'opacity-100 delay-200' : 'opacity-0')}>
+        <span className="absolute aspect-square -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-full shadow-[0_0_0_2px_rgb(252_228_56),0_10px_40px_-10px_rgb(0_0_0/0.6)]"
+          style={{ left: `${CENTRO_FLOR.x}%`, top: `${CENTRO_FLOR.y}%`, width: `${CENTRO_FLOR.r * 2}%` }}>
+          {fotos.length
+            ? <img key={fotos[enMedio]} src={foto(fotos[enMedio], 800)} alt="" decoding="async" draggable={false} className="absolute inset-0 h-full w-full object-cover"
+                style={{ objectPosition: enMedio === 0 ? `${enc?.x ?? 50}% ${enc?.y ?? 40}%` : '50% 50%' }} />
+            : h ? <span className={cn('absolute inset-0', h.fondo)}><h.Visual /></span>
+            : <span className="luz-oro absolute inset-[14%]" style={TINTAS_ORO}><EmblemaArea area={areaDeIcono(area, area)} /></span>}
+        </span>
+        {petalos.map(({ u, i }, k) => {
+          const c = lugarPetalo(k, petalos.length);
+          return (
+            <button key={u} type="button" onClick={() => setEnMedio(i)} aria-label={`Ver la imagen ${i + 1} de ${titulo}`}
+              className="absolute aspect-square -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-full outline-none shadow-[0_0_0_1.5px_rgb(236_210_130/0.85)] transition-[transform,box-shadow] duration-300 hover:scale-110 hover:shadow-[0_0_0_2px_rgb(252_228_56),0_0_20px_rgb(252_228_56/0.5)] focus-visible:ring-4 focus-visible:ring-white"
+              style={{ left: `${r2(c.x)}%`, top: `${r2(c.y)}%`, width: `${PETALO * 2}%`, transform: crecido ? undefined : 'scale(0)', transition: `transform 500ms cubic-bezier(0.34,1.4,0.64,1) ${300 + k * 70}ms` }}>
+              <img src={foto(u, 300)} alt="" decoding="async" draggable={false} className="h-full w-full object-cover" />
+            </button>
+          );
+        })}
+      </div>
+      {/* Its words, under the flower */}
+      <div className={cn('absolute inset-x-[13%] top-[51%] flex flex-col items-center text-center transition-opacity duration-300', crecido ? 'opacity-100 delay-300' : 'opacity-0')}>
+        <h3 className="w-full font-black leading-[1.05] tracking-tight text-[var(--crema)]" style={{ fontSize: titulo.length > 34 ? '4.6cqi' : '5.6cqi' }}>{titulo}</h3>
+        <p className="mt-[1.4cqi] flex flex-wrap items-center justify-center gap-[1.2cqi] font-bold text-[var(--oro)]" style={{ fontSize: '2.7cqi' }}>
           {estado && <span className="inline-flex items-center gap-[0.4em] rounded-full bg-white/10 px-[0.7em] py-[0.2em] ring-1 ring-[var(--oro)]/40"><span aria-hidden className="inline-block h-[0.6em] w-[0.6em] rounded-full" style={{ background: estado.color || 'var(--amarillo)' }} />{estado.label}</span>}
           {info?.ano && <span className="rounded-full bg-white/10 px-[0.7em] py-[0.2em] ring-1 ring-[var(--oro)]/40">Desde {info.ano}</span>}
           {areas.map(a => <span key={a} className="rounded-full bg-white/10 px-[0.7em] py-[0.2em] ring-1 ring-[var(--oro)]/40">{a}</span>)}
         </p>
-        {texto && <p className="mt-[2cqi] line-clamp-4 w-[92%] font-medium leading-snug text-[var(--crema)]/85" style={{ fontSize: '3.3cqi' }}>{texto}</p>}
-        <div className="mt-[3cqi] flex flex-wrap items-center justify-center gap-[2cqi]" style={{ fontSize: '3.2cqi' }}>
-          {dest && (dest.fuera
-            ? <a href={dest.href} className={cn(boton, 'bg-[rgb(252_228_56)] px-[1.1em] py-[0.55em] text-[rgb(46_34_92)] hover:bg-white')}>{conocer}</a>
-            : <Link to={dest.href} className={cn(boton, 'bg-[rgb(252_228_56)] px-[1.1em] py-[0.55em] text-[rgb(46_34_92)] hover:bg-white')}>{conocer}</Link>)}
-          <button ref={volverRef} type="button" onClick={cerrar} className={cn(boton, 'px-[1em] py-[0.55em] text-[var(--crema)] ring-1 ring-[var(--oro)]/60 hover:bg-white/10')}>
-            <ArrowLeft className="h-[1.1em] w-[1.1em]" /> {area}
-          </button>
-        </div>
+        {texto && <p className="mt-[1.6cqi] line-clamp-3 w-[94%] font-medium leading-snug text-[var(--crema)]/85" style={{ fontSize: '3cqi' }}>{texto}</p>}
+        {dest && (
+          <div className="mt-[2.4cqi]" style={{ fontSize: '3.1cqi' }}>
+            {dest.fuera
+              ? <a ref={conocerRef} href={dest.href} className={cn(boton, 'bg-[rgb(252_228_56)] px-[1.1em] py-[0.55em] text-[rgb(46_34_92)] hover:bg-white')}>{conocer}</a>
+              : <Link ref={conocerRef} to={dest.href} className={cn(boton, 'bg-[rgb(252_228_56)] px-[1.1em] py-[0.55em] text-[rgb(46_34_92)] hover:bg-white')}>{conocer}</Link>}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -643,15 +699,9 @@ function Rotulo({ modo, s, secciones, total, principios, vertical, lugar, volver
   return (
     <div className={cn('pointer-events-none absolute z-40 flex', lugar ? 'justify-start' : 'inset-x-3 bottom-3 justify-center sm:inset-x-auto sm:bottom-5 sm:left-5 sm:justify-start')} aria-live="polite"
       style={lugar ? { left: `calc(50% + ${r2(lugar.x)}cqmin)`, top: `calc(50% + ${r2(lugar.y)}cqmin)`, width: `min(24rem, ${r2(lugar.ancho)}cqmin)` } : undefined}>
-      {modo === 'area' && s ? (
-        <div className={caja} data-rotulo="area">
-          <p className="text-lg font-black tracking-tight text-[var(--crema)]">
-            {s.nombre} <span className="text-sm font-semibold text-[var(--oro)]/70">· {s.filas.length} {s.filas.length === 1 ? 'proyecto' : 'proyectos'}</span>
-          </p>
-          {(s.vision?.texto || s.lema) && <p className={cn('mt-1 text-sm leading-snug text-[var(--crema)]/75', vertical ? 'line-clamp-2' : 'line-clamp-3')}>{s.vision?.texto || s.lema}</p>}
-          {atras}
-        </div>
-      ) : modo === 'principios' ? (
+      {/* No box for an open area (2026-12-12, 21:05, Eugenio, of the box with the area's name and vision: «Eso no,
+          eso quítalo»). The way back is the arrow on the large circle's rim. */}
+      {modo === 'principios' ? (
         <div className={caja} data-rotulo="principios">
           <p className="text-lg font-black tracking-tight text-[var(--crema)]">{principios?.titulo || 'Nuestros principios'}</p>
           {principios?.texto && <p className="mt-1 line-clamp-3 text-sm leading-snug text-[var(--crema)]/75">{principios.texto}</p>}

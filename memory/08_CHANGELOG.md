@@ -14052,3 +14052,20 @@ semilla… se transforma en un bosque, se van sumando personas.»
 - Same evening, after seeing it in production with the real data (11 chapters, 2017–2027, 22 faces): the subtitle said
   «… en 2027» (a future year, the manual's) and now says «hoy»; a future year's chapter carries «Lo que viene»; long
   milestone headlines are cut at three lines; the sun is a fading glow instead of a translucent disc that read grey.
+
+### 2026-12-12 (night) — Diseño 4: a flower of pictures, the way back on the rim, circles aligned, softer gold
+
+Eugenio, 21:05: «En movilidad quita la competición de vehículos solares… El filtro… amarillo… redúcelo un poco… un
+pétalo de imágenes alrededor de ese proyecto. Como una flor… el volver atrás, que esté conectado geométricamente…
+una flecha que apunte al círculo… ese cuadro de diálogo… a la izquierda… quítalo… el círculo de la izquierda y el
+círculo de la derecha… alineados por el centro.»
+- `seoEscaparate.ts`: each project now carries `imagenes` (its own `/uploads/` pictures, cover first, up to 7).
+- `PortadaDisenoCuatro.tsx`: an opened project shows its pictures as a flower — one big circle and up to six petals on an
+  arc over its top (a petal, tapped, takes the middle) — then its name, state, year, areas, line and «Conocer más».
+  The way back is a small circle on the large circle's rim, where the beam from the small geometry meets it, its arrow
+  pointing back along the beam (project → area → whole geometry). The area's box (name, vision, «Toda la geometría»)
+  is gone. On wide screens the small geometry is level with the large circle, centre to centre. The gold tone of the
+  pictures is now 40 % tone and 60 % picture.
+- Migration `0270_ocultar_competicion.sql`: «Competición de vehículos solares» is hidden (`oculta = true`), not deleted;
+  unticking it in the table's editor brings it back.
+- Tested locally at 1440 and 390 px (flower, petal swap, the arrow's two steps back).
