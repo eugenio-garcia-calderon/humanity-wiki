@@ -13999,3 +13999,6 @@ en Energía… Y a Sebastián Plugins, mételo en Movilidad».
   apariciones» to `/prensa#BMW5UAQL20E`. Diseño 1 and 2 keep the grid.
 - `0267_personas_areas.sql`: Mohamed Said and Tomás Bensadón → Energía, Sebastián Plubins → Movilidad (first area, which
   is the one the people groups use).
+- Same evening, after checking in production: the preview showed YouTube's title, a pause button and its logo over the
+  video (YouTube's small-player layout, below ~400 px wide, ignores controls=0). The preview player is now drawn at 160 %
+  and shrunk back. Measured from hover to moving picture in real Chrome: 1.5–1.8 s (it was 5–6 s by Eugenio's count).
