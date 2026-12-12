@@ -11,6 +11,12 @@
       "ruta": "src/components/sitio/CabeceraSitio.tsx",
       "motivo": "cabecera morada en Diseño 4",
       "desde": "2026-12-12T15:49:41.216Z"
+    },
+    {
+      "agente": "prog1",
+      "ruta": "src/components/sitio/NoticiasSitio.tsx",
+      "motivo": "vídeos al pasar el ratón",
+      "desde": "2026-12-12T15:49:43.607Z"
     }
   ]
 }
