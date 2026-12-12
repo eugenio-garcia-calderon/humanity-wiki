@@ -23,6 +23,12 @@
       "ruta": "drizzle/0272_piramide_amor_ocho_escalones.sql",
       "motivo": "Pirámide del amor: textos de la página y portada",
       "desde": "2026-12-12T21:21:02.642Z"
+    },
+    {
+      "agente": "prog1",
+      "ruta": "src/components/sitio/disenoUno/diseno.ts",
+      "motivo": "Diseño 5: mapa 3D de soluciones por escala",
+      "desde": "2026-12-12T21:23:09.683Z"
     }
   ]
 }
