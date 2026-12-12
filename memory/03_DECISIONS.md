@@ -2666,3 +2666,16 @@ Eugenio wants to edit the texts and colours of «La pirámide del amor» and «L
   - the mirror layout of the love pyramid, which converges at the waist (each block climbs towards the centre).
 
   His own texts were kept, with only obvious typos fixed («PLaneta», «átmos»). Two repeats in his staircase («Agradecimiento» twice, «¿A dónde quiero llegar?» twice) were kept as he drew them.
+
+## 2026-12-12 — Joining «Bicicleta Solar» into «Activismo energético» keeps the Activismo page
+
+- **Context:** Eugenio asked to join the two projects as «Vuelta a España en bicicleta solar».
+- **Chosen:** keep the Activismo page and row (`KWMVDXKJP37DNE` / `BDFMVDXKJOXKN8D`), rename them, and copy into them the technical section of «Bicicleta Solar». Then archive «Bicicleta Solar» and point its address to the joined page with a 301.
+- **Why this one:**
+  - The Activismo page already held the trip itself: route, press, the campaign against the sun tax.
+  - The two pages shared nine texts.
+  - Only the bike's build details were missing.
+- **Alternatives:**
+  - Keep the Bicicleta page instead: it would have lost the campaign half.
+  - A new page: it would have lost both histories of edits and comments.
+- **Cost:** the archived page still exists, so anything only it said can be recovered by hand.

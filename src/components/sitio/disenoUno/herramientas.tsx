@@ -48,8 +48,9 @@ export const HERRAMIENTAS: Record<string, Herramienta> = {
     titulo: 'Aeromóvil ultraligero solar', texto: 'Un vehículo en forma de gota que se mueve con muy poca energía. Diseño abierto.' },
   BDFMUVMT739R7FA: { Visual: Movilidad.VisualBarcoSolar, fondo: f(Movilidad, 'VisualBarcoSolar'), orden: 2,
     texto: 'Transporte solar y seguro para 20 pasajeros por el río Amazonas.' },
-  BDFMUVNM5UY0H12: { Visual: Movilidad.VisualBicicletaSolar, fondo: f(Movilidad, 'VisualBicicletaSolar'), orden: 3,
-    texto: 'Bicicleta eléctrica con remolque solar: 3.890 km por España.' },
+  // «Bicicleta Solar» (BDFMUVNM5UY0H12) was joined into this row on 2026-12-12 (migration 0261) and archived.
+  BDFMVDXKJOXKN8D: { Visual: Movilidad.VisualBicicletaSolar, fondo: f(Movilidad, 'VisualBicicletaSolar'), orden: 3,
+    titulo: 'Vuelta a España en bicicleta solar', texto: 'Bicicleta eléctrica con remolque solar: 3.890 km por España.' },
   BDFNT02K2JCL25BD: { Visual: Movilidad.VisualTriciclosReparto, fondo: f(Movilidad, 'VisualTriciclosReparto'), orden: 4,
     texto: 'Reparto urbano en triciclos eléctricos cargados con sol.' },
   BDFMWAI4PYUAC65: { Visual: Movilidad.VisualCompeticionSolar, fondo: f(Movilidad, 'VisualCompeticionSolar'), orden: 5,
