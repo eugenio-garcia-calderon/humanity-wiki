@@ -11,6 +11,12 @@
       "ruta": "src/components/sitio/NoticiasSitio.tsx",
       "motivo": "medios compactos",
       "desde": "2026-12-12T17:04:39.012Z"
+    },
+    {
+      "agente": "prog1",
+      "ruta": "src/components/sitio/VideosSitio.tsx",
+      "motivo": "vídeos al instante",
+      "desde": "2026-12-12T17:04:41.279Z"
     }
   ]
 }
