@@ -1,13 +1,13 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as EventoPuntero, type ReactNode, type RefObject } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Plus } from 'lucide-react';
 import { cn } from '../../../utils/cn';
 import { miniatura } from '../../../utils/miniatura';
 import { HERRAMIENTAS, AREAS, areaDeIcono } from '../disenoUno/herramientas';
 import { plano, sinInnovacion, type Destino, type FilaPortada, type GrupoPortada, type TextosTarjeta, type VisionArea } from '../disenoUno/PortadaDisenoUno';
 import type { ConfigPrincipios } from '../PrincipiosSitio';
 import type { EstadoTarjeta } from '../../tablas/TarjetaPortada';
-import type { DatosPortada } from '../portadaEscaparate';
+import type { DatosPortada, ProyectoPortada } from '../portadaEscaparate';
 import { EmblemaArea, EmblemaPrincipio } from '../disenoTres/emblemas';
 import { MARCA } from '../disenoTres/marca';
 import { Ajustado } from '../disenoTres/ajustado';
@@ -39,6 +39,8 @@ const MapaComunidades = lazy(() => import('../disenoTres/MapaComunidades'));
 //    place to the large circle: the way from where you were to where you are. Inside, the area's projects are
 //    circles on a ring round the area's heart, joined by their own star. Tapping the small geometry, its logo or
 //    another of its areas goes back or moves on; Escape goes back.
+//  · Tapping a project (2026-12-12, later) inflates it in place, from its own circle to the whole area's circle, with
+//    its picture, state, year, line and «Conocer más» to its page. Escape or «← área» closes it.
 //  · Wide screens put the small geometry at the left and the large circle at the right; tall ones put it on top.
 //
 // Units: `cqmin`, 1% of the stage's shorter side, measured from the stage's centre. The geometry itself is drawn in a
@@ -151,6 +153,10 @@ export default function PortadaDisenoCuatro({ grupos, beneficiarias, destino, no
     return lista.map((s, i) => ({ ...s, angulo: -90 + (i * 360) / Math.max(lista.length, 1) }));
   }, [grupos]);
   const angulos = useMemo(() => secciones.map(s => s.angulo), [secciones]);
+  // What the home page knows of each project (year, state, description, picture), by its row: for the project that
+  // inflates inside its area (2026-12-12, Eugenio: «sin cambiar de pantalla… se expanda de nuevo el círculo y me
+  // muestre la información más relevante de ese proyecto»).
+  const infoDe = useMemo(() => new Map((portada?.proyectos || []).filter(p => p.fila).map(p => [p.fila!, p])), [portada]);
   const radio = radioDe(secciones.length);
   const lista = (principios?.lista || []).filter(p => p && p.titulo);
 
@@ -268,7 +274,7 @@ export default function PortadaDisenoCuatro({ grupos, beneficiarias, destino, no
             style={{ left: `calc(50% + ${r2(burbuja.c.x)}cqmin)`, top: `calc(50% + ${r2(burbuja.c.y)}cqmin)`, width: `${r2(burbuja.R * 2)}cqmin` }}
             data-burbuja={previa.area}>
             <Burbuja s={previa} abierta={enfocada} rayo={enfocada ? rayo : null} volver={() => elegir(null)}
-              destino={destino} nombreFila={nombreFila} estadoDe={estadoDe} textosDe={textosDe} />
+              destino={destino} nombreFila={nombreFila} estadoDe={estadoDe} textosDe={textosDe} infoDe={infoDe} />
           </div>
         )}
 
@@ -441,12 +447,25 @@ function Centro({ modo, logo, marca, principios, titulo, derecho, abrir, cerrar,
 }
 
 // ── The chosen area, inflated: its heart in the middle, its projects round it ──
-function Burbuja({ s, abierta, rayo, volver, destino, nombreFila, estadoDe, textosDe }: {
+function Burbuja({ s, abierta, rayo, volver, destino, nombreFila, estadoDe, textosDe, infoDe }: {
   s: Seccion; abierta: boolean; rayo: ReturnType<typeof haz>; volver: () => void;
   destino: (f: FilaPortada) => Destino | null; nombreFila: (f: FilaPortada) => string; estadoDe?: EstadoDe; textosDe?: TextosDe;
+  infoDe: Map<string, ProyectoPortada>;
 }) {
   const sitios = useMemo(() => anilloProyectos(s.filas.length), [s.filas.length]);
   const nombre = s.nombre.length > 14 ? s.corto : s.nombre;
+  // The project inflated inside the area, if any. Closing the area, or changing it, closes it too.
+  const [abierto, setAbierto] = useState<string | null>(null);
+  useEffect(() => { setAbierto(null); }, [s.id, abierta]);
+  // Escape closes the project first, and only then the area (this listener runs in the capture phase, before the
+  // stage's own one, and stops it).
+  useEffect(() => {
+    if (!abierto) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); setAbierto(null); } };
+    window.addEventListener('keydown', esc, true);
+    return () => window.removeEventListener('keydown', esc, true);
+  }, [abierto]);
+  const jAbierto = abierto ? s.filas.findIndex(f => f.id === abierto) : -1;
   return (
     <>
       {/* The beam from its empty place in the small geometry */}
@@ -477,17 +496,86 @@ function Burbuja({ s, abierta, rayo, volver, destino, nombreFila, estadoDe, text
         </span>
       </button>
       {s.filas.map((f, j) => (
-        <ProyectoCirculo key={`${s.id}-${f.id}`} fila={f} j={j} sitio={sitios[j]} abierta={abierta}
-          destino={destino} nombreFila={nombreFila} estadoDe={estadoDe} textosDe={textosDe} />
+        <ProyectoCirculo key={`${s.id}-${f.id}`} fila={f} j={j} sitio={sitios[j]} abierta={abierta && !abierto}
+          destino={destino} nombreFila={nombreFila} estadoDe={estadoDe} textosDe={textosDe} abrir={() => setAbierto(f.id)} />
       ))}
+      {jAbierto >= 0 && (
+        <ProyectoInflado key={abierto} fila={s.filas[jAbierto]} sitio={sitios[jAbierto]} area={s.nombre} info={infoDe.get(s.filas[jAbierto].id) || null}
+          destino={destino} nombreFila={nombreFila} estadoDe={estadoDe} textosDe={textosDe} cerrar={() => setAbierto(null)} />
+      )}
     </>
   );
 }
 
+// ── A project, inflated in place: it grows from its own circle until it fills the area's circle ──
+// Eugenio: «al pinchar… en fábrica, casas ecológicas, que sin cambiar de pantalla, sin que cargue otra página, se
+// expanda de nuevo el círculo y me muestre la información más relevante de ese proyecto… Luego obviamente tendrá que
+// haber un conocer más y que ya te lleva a la página completa.» The picture in its own colours (the small circles tone
+// it in gold), the name, its state, its year and its areas, its line, «Conocer más» and the way back to the area.
+function ProyectoInflado({ fila, sitio, area, info, destino, nombreFila, estadoDe, textosDe, cerrar }: {
+  fila: FilaPortada; sitio: { x: number; y: number; rho: number }; area: string; info: ProyectoPortada | null;
+  destino: (f: FilaPortada) => Destino | null; nombreFila: (f: FilaPortada) => string; estadoDe?: EstadoDe; textosDe?: TextosDe;
+  cerrar: () => void;
+}) {
+  const [crecido, setCrecido] = useState(false);
+  const volverRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => { const t = requestAnimationFrame(() => setCrecido(true)); return () => cancelAnimationFrame(t); }, []);
+  useEffect(() => { if (crecido) volverRef.current?.focus({ preventScroll: true }); }, [crecido]);
+  const h = HERRAMIENTAS[fila.id];
+  const tx = textosDe?.(fila);
+  const titulo = tx?.titulo || h?.titulo || nombreFila(fila);
+  const estado = estadoDe?.(fila) || null;
+  const texto = tx?.frase || info?.descripcion || fila.pagina?.descripcion || fila.pagina?.resumen || h?.texto || '';
+  const img = info?.portada || fila.pagina?.imagen || null;
+  const enc = fila.pagina?.encuadre;
+  const dest = destino(fila);
+  const areas = (info?.areas || []).filter(a => a && a.toLowerCase() !== area.toLowerCase()).slice(0, 2);
+  // From its own circle (position and size) to the whole area's circle.
+  const desde = `translate(${r2(sitio.x - 50)}%, ${r2(sitio.y - 50)}%) scale(${r2(sitio.rho / 50)})`;
+  const boton = 'inline-flex items-center gap-[0.35em] rounded-full font-black outline-none focus-visible:ring-4 focus-visible:ring-[var(--amarillo)]';
+  const conocer = <>Conocer más <ArrowUpRight className="h-[1.1em] w-[1.1em]" /></>;
+  return (
+    <div role="dialog" aria-modal="false" aria-label={titulo} data-proyecto-abierto={fila.id}
+      className="absolute inset-0 z-30 overflow-hidden rounded-full [container-type:inline-size] motion-reduce:transition-none"
+      style={{
+        transform: crecido ? 'translate(0,0) scale(1)' : desde, opacity: crecido ? 1 : 0.4,
+        transition: 'transform 700ms cubic-bezier(0.22,1,0.36,1), opacity 350ms ease-out',
+        background: 'radial-gradient(circle at 50% 38%, rgb(60 45 118), rgb(18 13 38) 78%)',
+        boxShadow: '0 0 0 2px rgb(252 228 56), 0 0 70px -10px rgb(236 210 130 / 0.6)',
+      }}>
+      <div className={cn('absolute inset-[11%] flex flex-col items-center justify-center text-center transition-opacity duration-300', crecido ? 'opacity-100 delay-300' : 'opacity-0')}>
+        {(h || img) && (
+          <span className="relative block aspect-[16/9] w-[64%] shrink-0 overflow-hidden rounded-[3cqi] shadow-lg ring-2 ring-[var(--oro)]/70">
+            {h ? <span className={cn('absolute inset-0', h.fondo)}><h.Visual /></span>
+              : <img src={miniatura(img!, 800)} alt="" decoding="async" draggable={false} className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: `${enc?.x ?? 50}% ${enc?.y ?? 40}%` }} />}
+          </span>
+        )}
+        <h3 className="mt-[3cqi] w-full font-black leading-[1.05] tracking-tight text-[var(--crema)]" style={{ fontSize: titulo.length > 34 ? '5cqi' : '6.2cqi' }}>{titulo}</h3>
+        <p className="mt-[1.6cqi] flex flex-wrap items-center justify-center gap-[1.2cqi] font-bold text-[var(--oro)]" style={{ fontSize: '2.9cqi' }}>
+          {estado && <span className="inline-flex items-center gap-[0.4em] rounded-full bg-white/10 px-[0.7em] py-[0.2em] ring-1 ring-[var(--oro)]/40"><span aria-hidden className="inline-block h-[0.6em] w-[0.6em] rounded-full" style={{ background: estado.color || 'var(--amarillo)' }} />{estado.label}</span>}
+          {info?.ano && <span className="rounded-full bg-white/10 px-[0.7em] py-[0.2em] ring-1 ring-[var(--oro)]/40">Desde {info.ano}</span>}
+          {areas.map(a => <span key={a} className="rounded-full bg-white/10 px-[0.7em] py-[0.2em] ring-1 ring-[var(--oro)]/40">{a}</span>)}
+        </p>
+        {texto && <p className="mt-[2cqi] line-clamp-4 w-[92%] font-medium leading-snug text-[var(--crema)]/85" style={{ fontSize: '3.3cqi' }}>{texto}</p>}
+        <div className="mt-[3cqi] flex flex-wrap items-center justify-center gap-[2cqi]" style={{ fontSize: '3.2cqi' }}>
+          {dest && (dest.fuera
+            ? <a href={dest.href} className={cn(boton, 'bg-[rgb(252_228_56)] px-[1.1em] py-[0.55em] text-[rgb(46_34_92)] hover:bg-white')}>{conocer}</a>
+            : <Link to={dest.href} className={cn(boton, 'bg-[rgb(252_228_56)] px-[1.1em] py-[0.55em] text-[rgb(46_34_92)] hover:bg-white')}>{conocer}</Link>)}
+          <button ref={volverRef} type="button" onClick={cerrar} className={cn(boton, 'px-[1em] py-[0.55em] text-[var(--crema)] ring-1 ring-[var(--oro)]/60 hover:bg-white/10')}>
+            <ArrowLeft className="h-[1.1em] w-[1.1em]" /> {area}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ── A project: a circle of the open area, with its picture toned in gold and its name ──
-function ProyectoCirculo({ fila, j, sitio, abierta, destino, nombreFila, estadoDe, textosDe }: {
+function ProyectoCirculo({ fila, j, sitio, abierta, nombreFila, estadoDe, textosDe, abrir }: {
   fila: FilaPortada; j: number; sitio: { x: number; y: number; rho: number }; abierta: boolean;
   destino: (f: FilaPortada) => Destino | null; nombreFila: (f: FilaPortada) => string; estadoDe?: EstadoDe; textosDe?: TextosDe;
+  /** Inflates it in place (`ProyectoInflado`); its page is one more tap away, «Conocer más». */
+  abrir: () => void;
 }) {
   const h = HERRAMIENTAS[fila.id];
   const tx = textosDe?.(fila);
@@ -495,7 +583,6 @@ function ProyectoCirculo({ fila, j, sitio, abierta, destino, nombreFila, estadoD
   const estado = estadoDe?.(fila) || null;
   const img = fila.pagina?.imagen || null;
   const enc = fila.pagina?.encuadre;
-  const dest = destino(fila);
   const dibujo: ReactNode = h
     ? <span className={cn('absolute inset-0', h.fondo)}><h.Visual /></span>
     : img
@@ -512,6 +599,12 @@ function ProyectoCirculo({ fila, j, sitio, abierta, destino, nombreFila, estadoD
   const contenido = (
     <>
       <span aria-hidden className="absolute inset-[5%] rounded-full ring-1 ring-[var(--oro)]/20" />
+      {/* On hover, the sign that there is more behind: a dashed ring turning on the rim and a «+ Ver» at the foot
+          (Eugenio: «al hacer hover… se vea que algo hay detrás de ellos»). */}
+      <span aria-hidden className="pointer-events-none absolute -inset-[4%] rounded-full border-[0.6cqi] border-dashed border-[rgb(252_228_56)] opacity-0 transition-opacity duration-300 group-hover:animate-[spin_9s_linear_infinite] group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:group-hover:animate-none" />
+      <span aria-hidden className="pointer-events-none absolute bottom-[7%] left-1/2 inline-flex -translate-x-1/2 translate-y-[30%] items-center gap-[0.25em] rounded-full bg-[rgb(252_228_56)] px-[0.7em] py-[0.25em] font-black text-[rgb(46_34_92)] opacity-0 shadow-md transition-[opacity,transform] duration-300 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100" style={{ fontSize: '8.5cqi' }}>
+        <Plus className="h-[1em] w-[1em]" strokeWidth={3} /> Ver
+      </span>
       {dibujo && (
         <span className="absolute left-1/2 top-[19%] block aspect-[5/2] w-[74%] -translate-x-1/2 overflow-hidden rounded-[0.5rem] ring-1 ring-[var(--oro)]/40" style={{ filter: 'url(#luz-oro-duotono)' }}>
           {dibujo}
@@ -525,15 +618,12 @@ function ProyectoCirculo({ fila, j, sitio, abierta, destino, nombreFila, estadoD
       </span>
     </>
   );
-  const clases = 'pointer-events-auto absolute aspect-square -translate-x-1/2 -translate-y-1/2 rounded-full outline-none [container-type:inline-size] transition-[transform,box-shadow] duration-300 hover:scale-[1.07] hover:shadow-[0_0_0_2px_rgb(252_228_56),0_0_30px_-4px_rgb(236_210_130/0.7)] focus-visible:ring-4 focus-visible:ring-[var(--amarillo)] shadow-[0_0_0_1.5px_rgb(236_210_130/0.8)]';
+  const clases = 'group pointer-events-auto absolute aspect-square -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-full outline-none [container-type:inline-size] transition-[transform,box-shadow] duration-300 hover:scale-[1.1] hover:shadow-[0_0_0_2px_rgb(252_228_56),0_0_34px_-2px_rgb(252_228_56/0.75)] focus-visible:ring-4 focus-visible:ring-[var(--amarillo)] shadow-[0_0_0_1.5px_rgb(236_210_130/0.8)]';
   const lugar: CSSProperties = { left: `${r2(sitio.x)}%`, top: `${r2(sitio.y)}%`, width: `${r2(sitio.rho * 2)}%`, background: 'radial-gradient(circle at 50% 40%, rgb(48 36 96), rgb(20 14 42) 75%)' };
-  const etiqueta = `${titulo}${estado ? ` (${estado.label})` : ''}: ver más`;
-  const resumen = tx?.frase || h?.texto || fila.pagina?.descripcion || undefined;
+  const etiqueta = `${titulo}${estado ? ` (${estado.label})` : ''}: abrir aquí`;
   return (
     <div className={cn('absolute inset-0 z-20', abierta ? 'pointer-events-none' : 'pointer-events-none [&_*]:!pointer-events-none')} style={brote} data-proyecto={fila.id}>
-      {!dest ? <span className={clases} style={lugar} title={resumen} role="img" aria-label={etiqueta}>{contenido}</span>
-        : dest.fuera ? <a href={dest.href} className={clases} style={lugar} title={resumen} aria-label={etiqueta} tabIndex={abierta ? 0 : -1}>{contenido}</a>
-        : <Link to={dest.href} className={clases} style={lugar} title={resumen} aria-label={etiqueta} tabIndex={abierta ? 0 : -1}>{contenido}</Link>}
+      <button type="button" onClick={abrir} className={clases} style={lugar} aria-label={etiqueta} tabIndex={abierta ? 0 : -1}>{contenido}</button>
     </div>
   );
 }
