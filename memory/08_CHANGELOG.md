@@ -14110,3 +14110,8 @@ personas… van apareciendo ramas… energía… movilidad… economía… comun
 - Migration 0270 hid nothing: it searched a title made from Eugenio's description («competición de vehículos solares»)
   while the real one is «Competición para el desarrollo de un Vehículo Eficiente y Solar de código abierto». Seen in
   the deploy log («0 fila(s)»). `0271_ocultar_competicion_bis.sql` goes by its row id, read from the live data.
+
+### 2026-12-12 — Aeromóvil: «Acuerdo», the development agreement for the first prototype
+- Meeting of Eugenio and María Roca: the first vehicle is the four-wheel faired bicycle (EPAC: 250 W nominal, peak up to 1.500 W through the controller, legal by locked limits), built by Tony Mira. They asked for a list of requirements for the maker, a payment plan (start / during / delivery), start and end dates, an IP and commercial agreement, open-book work, sliders and an export with the concrete numbers, balanced between both sides.
+- New whole-page tab «Acuerdo» after «Compras» (`acuerdo/PaginaAcuerdo.tsx`), owner-only: parties, the vehicle asked for, 30 switchable requirements in six groups (`acuerdo/exigencias.ts`), dates, price (materials at cost + hours), payments (signing / milestones / delivery / warranty retention) with dates and amounts, delay penalty and early bonus, acceptance and warranty, open book, IP (ours / shared / the maker's, open hardware, right of first refusal, royalty), confidentiality, exit, free notes. A balance meter (`equilibrio`, our heuristic over six factors) says who carries more risk. «Ver el acuerdo» / «Descargar» / «Copiar texto» build the 15-clause document (`documento`).
+- Stored in the private file (`aeromovil_expediente`, key `acuerdo-prototipo`). `scripts/acuerdo.ts` must end «Todo OK».

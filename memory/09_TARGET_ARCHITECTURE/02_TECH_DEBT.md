@@ -1285,3 +1285,7 @@ Each deploy builds an image with only the new `dist/`, so a tab opened before it
   unless they were checked another way); `navegador.ts` makes a random one per start (its signatures die on every
   deploy). `/redes` derives its key from CLAVE_MAESTRA instead. Fix: a `SESSION_SECRET` GitHub secret plus its `if` line
   in `deploy.yml`, then remove the fallback in `google.ts`. About 15 minutes, and it needs Eugenio to create the secret.
+
+### 2026-12-12 — «Acuerdo»: one agreement, no history
+- One key holds one agreement: a second maker or a second prototype would overwrite it (≈ 30 min to key it by name, `acuerdo-<slug>`). A save replaces the value with no history, so there is no record of who changed a term and when; the day it is signed, export it and keep the file.
+- The legal requirements repeat in prose what `homologacion/normas.ts` says of the EPAC; if a rule changes there, change `acuerdo/exigencias.ts` too (no shared source yet: ≈ 1 h to read the texts from `REQUISITOS`).

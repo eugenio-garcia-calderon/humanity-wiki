@@ -22,7 +22,9 @@ export type IdDepartamento =
   // 2026-11-17: «Mano de obra», the labour's tab (precios/PanelManoObra.tsx), the same kind of tab as «Masas»
   | 'manoobra'
   // 2026-11-27: «Compras», the purchasing tab (compras/PaginaCompras.tsx), a whole page like «Homologación»
-  | 'compras';
+  | 'compras'
+  // 2026-12-12: «Acuerdo», the development agreement with the maker (acuerdo/PaginaAcuerdo.tsx), a whole page, owner-only
+  | 'acuerdo';
 
 export interface Tarea {
   titulo: string;

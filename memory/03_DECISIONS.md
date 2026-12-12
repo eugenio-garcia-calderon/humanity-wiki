@@ -2720,3 +2720,8 @@ Eugenio wants to edit the texts and colours of «La pirámide del amor» and «L
   minutes becomes an error that says it may have gone out, rather than being retried (retrying could post twice).
 - **E-mail campaigns will go through Cloudflare Email Sending** (Eugenio, 18:40), in growing daily batches, opt-in only,
   from a dedicated sender (proposed boletin@lighthumanity.org). Phase 2.
+
+### 2026-12-12 — «Acuerdo» lives in the private file, not in a public page
+- The terms of a negotiation with a named person (price, hours, royalty) are not public: the tab shows a lock to visitors and the values go to the owner-only `aeromovil_expediente` (key `acuerdo-prototipo`), the same store as Compras' marks. Alternative: a public calculator with values in localStorage (anyone could play with it, but one device only and nothing Claude can read). The defaults in the code are generic starting points.
+- The document is markdown sections rendered by `homologacion/epac/exportar.ts` (`paginaHtml`): one renderer for every exported paper of the Aeromóvil. It is a draft to negotiate, and both the page and the document say to have a lawyer read it.
+- Defaults chosen so the balance meter reads «Equilibrado» (30 % at signing, 40 % in 3 milestones, 25 % at delivery, 5 % retained; IP to Luz & Humanidad compensated by a 3 % royalty for 5 years and 3 years of right of first refusal; 5 % handling on materials). The meter is ours, not a legal measure.
