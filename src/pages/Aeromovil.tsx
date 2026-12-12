@@ -32,7 +32,7 @@
 // slider/selector/block controls in controles.tsx. This page keeps the layout, the state and the 3D toolbar.
 import { Fragment, Suspense, lazy, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { ShoppingCart, Armchair, BatteryCharging, Box, Fuel, Car, Route as RutaIcono, Warehouse, Camera, ChevronDown, CircleDot, ClipboardList, Factory, Weight, Hammer, Frame, Layers3, Lightbulb, ShieldCheck, Zap, GitCompare, X, DoorOpen, Download, Gauge, Layers, ListChecks, Map as MapIcon, Maximize2, Minimize2, Ruler, Package, Ship, Wrench, Wind, GitBranch } from 'lucide-react';
+import { ShoppingCart, Handshake, Armchair, BatteryCharging, Box, Fuel, Car, Route as RutaIcono, Warehouse, Camera, ChevronDown, CircleDot, ClipboardList, Factory, Weight, Hammer, Frame, Layers3, Lightbulb, ShieldCheck, Zap, GitCompare, X, DoorOpen, Download, Gauge, Layers, ListChecks, Map as MapIcon, Maximize2, Minimize2, Ruler, Package, Ship, Wrench, Wind, GitBranch } from 'lucide-react';
 import { Button } from '../components/ui/core';
 import { cn } from '../utils/cn';
 import { Visor3D, CAPAS, type CapaId, type Vista, type VisorHandle } from '../components/aeromovil/Visor3D';
@@ -97,6 +97,7 @@ import { PanelHomologacion, ResumenHomologacion } from '../components/aeromovil/
 import { PaginaHomologacion } from '../components/aeromovil/homologacion/PaginaHomologacion';
 // (2026-11-27) «Compras»: the whole-page purchasing department, starting with the body shell (compras/)
 import { PaginaCompras } from '../components/aeromovil/compras/PaginaCompras';
+import { PaginaAcuerdo } from '../components/aeromovil/acuerdo/PaginaAcuerdo';
 import { PanelSubsistema, ResumenPartes } from '../components/aeromovil/partes/PanelSubsistema';
 import { NOMBRE_DEP, esSub, partesDePestana, pestanaDe, SIN_PIEZA, subsistema, tieneSub } from '../components/aeromovil/partes/subsistemas';
 import { GaleriaComponentes } from '../components/aeromovil/galeria/Galeria';
@@ -181,7 +182,7 @@ function cargarParametros(): Parametros {
   return PARAMETROS_POR_DEFECTO;
 }
 
-const ICONO_DEP: Record<IdPestana, typeof Box> = { consumos: Fuel, proyecto: ClipboardList, masas: Weight, manoobra: Hammer, compras: ShoppingCart, carroceria: Car, chasis: Frame, rodaje: CircleDot, propulsion: Zap, energia: BatteryCharging, interior: Armchair, accesos: DoorOpen, luces: Lightbulb, fabricacion: Factory, homologacion: ShieldCheck };
+const ICONO_DEP: Record<IdPestana, typeof Box> = { consumos: Fuel, proyecto: ClipboardList, masas: Weight, manoobra: Hammer, compras: ShoppingCart, acuerdo: Handshake, carroceria: Car, chasis: Frame, rodaje: CircleDot, propulsion: Zap, energia: BatteryCharging, interior: Armchair, accesos: DoorOpen, luces: Lightbulb, fabricacion: Factory, homologacion: ShieldCheck };
 /** Qué capas del 3D son de cada departamento (para «Mostrar solo …»). Sin entrada = se ve todo. */
 // (2026-11-27) «Chasis y carrocería» is one tab: the body's layers and the frame's
 const CAPAS_DEP: Partial<Record<IdDepartamento, CapaId[]>> = {
@@ -200,7 +201,7 @@ const CAPAS_DEP_TRICICLO: Record<DepTriciclo, CapaId[]> = {
 const PESTANA_HOMOLOGACION = { id: 'homologacion' as IdDepartamento, lema: 'la categoría europea que le toca, lo que cumple y lo que no, y el margen que queda de masa, potencia y velocidad' };
 const VISTAS_NOMBRE: Record<Vista, string> = { iso: '3/4', side: 'Lateral', top: 'Planta', front: 'Frontal', back: 'Trasera' };
 const SOLO_DEP: Partial<Record<IdDepartamento, string>> = { carroceria: 'el chasis y la carrocería', chasis: 'el chasis', rodaje: 'el rodaje', propulsion: 'el motor', energia: 'la batería', interior: 'el interior', accesos: 'los accesos', luces: 'la carrocería' };
-const NOMBRE_CORTO: Record<IdPestana, string> = { consumos: 'Consumos', proyecto: 'Proyecto', masas: 'Masas', manoobra: 'Mano de obra', compras: 'Compras', carroceria: 'Chasis y carrocería', chasis: 'Chasis', rodaje: 'Rodaje', propulsion: 'Motor', energia: 'Batería', interior: 'Interior', accesos: 'Accesos', luces: 'Luces', fabricacion: 'Fabricación', homologacion: 'Homologación' };
+const NOMBRE_CORTO: Record<IdPestana, string> = { consumos: 'Consumos', proyecto: 'Proyecto', masas: 'Masas', manoobra: 'Mano de obra', compras: 'Compras', acuerdo: 'Acuerdo', carroceria: 'Chasis y carrocería', chasis: 'Chasis', rodaje: 'Rodaje', propulsion: 'Motor', energia: 'Batería', interior: 'Interior', accesos: 'Accesos', luces: 'Luces', fabricacion: 'Fabricación', homologacion: 'Homologación' };
 
 /**
  * The departments as a row of tabs IN the top bar (2026-11-12, Eugenio: «Me gustaba cómo estaba antes el menú de
@@ -442,7 +443,7 @@ export default function Aeromovil() {
   // (2026-11-17: the aerodynamics now lives inside «Carrocería»: a remembered tab that is not a department, such as an old
   // «aerodinamica»/«tunel» one, opens «Carrocería» instead of an empty panel)
   // (2026-11-17: and «masas», which is a tab and not a department; the Aeromóvil 1, which has no such tab, opens «Proyecto» for it)
-  const [dep, setDep] = useState<IdPestana>(() => { try { const g = localStorage.getItem('aeromovil.departamento'); return g && (g === 'masas' || g === 'consumos' || g === 'manoobra' || g === 'compras' || DEPARTAMENTOS.some(d => d.id === g)) ? g as IdPestana : 'carroceria'; } catch { return 'carroceria'; } });
+  const [dep, setDep] = useState<IdPestana>(() => { try { const g = localStorage.getItem('aeromovil.departamento'); return g && (g === 'masas' || g === 'consumos' || g === 'manoobra' || g === 'compras' || g === 'acuerdo' || DEPARTAMENTOS.some(d => d.id === g)) ? g as IdPestana : 'carroceria'; } catch { return 'carroceria'; } });
   useEffect(() => { try { localStorage.setItem('aeromovil.departamento', dep); } catch { /* sin memoria */ } }, [dep]);
   // «Ver solo …» (round 3 interior, 2026-11-12): leaves only the department's layers; turning it off (or going to
   // «Proyecto», or to another tab) puts back the layers as they were before it was pressed.
@@ -467,7 +468,7 @@ export default function Aeromovil() {
   };
   const elegirSub = (s: IdSub | 'resumen') => { setSubs(a => ({ ...a, [dep]: s })); verSolo(true); };
   const subActual = subDe(dep);
-  const capasSolo = (d: IdPestana): CapaId[] | undefined => d === 'consumos' ? undefined : P.disposicion === 'triciclo' || P.disposicion === 'basculante' ? (d === 'proyecto' || d === 'masas' || d === 'manoobra' || d === 'compras' ? undefined : P.disposicion === 'triciclo' && tieneSub(d) && esSub(subDe(d)) ? subsistema(subDe(d) as IdSub).capas : CAPAS_DEP_TRICICLO[d as DepTriciclo]) : CAPAS_DEP[d];
+  const capasSolo = (d: IdPestana): CapaId[] | undefined => d === 'consumos' ? undefined : P.disposicion === 'triciclo' || P.disposicion === 'basculante' ? (d === 'proyecto' || d === 'masas' || d === 'manoobra' || d === 'compras' || d === 'acuerdo' ? undefined : P.disposicion === 'triciclo' && tieneSub(d) && esSub(subDe(d)) ? subsistema(subDe(d) as IdSub).capas : CAPAS_DEP_TRICICLO[d as DepTriciclo]) : CAPAS_DEP[d];
   // entering a department (or changing vehicle) isolates it again, even if the last one was shown whole
   useEffect(() => { setSoloDep(true); }, [dep, P.disposicion]);
   useEffect(() => {
@@ -581,12 +582,14 @@ export default function Aeromovil() {
   // (2026-11-17: and «Masas», the masses' own tab; and «Homologación», next to «Interior»)
   // (2026-11-17) «Consumos» is the Triciclo family's: on the Basculante it opens «Batería», where its consumption still is
   // (2026-11-17, «precios») and «Mano de obra», the labour's tab
-  const depTri: DepTriciclo | 'proyecto' | 'masas' | 'homologacion' | 'consumos' | 'manoobra' | 'compras' = dep === 'consumos' ? (esTri ? 'consumos' : 'energia') : dep === 'chasis' ? 'carroceria' : dep === 'proyecto' || dep === 'masas' || dep === 'homologacion' || dep === 'manoobra' || dep === 'compras' || (DEPS_TRICICLO as string[]).includes(dep) ? dep as DepTriciclo | 'proyecto' | 'masas' | 'homologacion' | 'manoobra' | 'compras' : 'carroceria';
+  const depTri: DepTriciclo | 'proyecto' | 'masas' | 'homologacion' | 'consumos' | 'manoobra' | 'compras' | 'acuerdo' = dep === 'consumos' ? (esTri ? 'consumos' : 'energia') : dep === 'chasis' ? 'carroceria' : dep === 'proyecto' || dep === 'masas' || dep === 'homologacion' || dep === 'manoobra' || dep === 'compras' || dep === 'acuerdo' || (DEPS_TRICICLO as string[]).includes(dep) ? dep as DepTriciclo | 'proyecto' | 'masas' | 'homologacion' | 'manoobra' | 'compras' | 'acuerdo' : 'carroceria';
   // (2026-11-24) the «Homologación» tab takes the whole page: no garage, no 3D view, no side panel (homologacion/PaginaHomologacion.tsx)
   const homologando = (esA1 && dep === 'homologacion') || (porDeps && depTri === 'homologacion');
   // (2026-11-27) «Compras» takes the whole page too, on every vehicle with department tabs (compras/PaginaCompras.tsx)
   const comprando = (esA1 || porDeps) && dep === 'compras';
-  const paginaEntera = homologando || comprando;
+  // (2026-12-12) «Acuerdo»: the development agreement with the maker, a whole page too (acuerdo/PaginaAcuerdo.tsx)
+  const acordando = (esA1 || porDeps) && dep === 'acuerdo';
+  const paginaEntera = homologando || comprando || acordando;
   // the masses of the design (LadoResumen.tsx): the «Masas» tab, and the 3D's centre of gravity while it is open
   const masas = useMasas(paraCalcular, res);
   useEffect(() => { if (porDeps && dep !== depTri) setDep(depTri); }, [porDeps, dep, depTri]);
@@ -776,6 +779,8 @@ export default function Aeromovil() {
     : DEPARTAMENTOS.filter(d => d.id !== 'chasis').map(d => ({ ...d, lema: lemaTab(d.id, x => departamento(x as IdDepartamento).lema) }));
   // (2026-11-27) «Compras» last, on every vehicle with department tabs
   const PESTANA_COMPRAS = { id: 'compras' as IdDepartamento, lema: 'qué hay que comprar y a quién: el carenado, todas las opciones encontradas, clasificadas con precio, pros y contras' };
+  // (2026-12-12, reunión con María Roca) «Acuerdo» after «Compras»: the development agreement for the prototype, owner-only
+  const PESTANA_ACUERDO = { id: 'acuerdo' as IdDepartamento, lema: 'el acuerdo de desarrollo del prototipo con el fabricante: exigencias, fechas, pagos, propiedad intelectual y libro abierto' };
 
   return (
     <div className="min-h-screen bg-slate-100 text-slate-900">
@@ -791,7 +796,7 @@ export default function Aeromovil() {
             alNuevo={() => { setP(PARAMETROS_POR_DEFECTO); setActual(null); cargarDisenoPorDefecto().then(d => { if (d) { setP(deDiseno(d.parametros || {})); setActual(null); } }); }}
             alGuardado={alGuardado} />
           {(esA1 || porDeps)
-            ? <PestanasDepartamento lista={porDeps ? [...pestanas, PESTANA_HOMOLOGACION, PESTANA_COMPRAS] : [...pestanas, PESTANA_COMPRAS]} kg={porDeps ? unirTab(kgPorDepartamento(res)) : null} consumo={consumoPestana} extra={coste ? { manoobra: eur(coste.manoObra) } : undefined} precio={coste ? { ...Object.fromEntries(Object.entries(unirTab(coste.precios.porDep as Partial<Record<string, number>>)!).filter(([, v]) => (v ?? 0) > 0).map(([d, v]) => [d, eur(v ?? 0)])), proyecto: eur(coste.total) } : undefined} dep={seccion === 'diseno' ? (porDeps ? depTri : dep) : null} alElegir={d => { setDep(d); setSoloDep(true); if (seccion !== 'diseno') navegar('/aeromovil'); }} />
+            ? <PestanasDepartamento lista={porDeps ? [...pestanas, PESTANA_HOMOLOGACION, PESTANA_COMPRAS, PESTANA_ACUERDO] : [...pestanas, PESTANA_COMPRAS, PESTANA_ACUERDO]} kg={porDeps ? unirTab(kgPorDepartamento(res)) : null} consumo={consumoPestana} extra={coste ? { manoobra: eur(coste.manoObra) } : undefined} precio={coste ? { ...Object.fromEntries(Object.entries(unirTab(coste.precios.porDep as Partial<Record<string, number>>)!).filter(([, v]) => (v ?? 0) > 0).map(([d, v]) => [d, eur(v ?? 0)])), proyecto: eur(coste.total) } : undefined} dep={seccion === 'diseno' ? (porDeps ? depTri : dep) : null} alElegir={d => { setDep(d); setSoloDep(true); if (seccion !== 'diseno') navegar('/aeromovil'); }} />
             : null}
           <div className="flex-1 sm:hidden" />
           {!(esA1 || porDeps) && <div className="hidden flex-1 sm:block" />}
@@ -814,6 +819,7 @@ export default function Aeromovil() {
         {comprando && paraCalcular.tipo === 'triciclo' && <ComprasComponentes P={P} precios={coste?.precios ?? null} modelo={paraCalcular} res={res}
           alAbrir={(tab, sub) => { setSubs(a => ({ ...a, [tab]: sub })); setDep(tab as IdDepartamento); window.scrollTo({ top: 0 }); }} />}
         {comprando && <PaginaCompras puedeDecidir={!!dueno?.puedeDecidir} />}
+        {acordando && <PaginaAcuerdo puedeDecidir={!!dueno?.puedeDecidir} diseno={{ nombre: actual?.nombre ?? null, kgVacio: masas?.estados[0]?.cg.masa ?? null, materiales: coste?.materiales ?? null, manoObra: coste?.manoObra ?? null }} />}
         <div className={cn('min-w-0', paginaEntera && 'hidden')}>
         {/* (2026-11-30, Eugenio: «arriba del todo de cada sección … los componentes que ya incorpora el vehículo … en formato de Galería») the
             department's components as a gallery on top (galeria/); it replaces the row of part tabs of 2026-11-24 (a card = a part) */}
@@ -1107,14 +1113,14 @@ export default function Aeromovil() {
             /* (2026-11-17) «Mano de obra»: the labour's tab (precios/PanelManoObra.tsx) */
             : porDeps && depTri === 'manoobra' ? (coste ? <PanelManoObra c={coste} P={P} set={set} /> : null)
             /* (2026-11-27) «Compras» is a whole page: its side panel stays empty (hidden) */
-            : dep === 'compras' ? null
+            : dep === 'compras' || dep === 'acuerdo' ? null
             /* (2026-11-17) «Masas» and «Proyecto» of the vehicles with departments: their own panels (LadoResumen.tsx) */
             : porDeps && (depTri === 'masas' || depTri === 'proyecto') && (paraCalcular.tipo === 'triciclo' || paraCalcular.tipo === 'basculante') ? <LadoResumen dep={depTri} modelo={paraCalcular} res={res} masas={masas} alIr={d => { setDep(d as IdDepartamento); setSoloDep(true); window.scrollTo({ top: 0, behavior: 'smooth' }); }}  extra={depTri === 'proyecto' ? fallosHomologacion : undefined} />
             : modelo.tipo === 'a1' ? <>{[dep, ...(dep === 'carroceria' ? ['chasis'] : [])].map(d => <LadoA1 key={d} P={P} Pa={Pa} D={D} set={set} res={res} modelo={modelo} neumaticos={neumaticos} malas={malas} dep={d as IdDepartamento} alNavegar={r => { navegar(r); window.scrollTo({ top: 0 }); }} />)}</>
-            : modelo.tipo === 'basculante' ? (paraCalcular.tipo === 'basculante' && res.basculante ? <>{(depTri === 'carroceria' ? ['carroceria', 'chasis'] as const : [depTri as Exclude<typeof depTri, 'masas' | 'homologacion' | 'consumos' | 'manoobra' | 'compras'>]).map(d => <LadoBasculante key={d} P={P} set={set} res={res} modelo={paraCalcular} dep={d} cd={cdBas} ui={{ Bloque, Deslizador, Selector: Selector as never, ListaComprobaciones }} unido={depTri === 'carroceria' ? d as 'carroceria' | 'chasis' : undefined} />)}</> : null)
+            : modelo.tipo === 'basculante' ? (paraCalcular.tipo === 'basculante' && res.basculante ? <>{(depTri === 'carroceria' ? ['carroceria', 'chasis'] as const : [depTri as Exclude<typeof depTri, 'masas' | 'homologacion' | 'consumos' | 'manoobra' | 'compras' | 'acuerdo'>]).map(d => <LadoBasculante key={d} P={P} set={set} res={res} modelo={paraCalcular} dep={d} cd={cdBas} ui={{ Bloque, Deslizador, Selector: Selector as never, ListaComprobaciones }} unido={depTri === 'carroceria' ? d as 'carroceria' | 'chasis' : undefined} />)}</> : null)
             : modelo.tipo === 'bala' ? <LadoBala P={P} set={set} res={res} modelo={modelo} cdTunel={tunel ? cdTunelNuestro : undefined} />
             : modelo.tipo === 'triciclo' && res.triciclo && depTri === 'consumos' && paraCalcular.tipo === 'triciclo' ? <LadoConsumos P={P} set={set} res={res} modelo={paraCalcular} cd={cdTri} />
-            : modelo.tipo === 'triciclo' && res.triciclo ? <>{(depTri === 'carroceria' ? ['carroceria', 'chasis'] as const : [depTri as Exclude<typeof depTri, 'masas' | 'homologacion' | 'consumos' | 'manoobra' | 'compras'>]).map(d => <LadoTriciclo key={d} P={P} set={set} res={res} modelo={paraCalcular.tipo === 'triciclo' ? paraCalcular : modelo} dep={d} cd={cdTri} abrir={abrirBloque} unido={depTri === 'carroceria' ? d as 'carroceria' | 'chasis' : undefined} />)}
+            : modelo.tipo === 'triciclo' && res.triciclo ? <>{(depTri === 'carroceria' ? ['carroceria', 'chasis'] as const : [depTri as Exclude<typeof depTri, 'masas' | 'homologacion' | 'consumos' | 'manoobra' | 'compras' | 'acuerdo'>]).map(d => <LadoTriciclo key={d} P={P} set={set} res={res} modelo={paraCalcular.tipo === 'triciclo' ? paraCalcular : modelo} dep={d} cd={cdTri} abrir={abrirBloque} unido={depTri === 'carroceria' ? d as 'carroceria' | 'chasis' : undefined} />)}
               {/* (2026-11-17) «Batería»: the solar and charging system, part by part (electrico/) */}
               {depTri === 'energia' && paraCalcular.tipo === 'triciclo' && <BloqueSistemaElectrico modelo={paraCalcular} res={res} />}</>
             : modelo.tipo === 'triciclo' ? null : (<>

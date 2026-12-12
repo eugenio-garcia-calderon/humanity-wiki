@@ -592,3 +592,14 @@ compra externa … ordenar por peso, precio … el garaje estará oculto por def
 with their straight-line scales, `puntuar`, `dato`, `FILAS_RADAR`) and `RadarMotores.tsx` (the radar drawn like «Geometría política»,
 ranking and table with «Usar»). Shown in «Motor › Motor eléctrico» when the design is not a bicycle. A missing figure scores 0 and
 says «sin dato»: never fill it in. A new motor: add it to `MOTORES` first, then replace one of the eight in `CANDIDATOS` (no ninth hue).
+
+## `acuerdo/` — the development agreement with the maker («Acuerdo», 2026-12-12)
+
+A whole-page tab after «Compras» (`acordando` in `pages/Aeromovil.tsx`), owner-only: the terms for Tony Mira to build the first
+prototype (the bicycle-class four-wheeler). `modelo.ts` (pure: `Acuerdo`, `ACUERDO_DEFECTO`, `RANGO` = each slider's range,
+`calcular` = price, payments with dates and amounts that add up exactly, warnings; `equilibrio` = our six-factor balance;
+`documento` = 15 clauses as markdown for `homologacion/epac/exportar.ts`), `exigencias.ts` (the requirements as data, each a switch
+and a line of clause 3; the legal ones must say what `homologacion/normas.ts` says of the EPAC) and `PaginaAcuerdo.tsx`.
+Stored in the private file, key `acuerdo-prototipo` (`homologacion/epac/almacen.ts`); a field added later takes its default through
+`conDefecto`. **A new term**: a field in `Acuerdo` + default + range, a control in the page, a sentence in `documento`, and a factor
+in `equilibrio` if it moves risk. **A new requirement**: one object in `EXIGENCIAS`. Then `npx tsx scripts/acuerdo.ts` must end «Todo OK».
