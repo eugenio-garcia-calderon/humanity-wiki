@@ -13,8 +13,8 @@ export type SeleccionAmor = { tipo: 'escalon'; i: number } | { tipo: 'paso'; i: 
 
 // ── Geometry (world units) ───────────────────────────────────────────────────
 const C = 750;
-const ALTO = 100, HUECO = 8, CINTURA = 56;
-const Y_ARRIBA = 90;
+const ALTO = 112, HUECO = 8, CINTURA = 60;
+const Y_ARRIBA = 70;
 /** The rows from the bottom (0) to the top (5), and where each one sits. */
 const FILAS = (() => {
   const r: { yt: number; yb: number; ym: number }[] = new Array(6);
@@ -27,7 +27,7 @@ const FILAS = (() => {
 })();
 const Y_CINTURA_ARRIBA = FILAS[3].yb, Y_CINTURA_ABAJO = FILAS[2].yt, Y_BASE = FILAS[0].yb;
 const Y_CORAZON = (Y_CINTURA_ARRIBA + Y_CINTURA_ABAJO) / 2;
-const HW_ANCHO = 480, HW_CINTURA = 250;
+const HW_ANCHO = 520, HW_CINTURA = 270;
 /** Half the width at height y: wide at the top and the bottom, narrow at the waist. */
 function hw(y: number) {
   if (y <= Y_CINTURA_ARRIBA) return HW_CINTURA + ((HW_ANCHO - HW_CINTURA) * (Y_CINTURA_ARRIBA - y)) / (Y_CINTURA_ARRIBA - Y_ARRIBA);
@@ -45,7 +45,7 @@ function trapecio(fila: number) {
 }
 
 /** A curved arrow outside the pyramid from one row to another, and where its label goes. */
-function flecha(filaDe: number, filaA: number, lado: 'izq' | 'der', fuera = 120) {
+function flecha(filaDe: number, filaA: number, lado: 'izq' | 'der', fuera = 105) {
   const a = FILAS[filaDe], b = FILAS[filaA];
   const s = lado === 'izq' ? -1 : 1;
   const xs = C + s * (hw(a.ym) + 22), xe = C + s * (hw(b.ym) + 22);
@@ -85,12 +85,12 @@ export function DibujoAmor({ contenido, seleccion, onSeleccion, compacta, color 
 }) {
   const col = contenido.colores;
   const acento = (k: number) => (color ? col.acentos[k] : APAGADO.flecha);
-  const viewBox = compacta ? '160 30 1180 820' : '-110 0 1720 870';
+  const viewBox = compacta ? '150 20 1200 860' : '-130 10 1760 890';
 
   const Etiqueta = ({ x, y, s, lineas, fill }: { x: number; y: number; s: number; lineas: string[]; fill: string }) =>
     compacta ? null : (
-      <text x={x + s * 36} y={y - ((lineas.length - 1) * 27) / 2 + 8} textAnchor={s < 0 ? 'end' : 'start'} fill={fill} fontSize={23} fontWeight={600}>
-        {lineas.map((t, n) => <tspan key={n} x={x + s * 36} dy={n === 0 ? 0 : 27}>{t}</tspan>)}
+      <text x={x + s * 32} y={y - ((lineas.length - 1) * 27) / 2 + 8} textAnchor={s < 0 ? 'end' : 'start'} fill={fill} fontSize={23} fontWeight={600}>
+        {lineas.map((t, n) => <tspan key={n} x={x + s * 32} dy={n === 0 ? 0 : 27}>{t}</tspan>)}
       </text>
     );
 
@@ -157,7 +157,7 @@ export function DibujoAmor({ contenido, seleccion, onSeleccion, compacta, color 
         ))}
       </defs>
 
-      <ellipse cx={C} cy={Y_CORAZON} rx={720} ry={430} fill="url(#pa-fondo)" pointerEvents="none" />
+      <ellipse cx={C} cy={Y_CORAZON} rx={760} ry={450} fill="url(#pa-fondo)" pointerEvents="none" />
 
       {/* The steps */}
       {contenido.escalones.map((e, i) => {

@@ -215,7 +215,8 @@ const SEIS: Consciencia[] = [
 export const AMOR_POR_DEFECTO: ContenidoAmor = {
   titulo: 'La pirámide del amor',
   subtitulo: 'Innovación en conciencia · Creado por Luz & Humanidad',
-  intro: 'Como la pirámide de Maslow, pero del amor y en espejo. Abajo, el amor propio; arriba, el amor al prójimo. En cada parte se pasa del cuestionamiento a la aceptación y de la aceptación al amor, y las flechas de fuera dicen qué hace falta para cada paso. En el centro se encuentran los dos amores, porque cada uno necesita al otro.',
+  // 2026-12-12, Eugenio: «quita la explicación… como la pirámide de Maslow… ese párrafo que está arriba».
+  intro: '',
   bloques: {
     propio: { nombre: 'Amor propio', texto: 'La mitad de abajo: la relación con uno mismo.' },
     projimo: { nombre: 'Amor al prójimo', texto: 'La mitad de arriba: la relación con el otro.' },
@@ -266,7 +267,7 @@ export const AMOR_POR_DEFECTO: ContenidoAmor = {
   },
   seis: {
     titulo: 'Las seis preguntas del cuestionamiento propio',
-    intro: 'El cuestionamiento propio no es solo dudar de uno mismo: es preguntarse en serio quién es uno. Ser consciente de quién, cómo, cuándo, dónde, con quién y para qué eres.',
+    intro: 'No es solo dudar de uno mismo: es preguntarse en serio quién es uno. Pincha una para abrirla.',
     preguntas: SEIS,
   },
   colores: {

@@ -13806,3 +13806,23 @@ Eugenio: «Sistema de aerotermia combinado con leña, depósito de inercia grand
   - **la escalera de la consciencia**: los quince escalones de colores, con las flechas en espiral, las cuatro etapas, la base y un sol arriba.
 - Se guardan como `ilustracion.jpg` y `ilustracion.webp`, con un nombre nuevo para que ninguna copia en caché de la captura ocupe su lugar.
 - La migración 0260 cambia la portada y la imagen al compartir de las dos páginas, solo si siguen con la captura. Se borran las capturas.
+
+## 2026-12-12 — Pirámide del amor: más grande, menos letra, seis preguntas recogidas
+
+- **Lo que pidió Eugenio:**
+  - quitar el párrafo de arriba («como la pirámide de Maslow…»);
+  - una pirámide más grande;
+  - mejor diseño y menos letra en las explicaciones de la derecha;
+  - que las seis preguntas estén más recogidas, que se entienda qué cambia al pinchar y que se expandan solo al pinchar.
+- **Párrafo de arriba:** la introducción por defecto queda vacía, y si está vacía no se dibuja. Desde el editor se puede volver a escribir.
+- **Pirámide más grande:** escalones más altos y anchos, flechas más pegadas, márgenes del dibujo más justos y el panel de la derecha más estrecho (300 px). Se quitan la frase repetida de debajo del dibujo y la sección «Los dos caminos que se encuentran», que repetía lo mismo que el panel.
+- **Panel de la derecha:**
+  - arriba, una franja con el color del escalón: su mitad, el nombre y la frase corta;
+  - debajo, la explicación y las frases que uno se dice en píldoras;
+  - el consejo, en pequeño;
+  - lo siguiente, como botones de color: los ingredientes para subir, el centro y las seis preguntas.
+- **Seis preguntas:**
+  - seis pestañas en una fila, que en el móvil se deslizan de lado;
+  - al pinchar una, se abre debajo, pegada a su pestaña, y se cierra con la ✕ o volviendo a pincharla;
+  - dentro, la lista enseña cinco elementos y «Ver los N», y las preguntas solo se ven por su título hasta que se pinchan.
+- **Comprobado** en Chrome sin cabeza, con la vista previa local, a 1440 px y a 390 px. No hubo errores en la consola.

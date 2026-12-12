@@ -26,7 +26,7 @@ export function MarcoPiramide({ titulo, subtitulo, intro, color, cambiarColor, p
             <h1 className="text-xl font-semibold leading-tight text-white sm:text-2xl" style={SERIF}>{titulo}</h1>
             <p className="text-xs text-slate-400">{subtitulo}</p>
           </div>
-          <p className="min-w-[16rem] flex-1 text-sm leading-snug text-slate-300">{intro}</p>
+          {intro ? <p className="min-w-[16rem] flex-1 text-sm leading-snug text-slate-300">{intro}</p> : <span className="flex-1" />}
           <div className="flex items-center gap-2">
             <BotonOscuro onClick={cambiarColor} aria-pressed={color} className="text-xs ring-1 ring-white/15">
               <Palette className="h-4 w-4" /> Color: {color ? 'encendido' : 'apagado'}
