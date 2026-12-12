@@ -13966,3 +13966,16 @@ Eugenio: «Haz que el diseño 4 sea el de por defecto… si el fondo es oscuro, 
   - Con el ratón encima, el vídeo se reproduce ahí mismo sin sonido. Al pulsar se abre grande con sonido.
   - `/api/sitio/noticias/:raiz` devuelve ahora también `videos`. La sección de noticias se queda con los artículos de prensa.
 - Probado en local con una página de prueba en morado con los datos reales (10 áreas con los dibujos de las herramientas, 22 personas y sus proyectos, 12 vídeos), en escritorio y a 390 px: hover, principios, un área abierta, grupos, vista previa del vídeo al pasar el ratón, reproductor grande, sin desbordamiento. Los reproductores de YouTube no cargan en mi entorno, así que la vista previa solo se comprobó como reproductor montado, no viendo el vídeo moverse.
+
+### 2026-12-12 (tarde) — Nueva rama de innovación «Relaciones» y el «Manual de comunicación no violenta»
+
+Eugenio: «Crea una nueva rama de innovación que sea "Relaciones". Y ahí mete los proyectos de la pirámide del amor, y el de festival mete de momento solo la pirámide del amor. Y mete un proyecto de "Manual comunicación no violenta"… en construcción… los principios de la comunicación no violenta, el origen, la utilidad… en desarrollo de cara al 2027 en el laboratorio.»
+
+- **Migración 0266**:
+  - Añade el sector «Innovación en Relaciones» (área «Relaciones», que ya existía en Sistemas). Su visión es una propuesta que Eugenio tiene que confirmar.
+  - Mueve «La pirámide del amor» de Conciencia a Relaciones. El festival se queda donde estaba.
+  - Crea el proyecto «Manual de comunicación no violenta» (/manual-comunicacion-no-violenta): En curso, 2027, invento. Su página dice que está en construcción de cara a 2027 y recoge los principios, el origen (Marshall B. Rosenberg) y la utilidad, con «Quiero sumarme al equipo» y «Suscribirme».
+- **El área en todos los diseños**: clave `relaciones` (`herramientas.tsx`), icono del Diseño 1 (dos anillos y un corazón, en rosa), tinta y color de sector, y emblema del Diseño 3 y 4.
+- **Diseño 4 con once círculos**: el radio de cada área se ajusta al número de áreas para que no se toquen. Relaciones va entre Conciencia y Salud.
+- Vídeos: la miniatura se queda encima 1,5 s después de cargar el reproductor, para que no se vean primero la barra y el «cargando» de YouTube (visto en la web publicada).
+- Probado en local con 11 áreas, en escritorio y a 390 px: ningún círculo toca a otro y Relaciones se abre con sus dos proyectos.

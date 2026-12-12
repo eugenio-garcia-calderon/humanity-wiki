@@ -115,6 +115,8 @@ export const AREAS: Record<string, { nombre: string; corto?: string; lema: strin
   conciencia: { nombre: 'Cultura y conciencia', corto: 'Conciencia', lema: 'Arte y ciencia para explorar la conciencia.' },
   salud: { nombre: 'Salud', lema: 'Todo lo que se sabe de la salud, unido y al alcance de todos.' },
   seguridad: { nombre: 'Seguridad', lema: 'Una protección cercana, que cuida la paz y la libertad.' },
+  // 2026-12-12, Eugenio: «crea una nueva rama de innovación que sea "Relaciones"».
+  relaciones: { nombre: 'Relaciones', lema: 'Relaciones humanas basadas en el amor, la escucha y el respeto.' },
 };
 
 const sinTildes = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -123,6 +125,7 @@ export function areaDeIcono(icono: string, titulo = ''): string {
   const t = sinTildes(`${icono} ${titulo}`);
   if (/salud|medicin/.test(t)) return 'salud';
   if (/seguridad|defensa/.test(t)) return 'seguridad';
+  if (/relacion/.test(t)) return 'relaciones';
   if (/energ/.test(t)) return 'energia';
   if (/movilidad/.test(t)) return 'movilidad';
   if (/politic/.test(t)) return 'politica';

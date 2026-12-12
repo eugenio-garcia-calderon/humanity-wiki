@@ -19,6 +19,8 @@ import { cn } from '../../utils/cn';
 //  · With a mouse, resting on a picture plays the video there, muted, after a breath (so sweeping across the grid does
 //    not start ten players). One at a time.
 //  · A click (or a tap on a phone) opens it big, with sound.
+//  · The picture stays on top until the player has had time to start (1.5 s after it loads), so YouTube's own
+//    title bar and spinner are not what shows first (seen in production the same day).
 // Players are youtube-nocookie.com, as everywhere else on the site; the pictures come from i.ytimg.com, as the news
 // section already did.
 
@@ -126,7 +128,7 @@ function Tarjeta({ v, t, viendo, ver, dejar, abrir }: {
           <img src={v.miniatura} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" draggable={false}
             className={cn('absolute inset-0 h-full w-full object-cover transition-opacity duration-500', viendo && cargado && 'opacity-0')} />
           {viendo && (
-            <iframe src={reproductor(v.id, true)} title={v.titulo} tabIndex={-1} aria-hidden onLoad={() => window.setTimeout(() => setCargado(true), 600)}
+            <iframe src={reproductor(v.id, true)} title={v.titulo} tabIndex={-1} aria-hidden onLoad={() => window.setTimeout(() => setCargado(true), 1500)}
               className={cn('pointer-events-none absolute inset-0 h-full w-full scale-[1.02] transition-opacity duration-500', cargado ? 'opacity-100' : 'opacity-0')}
               referrerPolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture" />
           )}

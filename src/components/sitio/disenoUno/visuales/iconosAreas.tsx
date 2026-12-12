@@ -6,7 +6,7 @@
 // area's colour behind a thin, round-capped line drawing, plus one soft second tone.
 // viewBox 0 0 32 32. Colours are literal Tailwind classes so the build keeps them.
 
-type Area = 'energia' | 'movilidad' | 'vivienda' | 'politica' | 'economia' | 'agricultura' | 'informatica' | 'conciencia' | 'salud' | 'seguridad';
+type Area = 'energia' | 'movilidad' | 'vivienda' | 'politica' | 'economia' | 'agricultura' | 'informatica' | 'conciencia' | 'salud' | 'seguridad' | 'relaciones';
 
 const TONO: Record<Area | 'otra', { disco: string; trazo: string; suave: string }> = {
   energia: { disco: 'fill-amber-100', trazo: 'stroke-amber-600', suave: 'fill-amber-300' },
@@ -19,6 +19,7 @@ const TONO: Record<Area | 'otra', { disco: string; trazo: string; suave: string 
   conciencia: { disco: 'fill-violet-100', trazo: 'stroke-violet-500', suave: 'fill-violet-300' },
   salud: { disco: 'fill-red-100', trazo: 'stroke-red-500', suave: 'fill-red-300' },
   seguridad: { disco: 'fill-blue-100', trazo: 'stroke-blue-600', suave: 'fill-blue-300' },
+  relaciones: { disco: 'fill-pink-100', trazo: 'stroke-pink-600', suave: 'fill-pink-300' },
   otra: { disco: 'fill-slate-100', trazo: 'stroke-slate-500', suave: 'fill-slate-300' },
 };
 
@@ -130,6 +131,15 @@ function Dibujo({ area }: { area: string }) {
           <path d="M8,26.5c5,1.2 11,1.2 16,0" />
           <path d="M12,7.5a6,6 0 0 1 8,0" opacity={0.7} />
           <path d="M10,5a9,9 0 0 1 12,0" opacity={0.4} />
+        </g>
+      </>}
+      {area === 'relaciones' && <>
+        {/* Dos anillos que se cruzan y un corazón en su encuentro */}
+        <path d="M16,13.2c-1-1.6-3.6-1.3-3.6,.9c0,1.8 2.3,3.1 3.6,4.2c1.3-1.1 3.6-2.4 3.6-4.2c0-2.2-2.6-2.5-3.6-.9z" className={t.suave} />
+        <g {...s}>
+          <circle cx={12} cy={16} r={6.5} />
+          <circle cx={20} cy={16} r={6.5} />
+          <path d="M16,13.2c-1-1.6-3.6-1.3-3.6,.9c0,1.8 2.3,3.1 3.6,4.2c1.3-1.1 3.6-2.4 3.6-4.2c0-2.2-2.6-2.5-3.6-.9z" />
         </g>
       </>}
       {clave === 'otra' ? <>

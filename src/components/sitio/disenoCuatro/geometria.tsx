@@ -22,7 +22,9 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 const en = (r: number, g: number, c = 50) => ({ x: c + r * Math.cos((g * Math.PI) / 180), y: c + r * Math.sin((g * Math.PI) / 180) });
 
 export const ANILLO = 34;   // where the areas' centres are
-export const RADIO = 9.6;   // an area's circle
+export const RADIO = 9.6;   // an area's circle, with ten areas or fewer
+/** An area's circle for `n` areas: neighbours never touch (11 areas since 2026-12-12, with «Relaciones»). */
+export const radioDe = (n: number) => Math.min(RADIO, ANILLO * Math.sin(Math.PI / Math.max(n, 2)) * 0.94);
 export const SEMILLA = 8.6; // the seed of life's circles
 
 function cuerdas(n: number, r: number, salto: number) {
@@ -47,6 +49,7 @@ function marcas() {
 /** The figure behind the areas. `angulos`: where each area sits (degrees). `semilla`: the seed of life at the centre
  *  (it fades when the principles open over it). */
 export const Geometria = memo(function Geometria({ angulos, semilla = true }: { angulos: number[]; semilla?: boolean }) {
+  const radio = radioDe(angulos.length);
   const centros = angulos.map(g => en(ANILLO, g));
   // Each area to the third one on: a single star polygon (with fewer than seven, to the next but one).
   const salto = centros.length >= 7 ? 3 : 2;
@@ -66,7 +69,7 @@ export const Geometria = memo(function Geometria({ angulos, semilla = true }: { 
         <path d={cuerdas(72, 47.2, 24)} {...linea} strokeWidth={0.5} opacity={0.22} />
         {/* The ring of the areas */}
         <circle cx={50} cy={50} r={ANILLO} {...linea} strokeWidth={0.7} strokeDasharray="1 5" opacity={0.55} />
-        {centros.map((c, i) => <circle key={i} cx={r2(c.x)} cy={r2(c.y)} r={RADIO * 1.3} {...linea} strokeWidth={0.7} opacity={0.35} />)}
+        {centros.map((c, i) => <circle key={i} cx={r2(c.x)} cy={r2(c.y)} r={radio * 1.3} {...linea} strokeWidth={0.7} opacity={0.35} />)}
         {/* The star of the ring */}
         <path d={estrella} {...linea} strokeWidth={0.6} opacity={0.3} />
         {/* The seed of life */}
