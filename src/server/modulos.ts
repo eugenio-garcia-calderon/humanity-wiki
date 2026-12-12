@@ -110,6 +110,7 @@ import { registrarFichasAeromovil } from './aeromovilFichas.js';
 import { registrarAdjuntosAeromovil } from './aeromovilAdjuntos.js';
 import { registrarExpedienteAeromovil } from './aeromovilExpediente.js';
 import { registerConcienciaRoutes } from './conciencia.js';
+import { registrarPiramides } from './piramides.js';
 import { registerBuzonProyectosRoutes } from './buzonProyectos.js';
 import { registerPersonasRoutes } from './personas.js';
 import { registerGuardarRoutes } from './guardar.js';
@@ -510,6 +511,12 @@ export const MODULOS: Modulo[] = [
     nota: 'Planificador económico de proyectos (2026-12-05, luzhumanidad.com/planificador): cada plan es una página privada '
         + '(`config.aplicacion = planificador`), su dossier para inversores otra pública con bloques «prestamo». Rutas '
         + '`/api/planificador/…`; el guardado trae su tipo (`application/x-planificador-json`) por el tope de 100 kB.',
+  },
+  {
+    nombre: 'piramides',
+    montar: (app, db) => registrarPiramides(app, db),
+    nota: 'Pirámide del amor y escalera de la consciencia (2026-12-12, luzhumanidad.com/conciencia/…): guardar su contenido en '
+        + '`config.piramide` de su página. Quien puede editar la página (lee req.user), así que va después de la autenticación.',
   },
   // EL ÚLTIMO A PROPÓSITO: su ampliación de la página tiene que pasar después de la
   // ficha de producto y de las valoraciones, que en un escaparate no aplican.

@@ -13764,3 +13764,36 @@ Eugenio: «Sistema de aerotermia combinado con leña, depósito de inercia grand
 - `drizzle/0258_calefaccion_renovable.sql`: page `KWCALEFRENOV01` with the two-part slug `energia/calefaccion`, old addresses (accented spellings, `energia-calefaccion`, `calefaccion`…) that 301 to it, and row `BDFCALEFRENOV01` in Proyectos (area Energía from the «Luz para Kenia» row, as 0204; En curso; Invento o modelo). Tested on a local Postgres with the minimal tables: creates everything, second run does nothing.
 - Cover `public/calefaccion-renovable/portada.{webp,jpg}`: a capture of the diagram at 09:00 on a sunny day.
 - Checked with the dev server and headless Chrome at 1366 px and 390 px, every tab, no console errors. Not checked: the page inside the real site (it needs the production database).
+
+## 2026-12-12 — Conciencia: «La pirámide del amor» y «La escalera de la consciencia», editables
+
+- **Lo que pidió Eugenio:**
+  - un proyecto en el área de conciencia, con su propia dirección en luzhumanidad.com, sobre la «Pirámide del amor», como la de Maslow;
+  - con su imagen de referencia, que la pirámide del amor propio sea un espejo de la del amor al prójimo;
+  - otro proyecto con su «escalera de la consciencia»;
+  - poder editar los textos y los colores desde su cuenta;
+  - una escalera de colores que se pueda apagar y encender;
+  - que al pinchar la base se abran las seis preguntas (quién, cómo, cuándo, dónde, con quién y para qué eres), completadas.
+- **luzhumanidad.com/conciencia/piramide-del-amor** (`PiramideAmor.tsx`, `components/piramides/DibujoAmor.tsx`):
+  - Forma de reloj de arena. Abajo, el amor propio: cuestionamiento, aceptación y amor propio. Arriba, en espejo, el amor al prójimo.
+  - Los dos «amor» se encuentran en la cintura, con un corazón y dos flechas: «para amar al prójimo, ámate a ti mismo» y «para amarte a ti mismo, ama al prójimo».
+  - Fuera, las flechas curvas de cada paso: compasión y entendimiento a la izquierda (y, hacia el otro, conocer su historia); admiración y reconocimiento a la derecha.
+  - Se pincha cada escalón, cada flecha y el corazón.
+- **Las seis preguntas** (`SeisPreguntas.tsx`) se abren desde el cuestionamiento propio. Cada una lleva la frase de Eugenio, una explicación, una lista y cuatro preguntas con respuesta, escritas para completarlas:
+  - quién: sus doce niveles, del cosmos al cosmos;
+  - cómo: los principios del universo y del ser humano;
+  - cuándo: la historia desde el Big Bang hasta ahora;
+  - dónde: tu dirección en el cosmos;
+  - con quién: sus círculos;
+  - para qué: el propósito común y el propio.
+- **luzhumanidad.com/conciencia/escalera-de-la-consciencia** (`EscaleraConsciencia.tsx`, `DibujoEscalera.tsx`): su diagrama tal cual, con los quince escalones, preguntas, virtudes, etapas, base y firma. En el móvil se ve como tarjetas.
+- **Color:** cada escalón tiene su degradado. El botón «Color: encendido/apagado» lo recuerda este navegador.
+- **Edición:** quien puede editar la página (su dueño o un administrador) ve «Editar»: un panel con todos los textos y los colores (escaleras preparadas, la suya propia o escalón a escalón). Los cambios se ven en el dibujo mientras escribe y se guardan en `config.piramide` de la página con `PUT /api/piramides/:pagina` (`src/server/piramides.ts`). Esa ruta solo cambia esa clave, con `jsonb_set`.
+- **Migración 0259:** las dos páginas (`KWPIRAMIDEAMOR`, `KWESCALERACONC`), sus direcciones antiguas y sus filas en «Proyectos», con área Conciencia, equipo Eugenio, En curso, y las imágenes de las tarjetas.
+- **Comprobado** en Chrome sin cabeza, con una vista previa local de las dos páginas y las rutas simuladas, a 1440 px y a 390 px:
+  - el dibujo y los clics;
+  - las seis preguntas;
+  - el color apagado;
+  - el editor (cambiar un texto, pintar con «Océano» y guardar).
+
+  La migración se probó dos veces seguidas en una base de datos de prueba con las tablas que toca. El guardado contra el servidor real no se pudo probar en local.

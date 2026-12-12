@@ -2646,3 +2646,23 @@ On the invitation page the terms are accepted by creating the account (a sentenc
 
 ### 2026-12-11 — The renewable-heating simulator: what it models and what it does not
 One thermal zone for the house (C, H), a two-layer buffer tank (top for radiators and wood, bottom for the heat pump), radiators by EN 442 (exponent 1.3), a COP corrected by air and water temperature, a 10-minute step and three repeated days to settle. Alternatives: a room-by-room model (needs walls between rooms Eugenio does not have, and per-room numbers would look more exact than the inputs are) or a monthly degree-day balance (cannot show the tank, the hour the sun comes or the stove cycling, which is the whole point). The controller is a rule set written to let the sun come first (postpone wood while the next three hours of sun can carry the house; charge the tank in the evening only with what the night needs). Its results depend on those rules: they are a plausible operation, not the optimum. Parallel = both sources into the tank; series = heat pump on the radiator return, stove boosting the supply. Prices are suggested from the design and editable; nothing is a quote.
+
+## 2026-12-12 — Pyramid pages: content in the page's own config, edited in place, saved by a dedicated route
+
+Eugenio wants to edit the texts and colours of «La pirámide del amor» and «La escalera de la consciencia» from his account, «viendo el formato del front».
+
+- **Rejected: a new table.** One JSON blob per page, read only with that page, which the page data already carries. A table would add a fetch and a migration for nothing.
+- **Rejected: editing through `PUT /api/windows/:id`.** It replaces the whole `config`, and on a collaborative page it goes through Yjs. Saving the pyramid must never touch the page's blocks (the card, SEO) or its other settings.
+- **Chosen:**
+  - `PUT /api/piramides/:pagina` writes only `config.piramide`, with `jsonb_set`.
+  - It uses the same permission as page editing (`puedeEditarPagina`: owner, admin, or edit access).
+  - It caps size, length and depth.
+  - The front completes what was saved with the defaults in code (`fusionar`) and checks the colours against a pattern. Empty content means the defaults, so «Volver al contenido original» needs no code on the server.
+- **Cost:**
+  - There is no version history of the pyramid content. If he wants to undo a save, it has to be done by hand or by restoring a backup.
+  - Two people editing at the same time would overwrite each other, which is acceptable with one editor.
+- **Two things written for him to review, not taken from him:**
+  - the answers, lists and questions that complete his six questions;
+  - the mirror layout of the love pyramid, which converges at the waist (each block climbs towards the centre).
+
+  His own texts were kept, with only obvious typos fixed («PLaneta», «átmos»). Two repeats in his staircase («Agradecimiento» twice, «¿A dónde quiero llegar?» twice) were kept as he drew them.
