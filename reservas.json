@@ -2,12 +2,6 @@
   "reservas": [
     {
       "agente": "prog1",
-      "ruta": "src/components/sitio/disenoCuatro/PortadaDisenoCuatro.tsx",
-      "motivo": "project inflation in Diseño 4",
-      "desde": "2026-12-12T18:01:45.834Z"
-    },
-    {
-      "agente": "prog1",
       "ruta": "src/components/sitio/VistaProyectosSitio.tsx",
       "motivo": "history as a growing tree",
       "desde": "2026-12-12T18:09:21.420Z"
