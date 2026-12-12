@@ -2,18 +2,23 @@
 // is the default: the page shows `config.piramide` of its page when Eugenio has
 // edited it (EditorPiramide), completed with these values.
 //
-// The model is Eugenio's: two blocks of three steps — questioning, acceptance,
-// love — first towards oneself, then towards the other, and curved arrows that
-// say what it takes to climb. Drawn as a mirror (his reference, the «escalera de
+// The model is Eugenio's: two blocks of four steps — criticism, acceptance,
+// understanding, love — first towards oneself, then towards one's neighbour
+// («prójimo»), and curved arrows that say what it takes to climb. (2026-12-12,
+// 22:15, Eugenio: «antes de poder amar a alguien, tienes que no solo aceptarle,
+// sino entenderle… cambia cuestionamiento por crítica… donde pone otro, pon
+// prójimo, para que sea un poco más formal».) Drawn as a mirror (his reference, the «escalera de
 // la consciencia»): self-love below, love for others above, and both «love»
 // steps meeting at the waist, because «para amar al prójimo tienes que amarte a
 // ti mismo, y para amarte a ti mismo tienes que amar al prójimo».
 //
-// The six questions of self-questioning («Ser consciente de quién, cómo,
-// cuándo, dónde, con quién y para qué eres») are his too, with his own lines;
+// The six questions («Ser consciente de quién, cómo, cuándo, dónde, con quién y
+// para qué eres») hang from self-understanding since the understanding step
+// exists: they are questions to understand oneself, not to criticise oneself.
+// They are his too, with his own lines;
 // their answers, lists and questions were written to complete them, drawing on
 // philosophy, contemplative traditions and science, for him to review.
-import { fusionar, limpiarColores, pintarEscalera, PALETAS, type Colores } from './colores';
+import { aclarar, fusionar, limpiarColores, pintarEscalera, PALETAS, type Colores, type Tramo } from './colores';
 
 export type Bloque = 'propio' | 'projimo';
 
@@ -42,9 +47,9 @@ export interface ContenidoAmor {
   subtitulo: string;
   intro: string;
   bloques: { propio: { nombre: string; texto: string }; projimo: { nombre: string; texto: string } };
-  /** 0–2 self-love (questioning, acceptance, love), 3–5 love for others (same order). */
+  /** 0–3 self-love (criticism, acceptance, understanding, love), 4–7 love for one's neighbour (same order). */
   escalones: Escalon[];
-  /** 0: 0→1, 1: 1→2, 2: 3→4, 3: 4→5. */
+  /** One per arrow of FORMA_PASOS, in the same order. */
   pasos: Paso[];
   /** The two arrows at the waist, between self-love and love for others. */
   centro: { subir: string; bajar: string; texto: string };
@@ -52,18 +57,28 @@ export interface ContenidoAmor {
   colores: Colores;
 }
 
-/** Which way each arrow climbs, and on which side. Structure, not content: not editable. */
-export const FORMA_PASOS: { desde: number; hasta: number; lado: 'izq' | 'der' }[] = [
-  { desde: 0, hasta: 1, lado: 'izq' },
-  { desde: 1, hasta: 2, lado: 'der' },
-  { desde: 3, hasta: 4, lado: 'izq' },
-  { desde: 4, hasta: 5, lado: 'der' },
+/** The three kinds of climb, each with its accent colour (index into `colores.acentos`). */
+export type TipoPaso = 'compasion' | 'entender' | 'admirar';
+export const ACENTO_DE: Record<TipoPaso, number> = { compasion: 0, admirar: 1, entender: 3 };
+/** Which way each arrow climbs, on which side and of which kind. Structure, not content: not editable. */
+export const FORMA_PASOS: { desde: number; hasta: number; lado: 'izq' | 'der'; tipo: TipoPaso }[] = [
+  { desde: 0, hasta: 1, lado: 'izq', tipo: 'compasion' },
+  { desde: 1, hasta: 2, lado: 'der', tipo: 'entender' },
+  { desde: 2, hasta: 3, lado: 'izq', tipo: 'admirar' },
+  { desde: 4, hasta: 5, lado: 'izq', tipo: 'compasion' },
+  { desde: 5, hasta: 6, lado: 'der', tipo: 'entender' },
+  { desde: 6, hasta: 7, lado: 'izq', tipo: 'admirar' },
 ];
-export const bloqueDe = (i: number): Bloque => (i < 3 ? 'propio' : 'projimo');
+export const POR_BLOQUE = 4;
+export const bloqueDe = (i: number): Bloque => (i < POR_BLOQUE ? 'propio' : 'projimo');
+/** The «love» steps, which meet at the waist. */
+export const AMOR_PROPIO = 3, AMOR_PROJIMO = 7;
+/** The step that opens the six questions. */
+export const ENTENDIMIENTO_PROPIO = 2;
 /** The step drawn in each row, bottom to top: the mirror. */
-export const ORDEN_FILAS = [0, 1, 2, 5, 4, 3];
-/** What each accent colour paints. */
-export const ACENTOS_AMOR = ['Flechas de compasión y entendimiento', 'Flechas de admiración y reconocimiento', 'El corazón y las flechas del centro'];
+export const ORDEN_FILAS = [0, 1, 2, 3, 7, 6, 5, 4];
+/** What each accent colour paints. Indices 0–2 kept from the six-step version, so saved colours keep their meaning. */
+export const ACENTOS_AMOR = ['Flechas de compasión', 'Flechas de admiración y reconocimiento', 'El corazón y las flechas del centro', 'Flechas del entendimiento'];
 
 const SEIS: Consciencia[] = [
   {
@@ -207,7 +222,7 @@ const SEIS: Consciencia[] = [
       { pregunta: '¿Tiene sentido mi vida?', respuesta: 'Viktor Frankl, que sobrevivió a los campos de concentración, vio que el sentido no se recibe: se encuentra. Propuso tres caminos para encontrarlo: lo que creas o das al mundo, lo que amas y vives, y la actitud con la que afrontas lo que no puedes cambiar.' },
       { pregunta: '¿Cuál es mi propósito?', respuesta: 'Nadie puede decírtelo desde fuera, pero hay pistas: qué te hace perder la noción del tiempo, qué injusticia no soportas, qué te piden los demás que hagas. El propósito no se encuentra de una vez: se va revelando al vivir.' },
       { pregunta: '¿Por qué amar la vida?', respuesta: 'Albert Schweitzer lo resumió en una frase: «Soy vida que quiere vivir, en medio de vida que quiere vivir». Toda la vida comparte ese impulso; reconocerlo en los demás es la raíz de la ética.' },
-      { pregunta: '¿Qué tiene que ver el propósito con el amor?', respuesta: 'Todo: es la pirámide entera. Quien se ama puede amar al otro, y quien ama al otro ama la vida que hay en él. Amar la expansión de la vida es el amor llevado a su escala más grande.' },
+      { pregunta: '¿Qué tiene que ver el propósito con el amor?', respuesta: 'Todo: es la pirámide entera. Quien se ama puede amar al prójimo, y quien ama al prójimo ama la vida que hay en él. Amar la expansión de la vida es el amor llevado a su escala más grande.' },
     ],
   },
 ];
@@ -219,46 +234,58 @@ export const AMOR_POR_DEFECTO: ContenidoAmor = {
   intro: '',
   bloques: {
     propio: { nombre: 'Amor propio', texto: 'La mitad de abajo: la relación con uno mismo.' },
-    projimo: { nombre: 'Amor al prójimo', texto: 'La mitad de arriba: la relación con el otro.' },
+    projimo: { nombre: 'Amor al prójimo', texto: 'La mitad de arriba: la relación con el prójimo.' },
   },
   escalones: [
     {
-      nombre: 'Cuestionamiento propio', lema: 'Me cuestiono mi forma de ser',
-      texto: 'Aquí nos cuestionamos a nosotros mismos y ponemos en duda nuestra propia forma de ser humano. Es también el escalón de las grandes preguntas: quién, cómo, cuándo, dónde, con quién y para qué soy.',
-      frases: ['¿Estoy obrando bien o mal?', '¿Soy merecedor de amor?', '¿Por qué soy así?'], consejo: '',
+      nombre: 'Crítica propia', lema: 'Critico mi forma de ser',
+      texto: 'El escalón más oscuro: uno se juzga con dureza y pone en duda su propia forma de ser humano.',
+      frases: ['¿Estoy obrando bien o mal?', '¿Soy merecedor de amor?', 'No soy suficiente.'], consejo: '',
     },
     {
       nombre: 'Aceptación propia', lema: 'Acepto mi forma de ser',
-      texto: 'Uno reconoce y acepta su forma de ser humano, tal como es. Ya no la cuestiona: la acepta.',
+      texto: 'Uno reconoce y acepta su forma de ser humano, tal como es. Ya no se critica: se acepta.',
       frases: ['Soy así, y está bien.', 'Mis errores no me quitan valor.'], consejo: '',
     },
     {
+      nombre: 'Entendimiento propio', lema: 'Entiendo por qué soy como soy',
+      texto: 'No basta con aceptarse: hay que entenderse. Uno conoce su historia y entiende de dónde viene su forma de ser. Para eso sirven las seis preguntas: quién, cómo, cuándo, dónde, con quién y para qué soy.',
+      frases: ['Entiendo de dónde vengo.', 'Mi historia explica quién soy.'], consejo: '',
+    },
+    {
       nombre: 'Amor propio', lema: 'Amo y celebro mi forma de ser',
-      texto: 'Uno ama su forma de ser, la celebra y la manifiesta en su máximo potencial. Desde aquí se puede amar al otro.',
+      texto: 'Uno ama su forma de ser, la celebra y la manifiesta en su máximo potencial. Desde aquí se puede amar al prójimo.',
       frases: ['Celebro quién soy.', 'Doy lo mejor de mí.'], consejo: '',
     },
     {
-      nombre: 'Cuestionamiento del otro', lema: 'Juzgo la forma de ser del otro',
-      texto: 'Aparecen los juicios hacia el otro: si ha obrado bien o mal, si es como debería ser.',
-      frases: ['¿Ha obrado bien o mal?', '¿Por qué es así?'],
-      consejo: 'El bien y el mal son relativos: lo que a uno le parece mal, para otro, con otra historia, tiene sentido. Para pasar al siguiente escalón hay que conocer la historia de las personas.',
+      nombre: 'Crítica del prójimo', lema: 'Critico la forma de ser del prójimo',
+      texto: 'Aparecen la crítica y los juicios hacia el prójimo: si ha obrado bien o mal, si es como debería ser.',
+      frases: ['¿Ha obrado bien o mal?', 'No debería ser así.'],
+      consejo: 'El bien y el mal son relativos: lo que a uno le parece mal, para otra persona, con otra historia, tiene sentido.',
     },
     {
-      nombre: 'Aceptación del otro', lema: 'Acepto la forma de ser del otro',
-      texto: 'Uno reconoce y acepta la forma de ser del otro, aunque sea distinta de la suya, porque conoce y comprende su historia.',
-      frases: ['Es así, y tiene su historia.', 'No tiene que ser como yo.'], consejo: '',
+      nombre: 'Aceptación del prójimo', lema: 'Acepto la forma de ser del prójimo',
+      texto: 'Uno reconoce y acepta la forma de ser del prójimo, aunque sea distinta de la suya. Ya no la critica: la acepta.',
+      frases: ['Es así, y está bien.', 'No tiene que ser como yo.'], consejo: '',
     },
     {
-      nombre: 'Amor al prójimo', lema: 'Celebro la forma del otro',
-      texto: 'Uno ama la forma de ser del otro, la celebra y le ayuda a manifestarla en su máximo potencial.',
+      nombre: 'Entendimiento del prójimo', lema: 'Entiendo por qué el prójimo es como es',
+      texto: 'Antes de poder amar a alguien, no basta con aceptarle: hay que entenderle. Uno conoce la historia del prójimo y comprende por qué es como es.',
+      frases: ['Conozco su historia.', 'Entiendo por qué es así.'], consejo: '',
+    },
+    {
+      nombre: 'Amor al prójimo', lema: 'Amo y celebro la forma de ser del prójimo',
+      texto: 'Uno ama la forma de ser del prójimo, la celebra y le ayuda a manifestarla en su máximo potencial.',
       frases: ['Celebro quién eres.', 'Quiero verte dar lo mejor de ti.'], consejo: '',
     },
   ],
   pasos: [
-    { ingredientes: ['Compasión', 'Entendimiento'], texto: 'Para pasar del cuestionamiento a la aceptación de uno mismo: mirarse con compasión, sin castigarse, y entender por qué uno es como es.' },
-    { ingredientes: ['Admiración', 'Reconocimiento'], texto: 'Para pasar de la aceptación al amor propio: reconocer lo valioso de la propia forma de ser y admirarlo.' },
-    { ingredientes: ['Compasión', 'Entendimiento', 'Conocer su historia'], texto: 'Para pasar del juicio a la aceptación del otro: compasión y entendimiento. Y para entenderlo, conocer su historia, porque el bien y el mal son relativos.' },
-    { ingredientes: ['Admiración', 'Reconocimiento'], texto: 'Para pasar de la aceptación al amor al prójimo: reconocer lo valioso de su forma de ser y admirarlo.' },
+    { ingredientes: ['Compasión'], texto: 'Para pasar de la crítica a la aceptación de uno mismo: mirarse con compasión, sin castigarse.' },
+    { ingredientes: ['Escucharse', 'Conocer tu historia'], texto: 'Para pasar de la aceptación al entendimiento propio: escucharse y conocer la propia historia, de dónde viene uno y por qué es como es.' },
+    { ingredientes: ['Admiración', 'Reconocimiento'], texto: 'Para pasar del entendimiento al amor propio: reconocer lo valioso de la propia forma de ser y admirarlo.' },
+    { ingredientes: ['Compasión'], texto: 'Para pasar de la crítica a la aceptación del prójimo: mirarle con compasión, porque el bien y el mal son relativos.' },
+    { ingredientes: ['Escuchar', 'Conocer su historia'], texto: 'Para pasar de la aceptación al entendimiento del prójimo: escucharle y conocer su historia, porque antes de amar a alguien hay que entenderle.' },
+    { ingredientes: ['Admiración', 'Reconocimiento'], texto: 'Para pasar del entendimiento al amor al prójimo: reconocer lo valioso de su forma de ser y admirarlo.' },
   ],
   centro: {
     subir: 'Para amar al prójimo, ámate a ti mismo',
@@ -266,21 +293,33 @@ export const AMOR_POR_DEFECTO: ContenidoAmor = {
     texto: 'Los dos amores se encuentran en el centro y se alimentan el uno al otro: para amar al prójimo tienes que amarte a ti mismo, y para amarte a ti mismo tienes que amar al prójimo.',
   },
   seis: {
-    titulo: 'Las seis preguntas del cuestionamiento propio',
-    intro: 'No es solo dudar de uno mismo: es preguntarse en serio quién es uno. Pincha una para abrirla.',
+    titulo: 'Las seis preguntas del entendimiento propio',
+    intro: 'Para entenderte, pregúntate en serio quién eres. Pincha una para abrirla.',
     preguntas: SEIS,
   },
   colores: {
     encendido: true,
-    escalones: pintarEscalera(PALETAS[1].paradas, ORDEN_FILAS),
-    acentos: ['#7fe3c4', '#f5c25b', '#ffd6e7'],
+    // «Un escalón por debajo… más oscuro, que es la crítica»: both criticism steps darker than the ladder.
+    escalones: oscurecerCriticas(pintarEscalera(PALETAS[1].paradas, ORDEN_FILAS)),
+    acentos: ['#7fe3c4', '#f5c25b', '#ffd6e7', '#b9b4ff'],
   },
 };
 
 const VARIABLES = new Set(['frases', 'ingredientes', 'lista', 'preguntas']);
 
+/** The two criticism steps, a shade darker than the rest of the ladder. */
+export function oscurecerCriticas(t: Tramo[]): Tramo[] {
+  return t.map((x, i) => (i % POR_BLOQUE === 0 ? { abajo: aclarar(x.abajo, -0.45), arriba: aclarar(x.arriba, -0.4) } : x));
+}
+
 /** What the page shows: what was saved, completed with the defaults. */
 export function limpiarAmor(guardado: any): ContenidoAmor {
+  // Content saved with the six-step pyramid (before 2026-12-12 22:15) would land on the wrong steps, index by
+  // index: its steps, arrows and step colours are dropped. Nothing had been saved when the steps changed.
+  if (guardado && Array.isArray(guardado.escalones) && guardado.escalones.length === 6) {
+    guardado = { ...guardado, escalones: undefined, pasos: undefined,
+      colores: guardado.colores ? { ...guardado.colores, escalones: undefined } : undefined };
+  }
   const c = fusionar(AMOR_POR_DEFECTO, guardado, VARIABLES);
   // The six questions are a fixed list of six; `preguntas` inside each one may grow.
   c.seis.preguntas = AMOR_POR_DEFECTO.seis.preguntas.map((d, i) =>

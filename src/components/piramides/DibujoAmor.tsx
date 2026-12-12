@@ -2,30 +2,31 @@
 // his «escalera de la consciencia»): self-love is the pyramid below, love for
 // others the inverted one above, and both «love» steps meet at the narrow waist,
 // where a heart and two arrows say that each love needs the other. Outside, the
-// curved arrows of each climb: compassion and understanding on the left,
-// admiration and recognition on the right. Below, they climb upwards; above,
-// downwards, towards the centre.
+// curved arrows of each climb: compassion, understanding, admiration. Below,
+// they climb upwards; above, downwards, towards the centre. Four steps a half
+// since 2026-12-12 22:15 (criticism, acceptance, understanding, love).
 import type { KeyboardEvent } from 'react';
-import { Heart, HeartHandshake, Sparkles } from 'lucide-react';
-import { FORMA_PASOS, ORDEN_FILAS, type ContenidoAmor } from './amor';
+import { BookOpen, Heart, HeartHandshake, Sparkles } from 'lucide-react';
+import { ACENTO_DE, FORMA_PASOS, ORDEN_FILAS, type ContenidoAmor, type TipoPaso } from './amor';
 
 export type SeleccionAmor = { tipo: 'escalon'; i: number } | { tipo: 'paso'; i: number } | { tipo: 'centro' };
 
 // ── Geometry (world units) ───────────────────────────────────────────────────
 const C = 750;
-const ALTO = 112, HUECO = 8, CINTURA = 60;
+const ALTO = 84, HUECO = 8, CINTURA = 60;
 const Y_ARRIBA = 70;
-/** The rows from the bottom (0) to the top (5), and where each one sits. */
+const N = ORDEN_FILAS.length, MITAD = N / 2;
+/** The rows from the bottom (0) to the top (N − 1), and where each one sits. */
 const FILAS = (() => {
-  const r: { yt: number; yb: number; ym: number }[] = new Array(6);
+  const r: { yt: number; yb: number; ym: number }[] = new Array(N);
   let y = Y_ARRIBA;
-  for (let fila = 5; fila >= 0; fila--) {
+  for (let fila = N - 1; fila >= 0; fila--) {
     r[fila] = { yt: y, yb: y + ALTO, ym: y + ALTO / 2 };
-    y += ALTO + (fila === 3 ? CINTURA : HUECO);
+    y += ALTO + (fila === MITAD ? CINTURA : HUECO);
   }
   return r;
 })();
-const Y_CINTURA_ARRIBA = FILAS[3].yb, Y_CINTURA_ABAJO = FILAS[2].yt, Y_BASE = FILAS[0].yb;
+const Y_CINTURA_ARRIBA = FILAS[MITAD].yb, Y_CINTURA_ABAJO = FILAS[MITAD - 1].yt, Y_BASE = FILAS[0].yb;
 const Y_CORAZON = (Y_CINTURA_ARRIBA + Y_CINTURA_ABAJO) / 2;
 const HW_ANCHO = 520, HW_CINTURA = 270;
 /** Half the width at height y: wide at the top and the bottom, narrow at the waist. */
@@ -44,15 +45,20 @@ function trapecio(fila: number) {
   return `M${f(C - a)},${yt} L${f(C + a)},${yt} L${f(C + b)},${yb} L${f(C - b)},${yb} Z`;
 }
 
-/** A curved arrow outside the pyramid from one row to another, and where its label goes. */
-function flecha(filaDe: number, filaA: number, lado: 'izq' | 'der', fuera = 105) {
-  const a = FILAS[filaDe], b = FILAS[filaA];
+/**
+ * A curved arrow outside the pyramid from one row to another, and where its label goes. `hacia` moves both ends
+ * towards each other by that much (the centre arrows, so they do not start where the climbs end).
+ */
+function flecha(filaDe: number, filaA: number, lado: 'izq' | 'der', fuera = 105, hacia = 0) {
+  const sube = FILAS[filaA].ym < FILAS[filaDe].ym ? -1 : 1;
+  const ya = FILAS[filaDe].ym + sube * hacia, yb = FILAS[filaA].ym - sube * hacia;
   const s = lado === 'izq' ? -1 : 1;
-  const xs = C + s * (hw(a.ym) + 22), xe = C + s * (hw(b.ym) + 22);
-  const dy = b.ym > a.ym ? 10 : -10;
-  const d = `M${f(xs)},${a.ym} C${f(xs + s * fuera)},${a.ym + dy} ${f(xe + s * fuera)},${b.ym - dy} ${f(xe)},${b.ym}`;
-  return { d, x: (xs + xe) / 2 + s * 0.75 * fuera, y: (a.ym + b.ym) / 2, s };
+  const xs = C + s * (hw(ya) + 22), xe = C + s * (hw(yb) + 22);
+  const dy = yb > ya ? 10 : -10;
+  const d = `M${f(xs)},${ya} C${f(xs + s * fuera)},${ya + dy} ${f(xe + s * fuera)},${yb - dy} ${f(xe)},${yb}`;
+  return { d, x: (xs + xe) / 2 + s * 0.75 * fuera, y: (ya + yb) / 2, s };
 }
+const ICONO: Record<TipoPaso, typeof Heart> = { compasion: HeartHandshake, entender: BookOpen, admirar: Sparkles };
 
 /** «Compasión», «y entendimiento»; «Compasión,», «entendimiento», «y conocer su historia». */
 function lineasDe(ing: string[]) {
@@ -85,7 +91,7 @@ export function DibujoAmor({ contenido, seleccion, onSeleccion, compacta, color 
 }) {
   const col = contenido.colores;
   const acento = (k: number) => (color ? col.acentos[k] : APAGADO.flecha);
-  const viewBox = compacta ? '150 20 1200 860' : '-130 10 1760 890';
+  const viewBox = compacta ? '150 20 1200 850' : '-130 10 1760 900';
 
   const Etiqueta = ({ x, y, s, lineas, fill }: { x: number; y: number; s: number; lineas: string[]; fill: string }) =>
     compacta ? null : (
@@ -115,8 +121,8 @@ export function DibujoAmor({ contenido, seleccion, onSeleccion, compacta, color 
   );
 
   const flechasCentro = [
-    { id: 'subir', ...flecha(2, 3, 'izq', 95), texto: contenido.centro.subir },
-    { id: 'bajar', ...flecha(3, 2, 'der', 95), texto: contenido.centro.bajar },
+    { id: 'subir', ...flecha(MITAD - 1, MITAD, 'izq', 95, 20), texto: contenido.centro.subir },
+    { id: 'bajar', ...flecha(MITAD, MITAD - 1, 'der', 95, 20), texto: contenido.centro.bajar },
   ];
 
   return (
@@ -150,7 +156,7 @@ export function DibujoAmor({ contenido, seleccion, onSeleccion, compacta, color 
           <stop offset="100%" stopColor="#020617" stopOpacity={0} />
         </radialGradient>
         <filter id="pa-difuso" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="8" /></filter>
-        {[...FORMA_PASOS.map((p, k) => ({ id: `paso-${k}`, c: acento(p.lado === 'izq' ? 0 : 1) })), { id: 'subir', c: acento(2) }, { id: 'bajar', c: acento(2) }].map(m => (
+        {[...FORMA_PASOS.map((p, k) => ({ id: `paso-${k}`, c: acento(ACENTO_DE[p.tipo]) })), { id: 'subir', c: acento(2) }, { id: 'bajar', c: acento(2) }].map(m => (
           <marker key={m.id} id={`pa-punta-${m.id}`} viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
             <path d="M0,0 L10,5 L0,10 Z" fill={m.c} />
           </marker>
@@ -167,7 +173,7 @@ export function DibujoAmor({ contenido, seleccion, onSeleccion, compacta, color 
         const pulsar = () => onSeleccion({ tipo: 'escalon', i });
         const ancho = 2 * hw(ym);
         // A long name drawn big on a phone goes on two lines.
-        const tam = compacta ? 38 : 30;
+        const tam = compacta ? 34 : 29;
         const lineas = e.nombre.length * tam * 0.55 > ancho - 40 ? partir(e.nombre, Math.max(8, Math.ceil(e.nombre.length / 2) + 2)) : [e.nombre];
         const borde = elegido ? '#fff1c9' : color ? '#ffffff' : APAGADO.borde;
         return (
@@ -181,7 +187,7 @@ export function DibujoAmor({ contenido, seleccion, onSeleccion, compacta, color 
               {lineas.map((l, n) => <tspan key={n} x={C} dy={n === 0 ? 0 : tam * 1.1}>{l}</tspan>)}
             </text>
             {!compacta && lineas.length === 1 && (
-              <text x={C} y={ym + 28} textAnchor="middle" fill={color ? '#ffffff' : APAGADO.texto} fillOpacity={0.82} fontSize={19} fontStyle="italic">{e.lema}</text>
+              <text x={C} y={ym + 26} textAnchor="middle" fill={color ? '#ffffff' : APAGADO.texto} fillOpacity={0.82} fontSize={18} fontStyle="italic">{e.lema}</text>
             )}
           </g>
         );
@@ -208,8 +214,8 @@ export function DibujoAmor({ contenido, seleccion, onSeleccion, compacta, color 
         const datos = contenido.pasos[k];
         const de = contenido.escalones[p.desde].nombre, a = contenido.escalones[p.hasta].nombre;
         return (
-          <Flecha key={k} id={`paso-${k}`} d={fl.d} x={fl.x} y={fl.y} s={fl.s} colorFlecha={acento(p.lado === 'izq' ? 0 : 1)}
-            Icono={p.lado === 'izq' ? HeartHandshake : Sparkles} elegido={seleccion.tipo === 'paso' && seleccion.i === k}
+          <Flecha key={k} id={`paso-${k}`} d={fl.d} x={fl.x} y={fl.y} s={fl.s} colorFlecha={acento(ACENTO_DE[p.tipo])}
+            Icono={ICONO[p.tipo]} elegido={seleccion.tipo === 'paso' && seleccion.i === k}
             etiqueta={`Para pasar de ${de} a ${a}: ${datos.ingredientes.join(', ')}`} onPulsar={() => onSeleccion({ tipo: 'paso', i: k })}
             lineas={lineasDe(datos.ingredientes)} />
         );

@@ -1,6 +1,7 @@
-// «Las seis preguntas del cuestionamiento propio» (2026-12-12, Eugenio): ser
-// consciente de quién, cómo, cuándo, dónde, con quién y para qué eres. They open
-// from the base of «La pirámide del amor».
+// «Las seis preguntas» (2026-12-12, Eugenio): ser consciente de quién, cómo,
+// cuándo, dónde, con quién y para qué eres. They open from «Entendimiento
+// propio» of «La pirámide del amor» (its base until the pyramid had four steps a
+// half, the same evening).
 //
 // Collected (Eugenio, the same day: «si pincho en una de ellas no se entiende que
 // lo de abajo cambia… que esté un poco más recogidito y si pinchas se expande»):
