@@ -1262,3 +1262,9 @@ Each deploy builds an image with only the new `dist/`, so a tab opened before it
 ### 2026-12-12 — The purple footer overrides the configured colours with `!important`
 - With Diseño 4 the footer's background and text are forced from `index.css` («Diseño 4»), over the inline colours that come from `sitio.pie`. If Eugenio changes the footer colours in the site settings, Diseño 4's home will not show them. A `pie.fondoOscuro` setting read by `PieSitio` would remove the override (≈ 30 minutes).
 - Video dates: only videos whose YouTube data was fetched (`scripts/videos-youtube.ts` → `config.sitio.videos`) have their real upload date. The rest are ordered by their news item's date or their project's start year.
+
+### 2026-12-12 — Which outlets reach the press carousel is a list in the code
+- `AparicionesSitio.tsx` decides by outlet name with two regular expressions (general and specialised) plus a pinned list
+  of the four appearances Eugenio named. A new outlet does not reach the carousel until someone edits that file. The
+  right place is a «relevancia» field on each news block (or a setting in `config.sitio`), editable by Eugenio. Cost now:
+  about 2 h (field + editor + migration of the 25 outlets); later it grows only with the number of outlets.

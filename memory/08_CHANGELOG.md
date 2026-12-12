@@ -13983,3 +13983,19 @@ Eugenio: «Crea una nueva rama de innovación que sea "Relaciones". Y ahí mete 
 ### 2026-12-12 (tarde) — Diseño 4: sin el mensaje de abajo a la izquierda
 
 Eugenio, con una captura: «elimina este mensaje de abajo a la izquierda». En reposo ya no sale «11 áreas, 32 proyectos · pulsa un círculo para entrar en él». El rótulo sigue saliendo con un área o los principios abiertos (nombre, visión y «Toda la geometría»). El Diseño 3 conserva el suyo.
+
+### 2026-12-12 (evening) — Faster video previews, a slim press carousel, three people placed in their areas
+
+Eugenio: «los vídeos tardan… 5 segundos, 6. Haz que sea instantáneo», «deja igual un carrusel… muy estrechito, con las
+principales apariciones… quita bastantes artículos del Aptera… Deja solo uno», «Mete a Mohamed Said y a Tomás Ben Sadón
+en Energía… Y a Sebastián Plugins, mételo en Movilidad».
+- `VideosSitio.tsx`: the hover wait went from 350 ms to 60 ms; one hidden, paused player loads as the section comes near
+  so the player's code is already cached at the first hover; the picture gives way when the player reports that it is
+  playing (YouTube iframe messages, `enablejsapi=1`), with a 2.5 s fallback, instead of a fixed 1.5 s after `load`; a
+  thin yellow bar shows while it starts.
+- `AparicionesSitio.tsx` (new): in Diseño 3 and 4 the 143-article grid is replaced by a one-row carousel of the main
+  appearances (the four he named first, then The New York Times, then general media, then at most one specialised
+  article per project not already covered), moving one card every 5 s unless pointed at, with «Ver todas las
+  apariciones» to `/prensa#BMW5UAQL20E`. Diseño 1 and 2 keep the grid.
+- `0267_personas_areas.sql`: Mohamed Said and Tomás Bensadón → Energía, Sebastián Plubins → Movilidad (first area, which
+  is the one the people groups use).
