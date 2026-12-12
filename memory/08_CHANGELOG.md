@@ -14115,3 +14115,19 @@ personas… van apareciendo ramas… energía… movilidad… economía… comun
 - Meeting of Eugenio and María Roca: the first vehicle is the four-wheel faired bicycle (EPAC: 250 W nominal, peak up to 1.500 W through the controller, legal by locked limits), built by Tony Mira. They asked for a list of requirements for the maker, a payment plan (start / during / delivery), start and end dates, an IP and commercial agreement, open-book work, sliders and an export with the concrete numbers, balanced between both sides.
 - New whole-page tab «Acuerdo» after «Compras» (`acuerdo/PaginaAcuerdo.tsx`), owner-only: parties, the vehicle asked for, 30 switchable requirements in six groups (`acuerdo/exigencias.ts`), dates, price (materials at cost + hours), payments (signing / milestones / delivery / warranty retention) with dates and amounts, delay penalty and early bonus, acceptance and warranty, open book, IP (ours / shared / the maker's, open hardware, right of first refusal, royalty), confidentiality, exit, free notes. A balance meter (`equilibrio`, our heuristic over six factors) says who carries more risk. «Ver el acuerdo» / «Descargar» / «Copiar texto» build the 15-clause document (`documento`).
 - Stored in the private file (`aeromovil_expediente`, key `acuerdo-prototipo`). `scripts/acuerdo.ts` must end «Todo OK».
+
+### 2026-12-12 — Diseño 5: the 3D map of solutions, scale by scale
+- Eugenio (22:08, with an aerial photo of a finca; 22:12): «un diseño número 5… todas las áreas de innovación… en una
+  especie de mapa 3D… escalas… comunidad… pueblo… ciudad… país… continente… que el usuario clique en vivienda, en las
+  placas solares… parecido a un videojuego». Chosen in the logo menu or with `?diseno=5`; the default stays 4.
+- `disenoCinco/`: `escalas.ts` (seven scales, the solutions of each area at community and town scale, what to do when
+  the problem needs the scale above, what is known of the scales without a map), `piezas.tsx` (low-poly pieces, the
+  hotspot `Punto`), `Escenas.tsx` (the community, drawn from the photo and laid out like the «Modelo urbanístico
+  orgánico»; the town of ten communities round a square), `PortadaDisenoCinco.tsx` (canvas, level ladder, area chips,
+  progress, the panel).
+- A solution shows «En marcha» when one of the association's projects matches its title pattern (and links to it), and
+  «Pendiente de trabajar» otherwise; pieces without a project have a grey dashed marker. Individuo, Familia, Ciudad,
+  País and Continente open a card with what is already known and «todo lo demás… pendiente de trabajar».
+- Below the map, the same sections as Diseños 3 and 4 (the rural path, the team, the videos), light theme.
+- Checked in a local harness with headless Chrome (WebGL by SwiftShader), desktop 1440 and phone 390: 26 hotspots in
+  the community, 18 in the town, a click on a building opens its area, the panel lists solutions, projects and people.

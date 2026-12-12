@@ -84,6 +84,7 @@ function SelectorDiseno({ titulo, children }: { titulo: string; children: ReactN
           {opcion('2', 'Diseño 2', 'Las áreas en una rueda que se despliega')}
           {opcion('3', 'Diseño 3', 'La flor de las áreas, a pantalla completa')}
           {opcion('4', 'Diseño 4', 'Las áreas en círculos de geometría sagrada')}
+          {opcion('5', 'Diseño 5', 'Mapa 3D de soluciones, escala a escala')}
         </div>
       )}
     </div>

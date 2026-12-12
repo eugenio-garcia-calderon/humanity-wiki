@@ -2725,3 +2725,13 @@ Eugenio wants to edit the texts and colours of «La pirámide del amor» and «L
 - The terms of a negotiation with a named person (price, hours, royalty) are not public: the tab shows a lock to visitors and the values go to the owner-only `aeromovil_expediente` (key `acuerdo-prototipo`), the same store as Compras' marks. Alternative: a public calculator with values in localStorage (anyone could play with it, but one device only and nothing Claude can read). The defaults in the code are generic starting points.
 - The document is markdown sections rendered by `homologacion/epac/exportar.ts` (`paginaHtml`): one renderer for every exported paper of the Aeromóvil. It is a draft to negotiate, and both the page and the document say to have a lawyer read it.
 - Defaults chosen so the balance meter reads «Equilibrado» (30 % at signing, 40 % in 3 milestones, 25 % at delivery, 5 % retained; IP to Luz & Humanidad compensated by a 3 % royalty for 5 years and 3 years of right of first refusal; 5 % handling on materials). The meter is ours, not a legal measure.
+
+### 2026-12-12 — Diseño 5 is drawn in code, and its words live in code
+- Every piece is a few boxes and cones (`disenoCinco/piezas.tsx`), not the Kenney models of `components/juego`: one
+  look across both maps, nothing to download, and each hotspot is exactly the shape it names. Alternative: reuse the
+  game's glb houses and trees (richer, ~1–3 MB more on first load, and two art styles side by side).
+- The solutions, their texts and their 3D pieces are in `disenoCinco/escalas.ts`; the projects, links, pictures and
+  people come from the tables. A solution is «En marcha» only if a project's title matches its pattern, so nothing is
+  shown as done by hand. Alternative: a «Soluciones» table in the platform (editable by Eugenio, ≈ half a day).
+- Wheel left to the page (zoom on buttons and pinch); one finger turns sideways and scrolls up and down. A view offset
+  moves the picture's centre left on wide screens so the panel never covers what the camera flies to.
