@@ -1,3 +1,10 @@
 {
-  "reservas": []
+  "reservas": [
+    {
+      "agente": "prog1",
+      "ruta": "src/components/sitio/CabeceraSitio.tsx",
+      "motivo": "Diseño 3 de luzhumanidad.com: la flor de las áreas",
+      "desde": "2026-12-12T12:30:04.330Z"
+    }
+  ]
 }
