@@ -14154,3 +14154,19 @@ personas… van apareciendo ramas… energía… movilidad… economía… comun
 - Below the map, the same sections as Diseños 3 and 4 (the rural path, the team, the videos), light theme.
 - Checked in a local harness with headless Chrome (WebGL by SwiftShader), desktop 1440 and phone 390: 26 hotspots in
   the community, 18 in the town, a click on a building opens its area, the panel lists solutions, projects and people.
+
+### 2026-12-12 (late) — Diseño 5, second version: eight 3D maps, still camera, Diseño 4's circle
+- Eugenio (22:49): «haz que la imagen 3D sea estática… pon en el mapa el nombre, no solo el icono de cada área… en vez de
+  comunidad llámalo aldea… el título son soluciones para comunidades humanas. Debajo el logo… bien grande… mete la
+  escala también de planeta… como… un menú superior… que ocupe la pantalla entera… quita [el contador]… en forma de
+  círculos dentro de un círculo… en la parte derecha… la pestaña… más grande y los proyectos más grandes… desarrolla en
+  3D la ciudad, país, continente, familia e individuo».
+- Title «Soluciones para comunidades humanas» and the logo large under it; then the map at full screen width and height.
+- Eight scales as the top menu: Individuo, Familia, Aldea (was «Comunidad»), Pueblo, Ciudad, País, Continente, Planeta.
+  Every one has its own 3D map and content (`escalas.ts`, `Escenas2.tsx`): 11/14/26/18/17/16/13/12 hotspots.
+- The camera stands still: no idle turn, no flight to the clicked piece; it moves only on drag or zoom buttons.
+- Markers always show the area's name next to its icon; the piece's own name appears on hover.
+- The right column is Diseño 4's circle of areas (its `Geometria`, emblems in gold, logo in the middle); choosing an
+  area turns it into a wider panel with large project cards (16:9 picture, title, line). No counters, no progress bars.
+- Phones: the column goes under the map and scrolls into view when something is chosen.
+- Checked in a local harness (headless Chrome, SwiftShader) at 1440 and 390 px, all eight scales.

@@ -604,6 +604,7 @@ export default function VistaProyectosSitio({ raizId, edicion }: { raizId: strin
             {diseno === '5'
               // The map (2026-12-12, 22:08): no in-place editing either; its words live in `disenoCinco/escalas.ts`.
               ? <PortadaDisenoCinco portada={datos} enlaceProyecto={enlaceProyecto} enlacePersona={id => (sitio ? sitio.enlacePagina(id) : `/p/${id}`)}
+                  logo={raiz.config?.icono || null} marca={raiz.titulo || ''}
                   personas={gente?.map(p => ({ ...p, areas: p.areas.map(id => modelo.nombreArea(id)).filter(Boolean) })) || null} />
               : diseno === '4'
               // The circles (2026-12-12), like the flower, have no in-place editing.
