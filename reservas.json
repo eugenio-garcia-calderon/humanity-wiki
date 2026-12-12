@@ -17,12 +17,6 @@
       "ruta": "src/components/sitio/HistoriaSitio.tsx",
       "motivo": "history as a growing tree",
       "desde": "2026-12-12T18:09:24.370Z"
-    },
-    {
-      "agente": "prog1",
-      "ruta": ".github/workflows/deploy.yml",
-      "motivo": "fix deploy script",
-      "desde": "2026-12-12T18:16:33.704Z"
     }
   ]
 }
