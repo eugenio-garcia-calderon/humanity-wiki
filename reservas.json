@@ -1,3 +1,10 @@
 {
-  "reservas": []
+  "reservas": [
+    {
+      "agente": "prog1",
+      "ruta": "drizzle/0261_historia_laboratorio.sql",
+      "motivo": "Historia del laboratorio: 60 días, Vuelta solar, baterías, Villabosque",
+      "desde": "2026-12-12T11:58:44.716Z"
+    }
+  ]
 }
