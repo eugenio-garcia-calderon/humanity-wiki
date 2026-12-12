@@ -2,12 +2,6 @@
   "reservas": [
     {
       "agente": "prog1",
-      "ruta": "src/components/sitio/NoticiasSitio.tsx",
-      "motivo": "vídeos al pasar el ratón",
-      "desde": "2026-12-12T15:49:43.607Z"
-    },
-    {
-      "agente": "prog1",
       "ruta": "src/server/seoEscaparate.ts",
       "motivo": "lista de vídeos de los proyectos",
       "desde": "2026-12-12T15:49:46.033Z"
