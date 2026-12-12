@@ -581,7 +581,7 @@ export default function VistaProyectosSitio({ raizId, edicion }: { raizId: strin
           <Suspense fallback={null}>
             {diseno === '3'
               // The flower (2026-12-12) has no in-place editing: the team edits texts in Diseño 1 or 2.
-              ? <PortadaDisenoTres {...comunes} logo={raiz.config?.icono || null} marca={raiz.titulo || ''} principios={raiz.config?.sitio?.principios || null} />
+              ? <PortadaDisenoTres {...comunes} logo={raiz.config?.icono || null} marca={raiz.titulo || ''} principios={raiz.config?.sitio?.principios || null} portada={datos} />
               : diseno === '2'
               ? <PortadaDisenoDos {...comunes} logo={raiz.config?.icono || null} marca={raiz.titulo || ''} />
               : <PortadaDisenoUno {...comunes} />}

@@ -1,13 +1,17 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as EventoPuntero, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as EventoPuntero, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { cn } from '../../../utils/cn';
 import { miniatura } from '../../../utils/miniatura';
 import { HERRAMIENTAS, AREAS, areaDeIcono } from '../disenoUno/herramientas';
-import { Beneficiarias, plano, sinInnovacion, type Destino, type FilaPortada, type GrupoPortada, type TextosTarjeta, type VisionArea } from '../disenoUno/PortadaDisenoUno';
+import { plano, sinInnovacion, type Destino, type FilaPortada, type GrupoPortada, type TextosTarjeta, type VisionArea } from '../disenoUno/PortadaDisenoUno';
 import type { ConfigPrincipios } from '../PrincipiosSitio';
 import type { EstadoTarjeta } from '../../tablas/TarjetaPortada';
 import { EmblemaArea, EmblemaPrincipio } from './emblemas';
+import type { DatosPortada } from '../portadaEscaparate';
+
+// The communities map carries d3-geo and the dot map: it loads on its own, after the flower.
+const MapaComunidades = lazy(() => import('./MapaComunidades'));
 
 // ============================================================================
 // DISEÑO 3 DE LA PORTADA DE luzhumanidad.com: LA FLOR DE LAS ÁREAS (2026-12-12, Eugenio)
@@ -184,7 +188,7 @@ function useVertical() {
   return v;
 }
 
-export default function PortadaDisenoTres({ grupos, beneficiarias, destino, nombreFila, estadoDe, textosDe, logo, marca, principios }: {
+export default function PortadaDisenoTres({ grupos, beneficiarias, destino, nombreFila, estadoDe, textosDe, logo, marca, principios, portada }: {
   grupos: GrupoPortada[];
   beneficiarias?: GrupoPortada[] | null;
   destino: (f: FilaPortada) => Destino | null;
@@ -195,6 +199,8 @@ export default function PortadaDisenoTres({ grupos, beneficiarias, destino, nomb
   logo?: string | null;
   marca: string;
   principios?: ConfigPrincipios | null;
+  /** The home-page data (`/api/sitio/portada`): where each community is, for the map. */
+  portada?: DatosPortada | null;
 }) {
   const secciones: Seccion[] = useMemo(() => grupos.map(g => {
     const area = areaDeIcono(g.icono || '', g.titulo);
@@ -295,7 +301,13 @@ export default function PortadaDisenoTres({ grupos, beneficiarias, destino, nomb
         {/* Where you are, in a corner: nothing beside the flower */}
         <Rotulo modo={modo} s={actual?.s || null} secciones={secciones.length} total={total} principios={principios} volver={() => { elegir(null); setVerPrincipios(false); }} />
       </section>
-      {!!beneficiarias?.length && <div className="pb-10"><Beneficiarias grupos={beneficiarias} destino={destino} nombreFila={nombreFila} /></div>}
+      {!!beneficiarias?.length && (
+        <div className="pb-10">
+          <Suspense fallback={<div className="mt-14 aspect-[1000/600] rounded-[2.25rem] bg-[var(--morado)]/90 sm:mt-20" aria-hidden />}>
+            <MapaComunidades grupos={beneficiarias} portada={portada} destino={destino} nombreFila={nombreFila} />
+          </Suspense>
+        </div>
+      )}
     </div>
   );
 }

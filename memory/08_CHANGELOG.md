@@ -13897,3 +13897,19 @@ Eugenio, sobre la primera versión: el centro se expande al pasar el ratón, con
 - **Un área abierta**: la cabeza elegida se vuelve amarilla y es el corazón de una flor nueva. Sus proyectos se abren alrededor como gotas, de pequeñas y giradas a su tamaño, una tras otra y con un poco de rebote; sin líneas. Hasta cuatro, en abanico hacia fuera; cinco o más, casi alrededor, nunca hacia el centro de la flor grande. Cada proyecto tiene su dibujo entero dentro de la cabeza, en morado y crema (filtro `luz-duotono`) para que case con el resto, y su nombre debajo.
 - **Por defecto** (`diseno.ts`): quien no ha elegido diseño ve el 3; quien eligió el 1 o el 2 en el menú del logo lo conserva.
 - Probado en local (escritorio, 390 px y con los nombres traducidos al inglés): reposo, principios con el ratón y tocando, áreas de 1, 2, 6 y 7 proyectos.
+
+### 2026-12-12 (tarde) — Diseño 3: las comunidades beneficiadas en un mapamundi
+
+Eugenio: «Las comunidades beneficiadas… ponlas en un mapa mundi… que se pueda entender que están por todos lados… que estos países donde tenemos proyectos sean más grandes, y España… un tamaño mayor y que esté más centrado… cuando se haga hover… resaltado… imágenes también.»
+
+- **`sitio/disenoTres/MapaComunidades.tsx`** sustituye, solo en el Diseño 3, a la cuadrícula de tarjetas bajo la flor. Los diseños 1 y 2 siguen igual.
+- El mundo entero en puntos (la trama de `mapaPortadaPuntos.ts`, Natural Earth) sobre el morado del logo. Asia y Oceanía salen vacías: es la verdad de hoy.
+- Los países con comunidades, en amarillo y más grandes de lo que son: sus puntos se separan desde el centro del país y crecen, más cuanto más pequeño es el país (Honduras ×2,4; Brasil como es). Un halo morado separa dos vecinos.
+- España es una lente redonda arriba en el centro, encima de Europa, muchas veces más grande que la escala del mundo. De ella salen arcos hasta cada comunidad de fuera.
+- Cada comunidad es su foto en un aro amarillo, en su lugar real (`config.lugar` de su página, el mismo que usaba el mapa oculto «Dónde trabajamos»). Las de alrededor de Madrid se apartan para no pisarse y conservan una línea fina hasta su punto real.
+- Ratón encima, foco o toque: la foto crece, el resto se apaga, su país sigue encendido y sale una tarjeta con la foto grande, el lugar, el impacto (la frase de la página, `impactoDe`) y «Ver la comunidad». En el móvil la tarjeta sale debajo del mapa y el recorte del mundo es más estrecho, para que España y los países salgan más grandes.
+- Bajo el mapa: los países con cuántas comunidades tiene cada uno, y las comunidades cuya página no tiene lugar («Sin un lugar fijo»: la vuelta a España en bicicleta, las charlas en colegios, 60 días sin electricidad, las baterías de segunda vida). Nunca se colocan por suposición.
+- **Migración 0264**: Oasis del Jarama no tenía lugar. Se le pone el que dio Eugenio: Talamanca de Jarama, Comunidad de Madrid (solo si la página sigue sin lugar).
+- Huelva y Lepe, que Eugenio nombró: ninguna de las 21 comunidades está allí según sus páginas. Queda preguntado.
+- El mapa se carga en su propio trozo (18 kB), después de la flor.
+- Probado en local con una página de prueba con las 21 comunidades y sus lugares reales, en escritorio (1440) y a 390 px: ningún par de fotos se pisa, sin desbordamiento horizontal, tarjeta con el ratón y tocando, en Kenia y en Madrid.
