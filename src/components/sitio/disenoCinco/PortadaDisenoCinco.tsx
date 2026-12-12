@@ -170,6 +170,18 @@ function useAncho(min: number) {
   }, [min]);
   return si;
 }
+/** The page sits inside a container with CSS `zoom` (0.9 on luzhumanidad.com). Inside it, 100vw is 90 % of the screen
+ *  and the canvas measures itself in one unit while the pointer arrives in another. The map undoes it on itself:
+ *  `zoom: 1 / k`, so everything inside it is at 1 again (checked in production on 2026-12-12: full width, exact height). */
+function useZoomPadres(ref: React.RefObject<HTMLElement | null>) {
+  const [k, setK] = useState(1);
+  useLayoutEffect(() => {
+    let z = 1, el = ref.current?.parentElement || null;
+    while (el) { const v = parseFloat(getComputedStyle(el).zoom || '1'); if (v > 0 && Number.isFinite(v)) z *= v; el = el.parentElement; }
+    if (Math.abs(z - 1) > 0.01) setK(z);
+  }, []);
+  return k;
+}
 function hayWebGL() {
   try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; }
 }
@@ -195,6 +207,8 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
   const [gl] = useState(() => (typeof document === 'undefined' ? true : hayWebGL()));
   const [tactil] = useState(() => typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches);
   const ancho = useAncho(1024);
+  const zoomPadres = useZoomPadres(caja);
+  const deshacer = zoomPadres !== 1 ? ({ zoom: 1 / zoomPadres } as CSSProperties) : undefined;
   // The right column's width, measured: the picture's centre moves left by exactly that much.
   const [colW, setColW] = useState(0);
   useLayoutEffect(() => {
@@ -261,7 +275,7 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
       {/* THE WORLD, filling the screen */}
       <section ref={caja} data-ancla="proyectos" aria-label="Mapa de soluciones por escala"
         className="relative ml-[calc(50%-50vw)] h-[calc(100svh-72px)] min-h-[520px] w-screen scroll-mt-[72px] overflow-hidden outline-none"
-        style={{ background: VISTA[escala].espacio ? ESPACIO : CIELO }}>
+        style={{ ...deshacer, background: VISTA[escala].espacio ? ESPACIO : CIELO }}>
         {gl ? (
           <Canvas shadows dpr={[1, tactil ? 1.5 : 2]} frameloop={visible ? 'always' : 'never'}
             camera={{ position: VISTA.aldea.pos, fov: 36, near: 0.5, far: 3000 }}
@@ -350,7 +364,7 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
 
       {/* On phones and tablets the column goes under the map */}
       {!ancho && (
-        <div ref={bajo} className={`ml-[calc(50%-50vw)] w-screen scroll-mt-16 ${area ? 'bg-white' : 'bg-[var(--noche)]'}`}>
+        <div ref={bajo} style={deshacer} className={`ml-[calc(50%-50vw)] w-screen scroll-mt-[72px] ${area ? 'bg-white' : 'bg-[var(--noche)]'}`}>
           <div className="mx-auto max-w-xl">{columnaContenido}</div>
         </div>
       )}
