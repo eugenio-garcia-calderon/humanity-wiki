@@ -13826,3 +13826,29 @@ Eugenio: «Sistema de aerotermia combinado con leña, depósito de inercia grand
   - al pinchar una, se abre debajo, pegada a su pestaña, y se cierra con la ✕ o volviendo a pincharla;
   - dentro, la lista enseña cinco elementos y «Ver los N», y las preguntas solo se ven por su título hasta que se pinchan.
 - **Comprobado** en Chrome sin cabeza, con la vista previa local, a 1440 px y a 390 px. No hubo errores en la consola.
+
+## 2026-12-12 — Historia del laboratorio: 60 días sin electricidad, Vuelta a España en bicicleta solar, baterías de segunda vida y vídeo de Villabosque
+
+- **Petición de Eugenio:** en «Cómo ha crecido el laboratorio» faltaba el primer proyecto, de 2017: «60 días sin electricidad viviendo con energía solar». La bicicleta solar y el activismo energético son el mismo proyecto y se llaman «Vuelta a España en bicicleta solar». Luz del Amazonas empezó en 2018. Además, el vídeo de Villabosque y un proyecto nuevo de baterías de coche eléctrico reutilizadas.
+- **Migración 0261** (`drizzle/0261_historia_laboratorio.sql`); cada paso comprueba lo que toca y puede ejecutarse dos veces:
+  - **60 días sin electricidad** (página `KW60DIASSINELE`, `energia/60-dias-sin-electricidad`; fila `BDF60DIASSINELE`, 2017, Energía, equipo Eugenio):
+    - su historia;
+    - el vídeo q1Bh64-tmYc;
+    - lo que nació de ahí: Luz & Humanidad, la Vuelta a España en bicicleta solar, Luz del Amazonas y Lanna Sanches Dogo.
+    - La página dice con franqueza que algunos días tuvo que cargar el teléfono en la red.
+  - **Vuelta a España en bicicleta solar**:
+    - la página y la fila de «Activismo energético» cambian de nombre y empiezan en 2017 (dibujada ese año, hecha en 2018);
+    - reciben el vídeo oAlWiGRR5pw, una frase sobre el origen y la parte técnica de «Bicicleta Solar» (desde «Cómo funciona la bicicleta solar» hasta antes de «Decenas de exposiciones locales»), con los ids prefijados `bs-`;
+    - la fila suma el área Movilidad;
+    - «Bicicleta Solar» queda archivada (página y fila), nunca borrada;
+    - `activismo-energetico`, `bicicleta-solar` y `pedaleo-solar` responden con un 301 a `vuelta-a-espana-en-bicicleta-solar`.
+  - **Luz del Amazonas:** 2019 → 2018, solo si todavía decía 2019.
+  - **Villabosque:** el vídeo p5Kmzir_lGo tras su primer párrafo.
+  - **Baterías de segunda vida para instalaciones solares** (página `KWBATERIASEGVID`, `energia/baterias-segunda-vida`; fila `BDFBATERIASEGVI`, Energía, equipo Eugenio):
+    - por qué: baterías más baratas para familias vulnerables y una segunda vida para sus materiales;
+    - quién: Second Life Battery, E13 Batteries, Lucía Valverde, Eugenio (Victron, BMS), Karim y Mohamed Said;
+    - el vídeo V2nJHaZdBs8.
+    - **Año 2024:** Eugenio no dio ninguno y el vídeo es de junio de 2024. Él puede corregirlo en la tabla.
+- **Portadas ilustradas** de los dos proyectos nuevos (`scripts/historia/portadas.py`, mismo estilo plano), en `public/sesenta-dias-sin-electricidad/` y `public/baterias-segunda-vida/`.
+- **Herramientas:** la tarjeta con el dibujo de la bicicleta pasa de la fila archivada a la fila unida, con el título nuevo (`herramientas.tsx`).
+- **Probado** dos veces en un Postgres de usar y tirar con tablas de imitación: crea las páginas, filas, enlaces y 15 direcciones antiguas, y la segunda pasada no cambia nada.
