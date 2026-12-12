@@ -16,9 +16,11 @@ import { MARCA } from './marca';
 //    áreas… y en vivienda, en vez de vivienda, pon comunidad». A person's area is their own (the Áreas column of
 //    Personas) or, failing that, the area of their project with the most people. «Vivienda» is written «Comunidad».
 //    People with no area and no project form «En el laboratorio».
-//  · The coordination goes first, on its own, centred: whoever has «coordina…» in their «Rol» cell, plus anyone in
-//    nearly every project. Its name is that Rol («Coordinación de la asociación», migration 0265: «a María Roca ponla
-//    con Eugenio en coordinación. De la asociación»). The Rol is never written under the photo.
+//  · The coordination goes first: whoever has «coordina…» in their «Rol» cell, plus anyone in nearly every project.
+//    Its name is that Rol («Coordinación de proyectos», migrations 0265 and 0269). Since 2026-12-12 (20:59, Eugenio:
+//    «ponlo a la misma altura de donde está energía, movilidad, etcétera, para que no esté encima. Y pon a María y
+//    Eugenio al mismo plano, en horizontal») it sits in the same row as the areas, its people side by side. The Rol is
+//    never written under the photo.
 //  · Inside a group the photos are scattered like seeds in a sunflower, on a soft blob; the groups wrap with
 //    uneven heights. Every photo floats a little, each at its own pace (still with reduced motion).
 //  · Hovering a person rings the other groups they also work in (a group stands for its members' projects).
@@ -62,7 +64,7 @@ function agrupar(personas: PersonaD3[], proyectoDe: (id: string) => ProyectoD3 |
   const lista = [...grupos.values()].filter(g => g.clave !== 'otros')
     .sort((a, b) => b.miembros.length - a.miembros.length || String(a.nombre).localeCompare(String(b.nombre), 'es'));
   if (coordinan.length) {
-    const nombre = coordinan.map(p => (p.rol || '').trim()).find(r => COORDINA.test(r)) || 'Coordinación';
+    const nombre = coordinan.map(p => (p.rol || '').trim()).find(r => COORDINA.test(r)) || 'Coordinación de proyectos';
     lista.unshift({ clave: 'centro', nombre, miembros: coordinan, proyectos: new Set(coordinan.flatMap(p => p.proyectos)), centro: true });
   }
   const otros = grupos.get('otros');
@@ -114,14 +116,15 @@ export default function PersonasDisenoTres({ titulo, personas, proyectoDe, enlac
       <h2 className="mx-auto max-w-3xl text-center text-3xl font-black tracking-tight text-[var(--tinta)] sm:text-4xl">{titulo}</h2>
       <ul role="list" className="mx-auto mt-10 flex max-w-6xl list-none flex-wrap items-center justify-center gap-x-4 gap-y-6 p-0 sm:gap-x-8 sm:gap-y-10" onMouseLeave={() => setEncima(null)}>
         {grupos.map((g, gi) => {
-          const pos = semillas(g.miembros.length);
+          // The coordination in one row, side by side; the areas, scattered like seeds.
+          const pos = g.centro ? g.miembros.map((_, k) => ({ x: (k - (g.miembros.length - 1) / 2) * 1.08, y: 0 })) : semillas(g.miembros.length);
           // Node box in px: a photo and up to two lines of name. Phones get smaller ones (the CSS variable swaps).
           const xs = pos.map(p => p.x), ys = pos.map(p => p.y);
           const ancho = Math.max(...xs) - Math.min(...xs), alto = Math.max(...ys) - Math.min(...ys);
           const desfase = [0, 22, -10, 30, 6, -18, 14][gi % 7];
           const resaltado = tambien.has(g.clave);
           return (
-            <li key={g.clave} data-grupo={g.clave} className={cn('relative flex flex-col items-center', g.centro && 'basis-full')} style={{ marginTop: g.centro ? 0 : desfase, '--gx': ancho, '--gy': alto } as CSSProperties}>
+            <li key={g.clave} data-grupo={g.clave} className="relative flex flex-col items-center" style={{ marginTop: desfase, '--gx': ancho, '--gy': alto } as CSSProperties}>
               {g.nombre && (
                 <p className={cn('mb-1.5 max-w-[min(17rem,calc(100vw-2rem))] text-balance text-center text-[11px] font-black uppercase leading-snug tracking-[0.14em] text-[var(--tinta)]/70 transition-colors', resaltado && 'text-[var(--tinta)]')}>{g.nombre}</p>
               )}

@@ -14053,6 +14053,22 @@ semilla… se transforma en un bosque, se van sumando personas.»
   «… en 2027» (a future year, the manual's) and now says «hoy»; a future year's chapter carries «Lo que viene»; long
   milestone headlines are cut at three lines; the sun is a fading glow instead of a translucent disc that read grey.
 
+### 2026-12-12 (night) — Video previews with sound and one shared player; «Coordinación de proyectos» in the row
+
+Eugenio, 20:59: «Haz que la vista previa de los vídeos tenga sonido y que se arranque más rápido… pon la coordinación de
+la asociación, llámalo coordinación de proyectos… a la misma altura de donde está energía, movilidad… Y pon a María y
+Eugenio al mismo plano, en horizontal.»
+- `VideosSitio.tsx`: one YouTube player for the whole grid, created as the section comes near and kept alive; resting
+  on a picture lays it over that picture and loads the video into it (`loadVideoById`), so the player's start-up is
+  paid once. Until it is ready a card makes its own player, as before. The preview starts muted (always allowed, so it
+  starts at once) and turns its sound on as soon as it plays, if the page has already been clicked or tapped
+  (browsers forbid sound before that, and a hover does not count); if the browser pauses it on unmuting (Safari can),
+  it carries on muted. The badge says which of these it is. Cards no longer grow on hover (the shared player cannot
+  follow that).
+- `PersonasDisenoTres.tsx` + migration `0269_coordinacion_proyectos.sql`: the Rol «Coordinación de la asociación» becomes
+  «Coordinación de proyectos» (only where it is still exactly that); the group sits in the same row as the areas, its
+  people side by side.
+- Video sound and speed can only be checked in production (YouTube is unreachable from the test machine).
 ### 2026-12-12 (night) — Diseño 4: a flower of pictures, the way back on the rim, circles aligned, softer gold
 
 Eugenio, 21:05: «En movilidad quita la competición de vehículos solares… El filtro… amarillo… redúcelo un poco… un
