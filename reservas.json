@@ -1,3 +1,10 @@
 {
-  "reservas": []
+  "reservas": [
+    {
+      "agente": "prog1",
+      "ruta": "drizzle/0264_lugar_oasis_jarama.sql",
+      "motivo": "Diseño 3: lugar de Oasis del Jarama para el mapamundi",
+      "desde": "2026-12-12T14:13:03.145Z"
+    }
+  ]
 }
