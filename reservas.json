@@ -2,12 +2,6 @@
   "reservas": [
     {
       "agente": "prog1",
-      "ruta": "src/components/sitio/NoticiasSitio.tsx",
-      "motivo": "medios compactos",
-      "desde": "2026-12-12T17:04:39.012Z"
-    },
-    {
-      "agente": "prog1",
       "ruta": "src/components/sitio/VistaProyectosSitio.tsx",
       "motivo": "enlace a prensa",
       "desde": "2026-12-12T17:04:43.490Z"
