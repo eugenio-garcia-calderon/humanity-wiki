@@ -16,8 +16,8 @@ import { cn } from '../../utils/cn';
 // block of every project page and every news link that is a YouTube video, newest first. A video added to a project
 // page appears here with nothing else to touch.
 //  · A grid like YouTube's: the picture, the length, the title, its projects and its date.
-//  · With a mouse, resting on a picture plays the video there, muted, after a breath (so sweeping across the grid does
-//    not start ten players). One at a time.
+//  · With a mouse, resting on a picture plays the video there after a breath (so sweeping across the grid does not
+//    start ten players), with sound once the page has been clicked (see SOUND below). One at a time.
 //  · A click (or a tap on a phone) opens it big, with sound.
 //  · The picture stays on top until the video is really playing, so YouTube's own title bar and spinner are not what
 //    shows first (seen in production the same day).
@@ -38,6 +38,16 @@ const POR_VEZ = 9;
 // site plays prepared preview clips, which an embedded player cannot.
 const ESPERA_MS = 60;
 const YT = 'https://www.youtube-nocookie.com';
+// 2026-12-12 (20:59), Eugenio: «Haz que la vista previa de los vídeos tenga sonido y que se arranque más rápido».
+//  · FASTER: ONE player for the whole grid, loaded while the section comes near and kept alive. Resting on a picture
+//    lays that player over it and asks it for the new video (`loadVideoById`), so the player's own start-up — most of
+//    the 1.5–1.8 s measured — is paid once, not on every hover. Until it is ready, a card makes its own player as
+//    before.
+//  · SOUND: browsers (Chrome, Firefox, Safari) do not let a page play sound on its own until the person has clicked or
+//    tapped something on it; a hover does not count. So the video always starts muted (that is always allowed, and is
+//    what makes it start at once) and gets its sound the moment it is playing, if the page has already been clicked.
+//    Before that, the badge says so. If a browser still refuses (Safari can), the preview carries on muted.
+const VOLUMEN = 70;
 
 /** «PT4M13S» → «4:13»; «PT1H2M5S» → «1:02:05». */
 export function duracionCorta(iso: string | null): string | null {
@@ -57,14 +67,54 @@ const reproductor = (id: string, vista: boolean) => vista
   ? `${YT}/embed/${id}?autoplay=1&mute=1&controls=0&playsinline=1&loop=1&playlist=${id}&rel=0&modestbranding=1&iv_load_policy=3&disablekb=1&fs=0&cc_load_policy=0&enablejsapi=1&origin=${origen()}`
   : `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0&modestbranding=1`;
 
+/** Has the person clicked, tapped or typed on the page yet? (`navigator.userActivation` where the browser has it,
+ *  and our own listener as well, for those that do not.) */
+let activadaAqui = false;
+if (typeof window !== 'undefined') {
+  const marcar = () => { activadaAqui = true; };
+  for (const ev of ['pointerdown', 'keydown', 'touchstart']) window.addEventListener(ev, marcar, { capture: true, once: true, passive: true });
+}
+const paginaActivada = () => activadaAqui || Boolean((navigator as any).userActivation?.hasBeenActive);
+
+type Mando = (func: string, args?: unknown[]) => void;
+/** Talks to a YouTube player through its messages: says it is listening, and sends it orders. */
+function mandoDe(marco: HTMLIFrameElement | null): Mando {
+  return (func, args = []) => marco?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args, id: 1, channel: 'widget' }), YT);
+}
+function escucharA(marco: HTMLIFrameElement | null) {
+  for (const ms of [0, 250, 700, 1500]) window.setTimeout(() => {
+    const w = marco?.contentWindow;
+    if (!w) return;
+    w.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), YT);
+    w.postMessage(JSON.stringify({ event: 'command', func: 'addEventListener', args: ['onStateChange'], id: 1, channel: 'widget' }), YT);
+  }, ms);
+}
+const leerMensaje = (e: MessageEvent): { evento: string; info: any } | null => {
+  if (e.origin !== YT) return null;
+  try { const d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; return d?.event ? { evento: d.event, info: d.info } : null; } catch { return null; }
+};
+/** The state a message reports, if it reports one (1 playing, 2 paused, 3 buffering, 0 ended, -1 unstarted). */
+const estadoDe = (m: { evento: string; info: any }): number | null =>
+  m.evento === 'onStateChange' && typeof m.info === 'number' ? m.info
+    : (m.evento === 'infoDelivery' || m.evento === 'initialDelivery') && typeof m.info?.playerState === 'number' ? m.info.playerState : null;
+
 export default function VideosSitio({ videos, oscuro = false }: { videos: VideoSitio[]; oscuro?: boolean }) {
   const [proyecto, setProyecto] = useState('');
   const [cuantos, setCuantos] = useState(POR_VEZ);
   const [vista, setVista] = useState<string | null>(null);
   const [abierto, setAbierto] = useState<VideoSitio | null>(null);
-  // The warm-up: one hidden, paused player as the section comes near, so the first hover finds the player's code ready.
+  // The shared player: created as the section comes near, kept alive, laid over whichever picture is being rested on.
   const seccion = useRef<HTMLElement>(null);
+  const rejilla = useRef<HTMLDivElement>(null);
+  const marco = useRef<HTMLIFrameElement>(null);
   const [calentar, setCalentar] = useState(false);
+  const [listo, setListo] = useState(false);
+  const [cargado, setCargado] = useState(false);
+  const [sitio, setSitio] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
+  const [conSonido, setConSonido] = useState(false);
+  const [sonidoNegado, setSonidoNegado] = useState(false);
+  const pedido = useRef<{ id: string; noReproduciendo: boolean; desmuteado: number } | null>(null);
+  const mando = () => mandoDe(marco.current);
   useEffect(() => {
     const el = seccion.current;
     if (!el || calentar || typeof IntersectionObserver === 'undefined') return;
@@ -72,6 +122,60 @@ export default function VideosSitio({ videos, oscuro = false }: { videos: VideoS
     io.observe(el);
     return () => io.disconnect();
   }, [calentar]);
+
+  useEffect(() => {
+    if (!calentar) return;
+    const oir = (e: MessageEvent) => {
+      if (e.source !== marco.current?.contentWindow) return;
+      const m = leerMensaje(e);
+      if (!m) return;
+      if (!listo && (m.evento === 'onReady' || m.evento === 'initialDelivery' || m.evento === 'infoDelivery')) setListo(true);
+      const p = pedido.current;
+      if (!p) return;
+      const estado = estadoDe(m);
+      const idSonando = m.info?.videoData?.video_id;
+      if (estado !== null && estado !== 1) p.noReproduciendo = true;
+      if (estado === 1 && (idSonando === p.id || p.noReproduciendo)) {
+        setCargado(true);
+        // Playing (muted): now the sound, if the page has been clicked and the browser has not said no before.
+        if (!p.desmuteado && paginaActivada() && !sonidoNegado) {
+          p.desmuteado = Date.now();
+          mando()('unMute'); mando()('setVolume', [VOLUMEN]);
+          setConSonido(true);
+        }
+      }
+      // The browser paused it right after the sound came on: it does not allow sound here. Back to muted, carry on.
+      if (estado === 2 && p.desmuteado && Date.now() - p.desmuteado < 2000) {
+        mando()('mute'); mando()('playVideo');
+        setConSonido(false); setSonidoNegado(true);
+      }
+      if (estado === 0) { mando()('seekTo', [0, true]); mando()('playVideo'); }
+    };
+    window.addEventListener('message', oir);
+    return () => window.removeEventListener('message', oir);
+  }, [calentar, listo, sonidoNegado]);
+
+  const mostrar = (id: string) => {
+    setVista(id);
+    if (!listo) return; // the card makes its own player meanwhile
+    const foto = rejilla.current?.querySelector<HTMLElement>(`[data-foto="${CSS.escape(id)}"]`);
+    const caja = rejilla.current?.getBoundingClientRect();
+    if (!foto || !caja) return;
+    const r = foto.getBoundingClientRect();
+    setSitio({ left: r.left - caja.left, top: r.top - caja.top, width: r.width, height: r.height });
+    setCargado(false); setConSonido(false);
+    pedido.current = { id, noReproduciendo: false, desmuteado: 0 };
+    mando()('mute');
+    mando()('loadVideoById', [id, 0]);
+    window.setTimeout(() => { if (pedido.current?.id === id) setCargado(true); }, 2500);
+  };
+  const ocultar = (id?: string) => {
+    if (id && pedido.current && pedido.current.id !== id) return;
+    setVista(v => (id && v !== id ? v : null));
+    pedido.current = null;
+    setCargado(false); setSitio(null); setConSonido(false);
+    if (listo) { mando()('mute'); mando()('pauseVideo'); }
+  };
 
   const proyectos = useMemo(() => {
     const n = new Map<string, { titulo: string; url: string; n: number }>();
@@ -86,15 +190,11 @@ export default function VideosSitio({ videos, oscuro = false }: { videos: VideoS
 
   return (
     <section ref={seccion} data-ancla="videos" aria-labelledby="titulo-videos" className="mt-20 scroll-mt-36 outline-none sm:scroll-mt-24">
-      {calentar && videos[0] && (
-        <iframe src={`${YT}/embed/${videos[0].id}?autoplay=0&mute=1&controls=0&playsinline=1`} title="" aria-hidden tabIndex={-1}
-          className="pointer-events-none fixed -left-[9999px] top-0 h-[90px] w-[160px] opacity-0" referrerPolicy="strict-origin-when-cross-origin" loading="eager" />
-      )}
       <div className="text-center">
         <p className={cn('inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-[0.2em]', t.kicker)}><Play className="h-3.5 w-3.5 fill-current" aria-hidden /> Vídeos</p>
         <h2 id="titulo-videos" className={cn('mx-auto mt-2 max-w-2xl text-3xl font-black tracking-tight sm:text-4xl', t.h2)}>Los vídeos de nuestros proyectos</h2>
         <p className={cn('mt-3 text-sm font-semibold', t.sub)}>
-          {videos.length} {videos.length === 1 ? 'vídeo' : 'vídeos'} de {proyectos.length} {proyectos.length === 1 ? 'proyecto' : 'proyectos'} · del más reciente al más antiguo · pasa el ratón por encima para verlo
+          {videos.length} {videos.length === 1 ? 'vídeo' : 'vídeos'} de {proyectos.length} {proyectos.length === 1 ? 'proyecto' : 'proyectos'} · del más reciente al más antiguo · pasa el ratón por encima para verlo y oírlo
         </p>
       </div>
 
@@ -112,11 +212,28 @@ export default function VideosSitio({ videos, oscuro = false }: { videos: VideoS
         </div>
       )}
 
-      <ul className="mt-8 grid list-none grid-cols-1 gap-x-5 gap-y-8 p-0 sm:grid-cols-2 lg:grid-cols-3" onPointerLeave={() => setVista(null)}>
-        {filtrados.slice(0, cuantos).map(v => (
-          <Tarjeta key={v.id} v={v} t={t} viendo={vista === v.id} ver={() => setVista(v.id)} dejar={() => setVista(x => (x === v.id ? null : x))} abrir={() => { setVista(null); setAbierto(v); }} />
-        ))}
-      </ul>
+      <div ref={rejilla} className="relative mt-8">
+        <ul className="grid list-none grid-cols-1 gap-x-5 gap-y-8 p-0 sm:grid-cols-2 lg:grid-cols-3" onPointerLeave={() => ocultar()}>
+          {filtrados.slice(0, cuantos).map(v => (
+            <Tarjeta key={v.id} v={v} t={t} viendo={vista === v.id} compartido={listo} ver={() => mostrar(v.id)} dejar={() => ocultar(v.id)}
+              abrir={() => { ocultar(); setAbierto(v); }} />
+          ))}
+        </ul>
+        {/* The shared player. It stays in this one place in the page (moving an iframe in the page reloads it), and is
+            only laid over the picture being rested on. Drawn at 160 % and shrunk back: below ~400 px wide YouTube uses
+            its small layout, which puts its title, a pause button and its logo over the video. */}
+        {calentar && videos[0] && (
+          <div aria-hidden className={cn('pointer-events-none absolute z-10 overflow-hidden rounded-2xl', sitio ? '' : 'left-0 top-0 h-[90px] w-[160px] opacity-0')}
+            style={sitio ? { left: sitio.left, top: sitio.top, width: sitio.width, height: sitio.height } : undefined}>
+            <iframe ref={marco} onLoad={() => escucharA(marco.current)} title="" tabIndex={-1}
+              src={`${YT}/embed/${videos[0].id}?autoplay=0&mute=1&controls=0&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&disablekb=1&fs=0&cc_load_policy=0&enablejsapi=1&origin=${origen()}`}
+              className={cn('absolute left-0 top-0 h-[160%] w-[160%] origin-top-left scale-[0.6375] transition-opacity duration-300', sitio && cargado ? 'opacity-100' : 'opacity-0')}
+              referrerPolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture" loading="eager" />
+            {sitio && <Aviso conSonido={conSonido} negado={sonidoNegado} />}
+            {sitio && !cargado && <span className="absolute inset-x-0 bottom-0 h-1 animate-pulse bg-[rgb(252_228_56)]" />}
+          </div>
+        )}
+      </div>
 
       {filtrados.length > cuantos && (
         <div className="mt-8 text-center">
@@ -131,37 +248,37 @@ export default function VideosSitio({ videos, oscuro = false }: { videos: VideoS
   );
 }
 
-function Tarjeta({ v, t, viendo, ver, dejar, abrir }: {
-  v: VideoSitio; t: Record<string, string>; viendo: boolean; ver: () => void; dejar: () => void; abrir: () => void;
+function Tarjeta({ v, t, viendo, compartido, ver, dejar, abrir }: {
+  v: VideoSitio; t: Record<string, string>; viendo: boolean; compartido: boolean; ver: () => void; dejar: () => void; abrir: () => void;
 }) {
   const espera = useRef(0);
   const marco = useRef<HTMLIFrameElement>(null);
   const [cargado, setCargado] = useState(false);
-  useEffect(() => { if (!viendo) setCargado(false); }, [viendo]);
+  const [conSonido, setConSonido] = useState(false);
+  // Its own player only while the shared one is not ready yet (the first second after the section appears).
+  const propio = viendo && !compartido;
+  useEffect(() => { if (!propio) { setCargado(false); setConSonido(false); } }, [propio]);
   useEffect(() => () => window.clearTimeout(espera.current), []);
-  // The picture gives way when the player says the video is playing; if it never says, after 2.5 s.
+  // The picture gives way when the player says the video is playing (and then the sound comes on, if allowed); if it
+  // never says, after 2.5 s.
   useEffect(() => {
-    if (!viendo) return;
+    if (!propio) return;
+    let desmuteado = 0;
     const oir = (e: MessageEvent) => {
-      if (e.origin !== YT || e.source !== marco.current?.contentWindow) return;
-      let d: any; try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch { return; }
-      const info = d?.info;
-      if ((d?.event === 'onStateChange' && info === 1) || (d?.event === 'infoDelivery' && (info?.playerState === 1 || (typeof info?.currentTime === 'number' && info.currentTime > 0)))) setCargado(true);
+      if (e.source !== marco.current?.contentWindow) return;
+      const m = leerMensaje(e);
+      if (!m) return;
+      const estado = estadoDe(m);
+      if (estado === 1 || (m.evento === 'infoDelivery' && m.info?.currentTime > 0)) {
+        setCargado(true);
+        if (!desmuteado && paginaActivada()) { desmuteado = Date.now(); mandoDe(marco.current)('unMute'); mandoDe(marco.current)('setVolume', [VOLUMEN]); setConSonido(true); }
+      }
+      if (estado === 2 && desmuteado && Date.now() - desmuteado < 2000) { mandoDe(marco.current)('mute'); mandoDe(marco.current)('playVideo'); setConSonido(false); }
     };
     window.addEventListener('message', oir);
     const t = window.setTimeout(() => setCargado(true), 2500);
     return () => { window.removeEventListener('message', oir); window.clearTimeout(t); };
-  }, [viendo]);
-  // The player only starts talking once something says it is listening, and it may not be ready at its `load`
-  // event, so this says it three times (YouTube's own script does the same until the player answers).
-  const escuchar = () => {
-    for (const ms of [0, 250, 700]) window.setTimeout(() => {
-      const w = marco.current?.contentWindow;
-      if (!w) return;
-      w.postMessage(JSON.stringify({ event: 'listening', id: v.id, channel: 'widget' }), YT);
-      w.postMessage(JSON.stringify({ event: 'command', func: 'addEventListener', args: ['onStateChange'], id: v.id, channel: 'widget' }), YT);
-    }, ms);
-  };
+  }, [propio]);
   const dur = duracionCorta(v.duracion);
   const fecha = fechaCorta(v);
   return (
@@ -170,14 +287,15 @@ function Tarjeta({ v, t, viendo, ver, dejar, abrir }: {
         <button type="button" onClick={abrir} aria-label={`Ver el vídeo: ${v.titulo}`}
           onPointerEnter={e => { if (e.pointerType !== 'mouse') return; window.clearTimeout(espera.current); espera.current = window.setTimeout(ver, ESPERA_MS); }}
           onPointerLeave={() => { window.clearTimeout(espera.current); dejar(); }}
-          className="relative block aspect-video w-full overflow-hidden rounded-2xl bg-black text-left shadow-md outline-none ring-offset-2 transition-transform duration-300 hover:scale-[1.02] focus-visible:ring-4 focus-visible:ring-[rgb(252_228_56)]">
+          data-foto={v.id}
+          className="relative block aspect-video w-full overflow-hidden rounded-2xl bg-black text-left shadow-md outline-none ring-offset-2 transition-shadow duration-300 hover:shadow-xl focus-visible:ring-4 focus-visible:ring-[rgb(252_228_56)]">
           <img src={v.miniatura} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" draggable={false}
-            className={cn('absolute inset-0 h-full w-full object-cover transition-opacity duration-500', viendo && cargado && 'opacity-0')} />
+            className={cn('absolute inset-0 h-full w-full object-cover transition-opacity duration-500', propio && cargado && 'opacity-0')} />
           {/* The player is drawn at 160 % and shrunk back (to 102 %). Below about 400 px wide YouTube switches to its
               small layout, which lays its title, a pause button and its logo over the video even with controls=0
               (seen in production on 2026-12-12); at this size it uses the normal one, which keeps them hidden. */}
-          {viendo && (
-            <iframe ref={marco} src={reproductor(v.id, true)} title={v.titulo} tabIndex={-1} aria-hidden onLoad={escuchar}
+          {propio && (
+            <iframe ref={marco} src={reproductor(v.id, true)} title={v.titulo} tabIndex={-1} aria-hidden onLoad={() => escucharA(marco.current)}
               className={cn('pointer-events-none absolute left-0 top-0 h-[160%] w-[160%] origin-top-left scale-[0.6375] transition-opacity duration-500', cargado ? 'opacity-100' : 'opacity-0')}
               referrerPolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture" />
           )}
@@ -185,9 +303,9 @@ function Tarjeta({ v, t, viendo, ver, dejar, abrir }: {
             <Play className="ml-0.5 h-6 w-6 fill-current" />
           </span>
           {dur && <span className="absolute bottom-2 right-2 rounded-md bg-black/80 px-1.5 py-0.5 text-xs font-bold tabular-nums text-white">{dur}</span>}
-          {viendo && <span className="absolute left-2 top-2 rounded-md bg-black/70 px-1.5 py-0.5 text-[11px] font-bold text-white">Vista previa sin sonido · pulsa para verlo</span>}
+          {propio && <Aviso conSonido={conSonido} negado={false} />}
           {/* While the player starts: a thin bar running along the bottom, so the hover answers at once */}
-          {viendo && !cargado && <span aria-hidden className="absolute inset-x-0 bottom-0 h-1 animate-pulse bg-[rgb(252_228_56)]" />}
+          {viendo && !cargado && !compartido && <span aria-hidden className="absolute inset-x-0 bottom-0 h-1 animate-pulse bg-[rgb(252_228_56)]" />}
         </button>
         <div className="mt-3 flex flex-col gap-1.5">
           <h3 className={cn('line-clamp-2 text-[15px] font-black leading-snug', t.titulo)}>
@@ -203,6 +321,15 @@ function Tarjeta({ v, t, viendo, ver, dejar, abrir }: {
       </article>
     </li>
   );
+}
+
+/** The badge on the preview: with sound, or why not yet. Changing what the preview does changes what it says. */
+function Aviso({ conSonido, negado }: { conSonido: boolean; negado: boolean }) {
+  const texto = conSonido ? 'Con sonido · pulsa para verlo en grande'
+    : negado ? 'Este navegador no deja sonido aquí · pulsa para verlo'
+    : paginaActivada() ? 'Pulsa para verlo en grande'
+    : 'Sin sonido hasta que pulses en la página (norma del navegador)';
+  return <span className="absolute left-2 top-2 max-w-[calc(100%-1rem)] rounded-md bg-black/70 px-1.5 py-0.5 text-[11px] font-bold text-white">{conSonido ? '🔊 ' : '🔇 '}{texto}</span>;
 }
 
 /** The video big, with sound, over the page. Escape, the cross or the dark around it closes it. */
