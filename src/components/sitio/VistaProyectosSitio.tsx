@@ -21,6 +21,8 @@ import { useDiseno } from './disenoUno/diseno';
 const PortadaDisenoUno = lazy(() => import('./disenoUno/PortadaDisenoUno'));
 const PortadaDisenoDos = lazy(() => import('./disenoDos/PortadaDisenoDos'));
 const PortadaDisenoTres = lazy(() => import('./disenoTres/PortadaDisenoTres'));
+// Diseño 4 (2026-12-12): the areas as circles of sacred geometry. Shown only when chosen in the logo menu.
+const PortadaDisenoCuatro = lazy(() => import('./disenoCuatro/PortadaDisenoCuatro'));
 // Diseño 3's history path and people groups (2026-12-12): designs 1 and 2 keep `HistoriaSitio` and the photo grid.
 const SenderoDisenoTres = lazy(() => import('./disenoTres/SenderoDisenoTres'));
 const PersonasDisenoTres = lazy(() => import('./disenoTres/PersonasDisenoTres'));
@@ -592,7 +594,10 @@ export default function VistaProyectosSitio({ raizId, edicion }: { raizId: strin
         };
         return (
           <Suspense fallback={null}>
-            {diseno === '3'
+            {diseno === '4'
+              // The circles (2026-12-12), like the flower, have no in-place editing.
+              ? <PortadaDisenoCuatro {...comunes} logo={raiz.config?.icono || null} marca={raiz.titulo || ''} principios={raiz.config?.sitio?.principios || null} portada={datos} />
+              : diseno === '3'
               // The flower (2026-12-12) has no in-place editing: the team edits texts in Diseño 1 or 2.
               ? <PortadaDisenoTres {...comunes} logo={raiz.config?.icono || null} marca={raiz.titulo || ''} principios={raiz.config?.sitio?.principios || null} portada={datos} />
               : diseno === '2'
@@ -662,20 +667,20 @@ export default function VistaProyectosSitio({ raizId, edicion }: { raizId: strin
           después de verlos y antes de las personas y los medios. */}
       {/* «Dónde trabajamos», oculto con `sitio.mostrarMapa: false` (2026-11-13, Eugenio: «oculta la sección de dónde trabajamos»). */}
       {escaparate && datos && raiz.config?.sitio?.mostrarMapa !== false && <MapaProyectosSitio datos={datos} enlace={enlaceProyecto} />}
-      {escaparate && datos && (diseno === '3'
+      {escaparate && datos && (diseno === '3' || diseno === '4'
         ? <Suspense fallback={null}><SenderoDisenoTres datos={datos} enlace={enlaceProyecto} /></Suspense>
         : <HistoriaSitio datos={datos} enlace={enlaceProyecto} />)}
 
       {/* LAS PERSONAS, AL FINAL DE LA PORTADA (2026-11-05, Eugenio: «que la base de datos de
           personas esté en la página inicial y que te haga un scroll down hasta allí»). El menú
           baja hasta aquí (`sitio.anclas`, en `VistaPagina`) en vez de abrir otra página. */}
-      {gente && gente.length > 0 && genteVisible && diseno === '3' && !activa && (
+      {gente && gente.length > 0 && genteVisible && (diseno === '3' || diseno === '4') && !activa && (
         <Suspense fallback={null}>
           <PersonasDisenoTres titulo="Personas que han contribuido en el laboratorio de Luz & Humanidad" personas={genteVisible}
             proyectoDe={proyectoDe} enlace={id => (sitio ? sitio.enlacePagina(id) : `/p/${id}`)} />
         </Suspense>
       )}
-      {gente && gente.length > 0 && genteVisible && !(diseno === '3' && !activa) && (
+      {gente && gente.length > 0 && genteVisible && !((diseno === '3' || diseno === '4') && !activa) && (
         <section data-ancla="personas" className="mt-20 scroll-mt-36 sm:scroll-mt-24">
           {/* 2026-11-27, Eugenio: «el título de personas un poco más grande, como el resto de títulos… pon personas que han
               contribuido en el laboratorio de Luz y Humanidad». Same size as «Cómo ha crecido el laboratorio». */}

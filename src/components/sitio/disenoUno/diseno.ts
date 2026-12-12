@@ -18,7 +18,11 @@ import { useEffect, useState } from 'react';
 // 2026-12-12, Eugenio: a third one, the flower of the areas (disenoTres/PortadaDisenoTres), «que ocupe toda la
 // pantalla». `?diseno=3` opens it. Hours later: «haz que el diseño 3 sea por defecto el que se enseña» — so a browser
 // that never chose sees the flower; one that chose 1 or 2 (it is remembered) keeps its choice.
-export type Diseno = '1' | '2' | '3';
+// 2026-12-12 (later), Eugenio: «haz un rediseño de la flor… que en vez de ser pétalos sean círculos… un nuevo diseño
+// que se llame diseño 4 y que haya que pinchar en él para que se muestre, y así lo comparamos con el diseño 3» →
+// disenoCuatro/PortadaDisenoCuatro. Only by choosing it in the logo menu, or `?diseno=4`; the default stays 3.
+export type Diseno = '1' | '2' | '3' | '4';
+const VALIDOS: string[] = ['1', '2', '3', '4'];
 const POR_DEFECTO: Diseno = '3';
 const CLAVE = 'luz-diseno-v3';
 const CLAVES_ANTIGUAS = ['luz-diseno', 'luz-diseno-v2'];
@@ -28,9 +32,9 @@ export function leerDiseno(): Diseno {
   try {
     for (const k of CLAVES_ANTIGUAS) window.localStorage.removeItem(k);
     const q = new URLSearchParams(window.location.search).get('diseno');
-    if (q === '1' || q === '2' || q === '3') { window.localStorage.setItem(CLAVE, q); return q; }
+    if (q && VALIDOS.includes(q)) { window.localStorage.setItem(CLAVE, q); return q as Diseno; }
     const v = window.localStorage.getItem(CLAVE);
-    return v === '1' || v === '2' || v === '3' ? v : POR_DEFECTO;
+    return v && VALIDOS.includes(v) ? (v as Diseno) : POR_DEFECTO;
   } catch { return POR_DEFECTO; }
 }
 

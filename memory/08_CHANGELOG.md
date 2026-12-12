@@ -13929,3 +13929,18 @@ Eugenio: «el cómo ha crecido el laboratorio, hazlo como un camino… un sender
   - Con los datos de hoy: Plataforma de Inversión Solar, Vivienda, Aeromóvil, Energía, Festival Arte Ser Humano, Cursos Instaladores Solares, Salud y «En el laboratorio».
 - **`sitio/disenoTres/marca.ts`**: los colores del logo, ahora compartidos por la flor, el sendero y las personas.
 - Probado en local con páginas de prueba con los datos reales de hoy (52 proyectos, 4 hitos, 22 personas y sus proyectos), en escritorio y a 390 px: ningún año pisa a otro, ninguna foto pisa a otra, sin desbordamiento, el anillo al pasar el ratón.
+
+### 2026-12-12 (tarde) — Diseño 4: las áreas en círculos de geometría sagrada
+
+Eugenio, con una imagen de inspiración (hilos dorados sobre negro, un cuadrifolio de círculos, círculos dentro de círculos): «haz un rediseño de la flor y que esta vez, en vez de ser pétalos, sean círculos. Hazlo en un nuevo diseño que se llame diseño 4 y que haya que pinchar en él para que se muestre… la mayor geometría sagrada posible… cuando se adentra uno en economía o en energía… se queda en pequeñito lo demás, pero se sigue viendo la completa geometría… se infla un círculo… ves todo el camino de donde estás».
+
+- **`sitio/disenoCuatro/PortadaDisenoCuatro.tsx`**. Solo se ve eligiéndolo en el menú del logo («Diseño 4») o con `?diseno=4`. El diseño por defecto sigue siendo el 3. Debajo, igual que el 3: el mapamundi, el sendero y las personas.
+- **`sitio/disenoCuatro/geometria.tsx`**: el fondo es morado noche con hilos dorados. Lleva un marco de dos anillos con 72 marcas y una malla de hilos (144 puntos, cada uno unido al que está 120° más allá). Lleva también el anillo de las áreas, con halos que forman vesicas entre vecinas, la estrella completa que une cada área con todas las demás, y la semilla de la vida alrededor del logo.
+- **Diez círculos iguales en un anillo**, en el orden de afinidad del Diseño 3. Cada uno lleva su palabra y su emblema, ahora dibujados en oro.
+- **Centro**: el logo con «Principios» en curva. Al apoyar el ratón (o tocar), los principios se abren como un cuadrifolio: cuatro círculos que pasan por el centro, como en la imagen.
+- **Entrar en un área**: su círculo se infla hasta ser grande y toda la geometría se encoge a su lado. Va girada para que el hueco del área elegida mire al círculo grande, y un haz dorado une ese hueco con el círculo grande: el camino desde donde estabas.
+  - Dentro, los proyectos son círculos en un anillo alrededor del corazón del área, unidos por su propia estrella. Nacen uno tras otro desde el centro.
+  - En pantalla ancha la geometría pequeña va a la izquierda; en vertical, arriba.
+  - Se vuelve tocando la geometría pequeña, su logo o el corazón del área, o con Escape. Se pasa a otra área tocándola en la geometría pequeña. El área queda en la dirección (`#area-energia`).
+- `disenoTres/ajustado.tsx`: el texto que se encoge para caber, ahora compartido por los diseños 3 y 4.
+- Probado en local con una página de prueba con los dibujos reales de las herramientas (10 áreas), en escritorio (1440) y a 390 px: reposo, principios, áreas de 1, 6 y 7 proyectos, paso de un área a otra, vuelta por el logo y por Escape, enlace directo. Ningún proyecto pisa a otro y el círculo grande nunca se sale de la pantalla.
