@@ -4,6 +4,7 @@ import { Newspaper, ArrowUpRight, ChevronDown } from 'lucide-react';
 import { cn } from '../../utils/cn';
 import { PortadaNoticia } from './TarjetaNoticia';
 import VideosSitio, { type VideoSitio } from './VideosSitio';
+import AparicionesSitio from './AparicionesSitio';
 
 // ============================================================================
 // EN LOS MEDIOS (2026-11-06, Eugenio en luzhumanidad.com)
@@ -62,7 +63,10 @@ export default function NoticiasSitio({ raizId, conVideos = false, oscuro = fals
   const propias = aparte ? noticias.filter(n => !(n.video && deYoutube(n.url))) : noticias;
   const videosAntes = aparte ? <VideosSitio videos={videos} oscuro={oscuro} /> : null;
   if (propias.length === 0) return videosAntes;
-  return <>{videosAntes}<Articulos noticias={propias} soloArticulos={aparte} oscuro={oscuro} /></>;
+  // 2026-12-12 (Eugenio): with the videos above (Diseño 3 and 4), the press is a slim carousel of the main
+  // appearances (`AparicionesSitio`); the full list stays on /prensa.
+  if (aparte) return <>{videosAntes}<AparicionesSitio noticias={propias} oscuro={oscuro} /></>;
+  return <Articulos noticias={propias} soloArticulos={false} oscuro={oscuro} />;
 }
 
 function Articulos({ noticias, soloArticulos, oscuro }: { noticias: Noticia[]; soloArticulos: boolean; oscuro: boolean }) {

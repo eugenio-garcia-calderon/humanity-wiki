@@ -19,8 +19,8 @@ import { cn } from '../../utils/cn';
 //  · With a mouse, resting on a picture plays the video there, muted, after a breath (so sweeping across the grid does
 //    not start ten players). One at a time.
 //  · A click (or a tap on a phone) opens it big, with sound.
-//  · The picture stays on top until the player has had time to start (1.5 s after it loads), so YouTube's own
-//    title bar and spinner are not what shows first (seen in production the same day).
+//  · The picture stays on top until the video is really playing, so YouTube's own title bar and spinner are not what
+//    shows first (seen in production the same day).
 // Players are youtube-nocookie.com, as everywhere else on the site; the pictures come from i.ytimg.com, as the news
 // section already did.
 
@@ -30,7 +30,14 @@ export type VideoSitio = {
 };
 
 const POR_VEZ = 9;
-const ESPERA_MS = 350;
+// 2026-12-12 (17:59), Eugenio: «los vídeos tardan mucho cuando haces hover… 5 segundos, 6. Haz que sea instantáneo, como en
+// YouTube». Three things: almost no wait before the player is created (60 ms, enough not to start one when the pointer
+// only crosses a card); the player's code is warmed up once, with a hidden player, as the section comes near; and the
+// picture gives way the moment the video is really playing (the player says so through its messages), not after a
+// fixed delay. A first hover still costs the player's start-up (about a second on a good connection); YouTube's own
+// site plays prepared preview clips, which an embedded player cannot.
+const ESPERA_MS = 60;
+const YT = 'https://www.youtube-nocookie.com';
 
 /** «PT4M13S» → «4:13»; «PT1H2M5S» → «1:02:05». */
 export function duracionCorta(iso: string | null): string | null {
@@ -45,8 +52,9 @@ const fechaCorta = (v: VideoSitio) => {
   if (v.fecha) { const d = new Date(v.fecha); if (!Number.isNaN(d.getTime())) return d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' }); }
   return v.ano || '';
 };
+const origen = () => (typeof window !== 'undefined' ? encodeURIComponent(window.location.origin) : '');
 const reproductor = (id: string, vista: boolean) => vista
-  ? `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&mute=1&controls=0&playsinline=1&loop=1&playlist=${id}&rel=0&modestbranding=1&iv_load_policy=3&disablekb=1`
+  ? `${YT}/embed/${id}?autoplay=1&mute=1&controls=0&playsinline=1&loop=1&playlist=${id}&rel=0&modestbranding=1&iv_load_policy=3&disablekb=1&enablejsapi=1&origin=${origen()}`
   : `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0&modestbranding=1`;
 
 export default function VideosSitio({ videos, oscuro = false }: { videos: VideoSitio[]; oscuro?: boolean }) {
@@ -54,6 +62,16 @@ export default function VideosSitio({ videos, oscuro = false }: { videos: VideoS
   const [cuantos, setCuantos] = useState(POR_VEZ);
   const [vista, setVista] = useState<string | null>(null);
   const [abierto, setAbierto] = useState<VideoSitio | null>(null);
+  // The warm-up: one hidden, paused player as the section comes near, so the first hover finds the player's code ready.
+  const seccion = useRef<HTMLElement>(null);
+  const [calentar, setCalentar] = useState(false);
+  useEffect(() => {
+    const el = seccion.current;
+    if (!el || calentar || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { setCalentar(true); io.disconnect(); } }, { rootMargin: '600px 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [calentar]);
 
   const proyectos = useMemo(() => {
     const n = new Map<string, { titulo: string; url: string; n: number }>();
@@ -67,7 +85,11 @@ export default function VideosSitio({ videos, oscuro = false }: { videos: VideoS
     : { kicker: 'text-amber-600', h2: 'text-slate-900', sub: 'text-slate-500', titulo: 'text-slate-900', meta: 'text-slate-500', chip: 'bg-slate-100 text-slate-600 hover:bg-slate-900 hover:text-white', select: 'border-slate-200 bg-white text-slate-600', boton: 'bg-slate-900 text-white hover:bg-slate-700' };
 
   return (
-    <section data-ancla="videos" aria-labelledby="titulo-videos" className="mt-20 scroll-mt-36 outline-none sm:scroll-mt-24">
+    <section ref={seccion} data-ancla="videos" aria-labelledby="titulo-videos" className="mt-20 scroll-mt-36 outline-none sm:scroll-mt-24">
+      {calentar && videos[0] && (
+        <iframe src={`${YT}/embed/${videos[0].id}?autoplay=0&mute=1&controls=0&playsinline=1`} title="" aria-hidden tabIndex={-1}
+          className="pointer-events-none fixed -left-[9999px] top-0 h-[90px] w-[160px] opacity-0" referrerPolicy="strict-origin-when-cross-origin" loading="eager" />
+      )}
       <div className="text-center">
         <p className={cn('inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-[0.2em]', t.kicker)}><Play className="h-3.5 w-3.5 fill-current" aria-hidden /> Vídeos</p>
         <h2 id="titulo-videos" className={cn('mx-auto mt-2 max-w-2xl text-3xl font-black tracking-tight sm:text-4xl', t.h2)}>Los vídeos de nuestros proyectos</h2>
@@ -113,9 +135,33 @@ function Tarjeta({ v, t, viendo, ver, dejar, abrir }: {
   v: VideoSitio; t: Record<string, string>; viendo: boolean; ver: () => void; dejar: () => void; abrir: () => void;
 }) {
   const espera = useRef(0);
+  const marco = useRef<HTMLIFrameElement>(null);
   const [cargado, setCargado] = useState(false);
   useEffect(() => { if (!viendo) setCargado(false); }, [viendo]);
   useEffect(() => () => window.clearTimeout(espera.current), []);
+  // The picture gives way when the player says the video is playing; if it never says, after 2.5 s.
+  useEffect(() => {
+    if (!viendo) return;
+    const oir = (e: MessageEvent) => {
+      if (e.origin !== YT || e.source !== marco.current?.contentWindow) return;
+      let d: any; try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch { return; }
+      const info = d?.info;
+      if ((d?.event === 'onStateChange' && info === 1) || (d?.event === 'infoDelivery' && (info?.playerState === 1 || (typeof info?.currentTime === 'number' && info.currentTime > 0)))) setCargado(true);
+    };
+    window.addEventListener('message', oir);
+    const t = window.setTimeout(() => setCargado(true), 2500);
+    return () => { window.removeEventListener('message', oir); window.clearTimeout(t); };
+  }, [viendo]);
+  // The player only starts talking once something says it is listening, and it may not be ready at its `load`
+  // event, so this says it three times (YouTube's own script does the same until the player answers).
+  const escuchar = () => {
+    for (const ms of [0, 250, 700]) window.setTimeout(() => {
+      const w = marco.current?.contentWindow;
+      if (!w) return;
+      w.postMessage(JSON.stringify({ event: 'listening', id: v.id, channel: 'widget' }), YT);
+      w.postMessage(JSON.stringify({ event: 'command', func: 'addEventListener', args: ['onStateChange'], id: v.id, channel: 'widget' }), YT);
+    }, ms);
+  };
   const dur = duracionCorta(v.duracion);
   const fecha = fechaCorta(v);
   return (
@@ -128,7 +174,7 @@ function Tarjeta({ v, t, viendo, ver, dejar, abrir }: {
           <img src={v.miniatura} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" draggable={false}
             className={cn('absolute inset-0 h-full w-full object-cover transition-opacity duration-500', viendo && cargado && 'opacity-0')} />
           {viendo && (
-            <iframe src={reproductor(v.id, true)} title={v.titulo} tabIndex={-1} aria-hidden onLoad={() => window.setTimeout(() => setCargado(true), 1500)}
+            <iframe ref={marco} src={reproductor(v.id, true)} title={v.titulo} tabIndex={-1} aria-hidden onLoad={escuchar}
               className={cn('pointer-events-none absolute inset-0 h-full w-full scale-[1.02] transition-opacity duration-500', cargado ? 'opacity-100' : 'opacity-0')}
               referrerPolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture" />
           )}
@@ -137,6 +183,8 @@ function Tarjeta({ v, t, viendo, ver, dejar, abrir }: {
           </span>
           {dur && <span className="absolute bottom-2 right-2 rounded-md bg-black/80 px-1.5 py-0.5 text-xs font-bold tabular-nums text-white">{dur}</span>}
           {viendo && <span className="absolute left-2 top-2 rounded-md bg-black/70 px-1.5 py-0.5 text-[11px] font-bold text-white">Vista previa sin sonido · pulsa para verlo</span>}
+          {/* While the player starts: a thin bar running along the bottom, so the hover answers at once */}
+          {viendo && !cargado && <span aria-hidden className="absolute inset-x-0 bottom-0 h-1 animate-pulse bg-[rgb(252_228_56)]" />}
         </button>
         <div className="mt-3 flex flex-col gap-1.5">
           <h3 className={cn('line-clamp-2 text-[15px] font-black leading-snug', t.titulo)}>
