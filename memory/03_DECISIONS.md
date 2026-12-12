@@ -2732,3 +2732,13 @@ Eugenio wants to edit the texts and colours of «La pirámide del amor» and «L
 - **Chosen:** they open from «Entendimiento propio».
 - **Why:** they are questions to understand oneself, and criticism is the step to leave behind.
 - **Alternative:** keep them on the base. One constant in `amor.ts` (`ENTENDIMIENTO_PROPIO`) moves them back, if Eugenio prefers.
+
+### 2026-12-12 — Diseño 5 is drawn in code, and its words live in code
+- Every piece is a few boxes and cones (`disenoCinco/piezas.tsx`), not the Kenney models of `components/juego`: one
+  look across both maps, nothing to download, and each hotspot is exactly the shape it names. Alternative: reuse the
+  game's glb houses and trees (richer, ~1–3 MB more on first load, and two art styles side by side).
+- The solutions, their texts and their 3D pieces are in `disenoCinco/escalas.ts`; the projects, links, pictures and
+  people come from the tables. A solution is «En marcha» only if a project's title matches its pattern, so nothing is
+  shown as done by hand. Alternative: a «Soluciones» table in the platform (editable by Eugenio, ≈ half a day).
+- Wheel left to the page (zoom on buttons and pinch); one finger turns sideways and scrolls up and down. A view offset
+  moves the picture's centre left on wide screens so the panel never covers what the camera flies to.

@@ -21,8 +21,10 @@ import { useEffect, useState } from 'react';
 // 2026-12-12 (later), Eugenio: «haz un rediseño de la flor… que en vez de ser pétalos sean círculos… un nuevo diseño
 // que se llame diseño 4 y que haya que pinchar en él para que se muestre, y así lo comparamos con el diseño 3» →
 // disenoCuatro/PortadaDisenoCuatro. Only by choosing it in the logo menu, or `?diseno=4`; the default stays 3.
-export type Diseno = '1' | '2' | '3' | '4';
-const VALIDOS: string[] = ['1', '2', '3', '4'];
+// 2026-12-12 (22:08), Eugenio: «genera un diseño número 5… un mapa 3D… escala de comunidad… parecido a un videojuego»
+// → disenoCinco/PortadaDisenoCinco. Only by choosing it in the logo menu, or `?diseno=5`; the default stays 4.
+export type Diseno = '1' | '2' | '3' | '4' | '5';
+const VALIDOS: string[] = ['1', '2', '3', '4', '5'];
 // 2026-12-12 (16:44), Eugenio: «haz que el diseño 4 sea el de por defecto». A browser that chose another one in the logo
 // menu keeps it.
 const POR_DEFECTO: Diseno = '4';
