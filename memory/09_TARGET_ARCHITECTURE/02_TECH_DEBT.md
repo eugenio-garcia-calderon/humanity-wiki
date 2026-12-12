@@ -1268,3 +1268,12 @@ Each deploy builds an image with only the new `dist/`, so a tab opened before it
   of the four appearances Eugenio named. A new outlet does not reach the carousel until someone edits that file. The
   right place is a «relevancia» field on each news block (or a setting in `config.sitio`), editable by Eugenio. Cost now:
   about 2 h (field + editor + migration of the 25 outlets); later it grows only with the number of outlets.
+
+### 2026-12-12 — /redes reads numbers by polling, and only accepts uploaded pictures
+- Numbers every 6 h and community every 7 days by polling the Graph API (an hourly check against the database, so
+  restarts do not reset it). Meta webhooks (comments, mentions, messages in real time) are the right pattern for the
+  CRM and for WhatsApp; they need a public verified endpoint and a subscription per Page. About half a day.
+- A post's picture must be an upload (`/uploads/…`); external image URLs are refused rather than fetched (fetching
+  arbitrary URLs from the server is an SSRF door). Video and carousels are not supported yet.
+- The AI model for texts is `claude-sonnet-5` (`REDES_MODELO` to change it). Its cost goes through `apuntarGasto` like
+  the rest; there is no per-feature budget.

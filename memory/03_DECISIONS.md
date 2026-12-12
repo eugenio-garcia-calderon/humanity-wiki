@@ -2705,3 +2705,18 @@ Eugenio wants to edit the texts and colours of «La pirámide del amor» and «L
   - A theme field in the site's configuration: it would turn every page purple, not just the home page in Diseño 4.
   - CSS overrides of `text-slate-*` everywhere: they would also hit the text inside the white cards.
 - **Cost:** a new section on the home page has to take `oscuro` too, or it shows dark text on purple.
+
+### 2026-12-12 — /redes: official APIs only, no scraping; people are really deleted
+- **Instagram scraping declined.** Eugenio proposed scraping followers and the likers of each post with a weekly bot.
+  Not built: it breaks Instagram's terms, needs a bot signed in with the account's password, Instagram restricts
+  accounts that do it, Meta sues scrapers, and filing people from scraped data has no GDPR basis. Built instead: the
+  people who comment on our posts or mention us (official API, weekly), with notes. Followers stay a count.
+- **Facebook Login with Page keys**, not Instagram Login: one connection brings the Page and its Instagram, and a Page
+  key obtained from a long-lived user key does not expire. App in development mode is enough for the association's own
+  accounts (no App Review).
+- **Third-party people are deleted for real** (`DELETE /api/redes/personas/:id`), against the archive-by-default rule:
+  an archived row of someone who asked to be forgotten would still travel in every nightly backup.
+- **Approval is the only door out.** Editing an approved post returns it to draft. A version left «publicando» for 15
+  minutes becomes an error that says it may have gone out, rather than being retried (retrying could post twice).
+- **E-mail campaigns will go through Cloudflare Email Sending** (Eugenio, 18:40), in growing daily batches, opt-in only,
+  from a dedicated sender (proposed boletin@lighthumanity.org). Phase 2.
