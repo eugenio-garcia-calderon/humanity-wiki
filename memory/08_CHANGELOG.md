@@ -13797,3 +13797,12 @@ Eugenio: «Sistema de aerotermia combinado con leña, depósito de inercia grand
   - el editor (cambiar un texto, pintar con «Océano» y guardar).
 
   La migración se probó dos veces seguidas en una base de datos de prueba con las tablas que toca. El guardado contra el servidor real no se pudo probar en local.
+
+## 2026-12-12 — Portadas ilustradas de la pirámide del amor y la escalera de la consciencia
+
+- Eugenio: «añade a estos dos proyectos nuevos una portada ilustrada como el resto de proyectos».
+- Las dos tarjetas usaban una captura de su dibujo. Ahora llevan ilustraciones planas sobre fondo claro, de 1600 × 900 y sin texto, como las de Seguridad o Salud (`scripts/piramides/portadas.py`):
+  - **la pirámide del amor**: el reloj de arena de seis escalones, con un corazón en la cintura y las flechas curvas de fuera;
+  - **la escalera de la consciencia**: los quince escalones de colores, con las flechas en espiral, las cuatro etapas, la base y un sol arriba.
+- Se guardan como `ilustracion.jpg` y `ilustracion.webp`, con un nombre nuevo para que ninguna copia en caché de la captura ocupe su lugar.
+- La migración 0260 cambia la portada y la imagen al compartir de las dos páginas, solo si siguen con la captura. Se borran las capturas.
