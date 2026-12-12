@@ -2,12 +2,6 @@
   "reservas": [
     {
       "agente": "prog1",
-      "ruta": "src/components/sitio/CabeceraSitio.tsx",
-      "motivo": "Diseño 5: mapa 3D de soluciones por escala",
-      "desde": "2026-12-12T21:23:12.238Z"
-    },
-    {
-      "agente": "prog1",
       "ruta": "src/components/sitio/VistaProyectosSitio.tsx",
       "motivo": "Diseño 5: mapa 3D de soluciones por escala",
       "desde": "2026-12-12T21:23:14.554Z"
