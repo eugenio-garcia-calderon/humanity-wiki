@@ -14085,6 +14085,20 @@ círculo de la derecha… alineados por el centro.»
 - Migration `0270_ocultar_competicion.sql`: «Competición de vehículos solares» is hidden (`oculta = true`), not deleted;
   unticking it in the table's editor brings it back.
 - Tested locally at 1440 and 390 px (flower, petal swap, the arrow's two steps back).
+
+### 2026-12-12 (night) — «Cómo ha crecido la asociación Luz & Humanidad» as a rural path
+
+Eugenio, 21:01: «imágenes con info debajo… que se van quedando como en una carretera… vista isométrica en el fondo… más
+que un bosque que va creciendo, es como una carretera que se va recorriendo… un camino rural donde va habiendo más
+personas… van apareciendo ramas… energía… movilidad… economía… comunidades… algo más orgánico… artístico».
+- `disenoTres/CaminoHistoria.tsx` replaces `ArbolHistoria.tsx` (deleted) in Diseño 3 and 4: a dirt path (a raised slab
+  with grass edges) winds down the page and draws its walked stretch in yellow as you scroll; each year is a stone
+  with its year on the path and, beside it, the year's picture standing turned towards the path, with its words
+  underneath (milestone or main project, one line, who joins, the year's projects folded). The areas come in as side
+  paths with a sign («Se suma la rama Energía», Vivienda shown as «Comunidades»), one per stop near the year they first
+  appear but spread out. The team's faces walk the path, more on every stretch. Trees and stones fill the empty side.
+  At the end, «Hoy · N proyectos · M personas». On phones the path runs along the left edge with no side paths.
+- Tested locally with sample data (dark and light, 1440 and 390 px).
 - Same night, checked in production: with the shared player the preview came on in 1.1 s from the hover (1.5–1.8 s
   before), muted with «Sin sonido hasta que pulses en la página» before any click, and «Con sonido» after one (the
   browser did not pause it; whether it is audible cannot be heard from the test browser). But the player landed 10 %

@@ -25,7 +25,7 @@ const PortadaDisenoTres = lazy(() => import('./disenoTres/PortadaDisenoTres'));
 // Diseño 4 (2026-12-12): the areas as circles of sacred geometry. Shown only when chosen in the logo menu.
 const PortadaDisenoCuatro = lazy(() => import('./disenoCuatro/PortadaDisenoCuatro'));
 // Diseño 3's history path and people groups (2026-12-12): designs 1 and 2 keep `HistoriaSitio` and the photo grid.
-const ArbolHistoria = lazy(() => import('./disenoTres/ArbolHistoria'));
+const CaminoHistoria = lazy(() => import('./disenoTres/CaminoHistoria'));
 const PersonasDisenoTres = lazy(() => import('./disenoTres/PersonasDisenoTres'));
 import { pedirRutas } from '../../utils/rutasLegibles';
 const NoticiasSitio = lazy(() => import('./NoticiasSitio'));
@@ -673,9 +673,9 @@ export default function VistaProyectosSitio({ raizId, edicion }: { raizId: strin
       {/* «Dónde trabajamos», oculto con `sitio.mostrarMapa: false` (2026-11-13, Eugenio: «oculta la sección de dónde trabajamos»). */}
       {escaparate && datos && raiz.config?.sitio?.mostrarMapa !== false && <MapaProyectosSitio datos={datos} enlace={enlaceProyecto} />}
       {escaparate && datos && (diseno === '3' || diseno === '4'
-        // 2026-12-12 (later), Eugenio: «cómo ha crecido la asociación Luz y Humanidad… cuenta historias… Ese árbol que
-        // va creciendo… desde una semilla… se transforma en un bosque, se van sumando personas». Replaces the road.
-        ? <Suspense fallback={null}><ArbolHistoria datos={datos} enlace={enlaceProyecto} oscuro={oscuro}
+        // 2026-12-12 (21:01), Eugenio: «más que un bosque que va creciendo, es como una carretera que se va recorriendo…
+        // Un camino rural donde va habiendo más personas… van apareciendo ramas». Replaces the tree of that afternoon.
+        ? <Suspense fallback={null}><CaminoHistoria datos={datos} enlace={enlaceProyecto} oscuro={oscuro}
             personas={gente?.map(p => ({ id: p.id, nombre: p.nombre, foto: p.foto, proyectos: p.proyectos })) || null} /></Suspense>
         : <HistoriaSitio datos={datos} enlace={enlaceProyecto} />)}
 
