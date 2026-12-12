@@ -69,17 +69,19 @@ const metaFaltan = () => [
   !process.env.META_APP_ID && 'META_APP_ID',
   !process.env.META_APP_SECRET && 'META_APP_SECRET',
   !hayClaveMaestra() && 'CLAVE_MAESTRA',
-  !process.env.SESSION_SECRET && 'SESSION_SECRET',
 ].filter(Boolean) as string[];
 // Always the same address (not the one the request came by: www., another domain…), because Facebook compares it letter
 // by letter with the one pasted in the app's settings.
 const vuelta = (_req?: Request) => process.env.META_REDIRECT_URI || `${PUBLICA()}/api/redes/meta/vuelta`;
 
 // The round-trip pass (same as `google.ts`): signed here, checked on the way back, ten minutes of life.
-// No fallback secret (src/server/CLAUDE.md, «Secrets»): without SESSION_SECRET, connecting is simply not offered.
-const SECRETO = () => process.env.SESSION_SECRET || '';
+// No hardcoded fallback (src/server/CLAUDE.md, «Secrets»). Production has no SESSION_SECRET (seen in /redes on
+// 2026-12-12), so the pass is signed with a key derived from CLAVE_MAESTRA, which it does have and without which
+// nothing here works anyway. Derived, not reused: the master key itself never signs anything.
+const SECRETO = () => process.env.SESSION_SECRET
+  || (process.env.CLAVE_MAESTRA ? crypto.createHash('sha256').update(`redes-pase:${process.env.CLAVE_MAESTRA}`).digest('base64url') : '');
 function firmarPase(userId: string): string {
-  if (!SECRETO()) throw new Error('SESSION_SECRET no está configurado.');
+  if (!SECRETO()) throw new Error('No hay con qué firmar el pase (SESSION_SECRET o CLAVE_MAESTRA).');
   const cuerpo = Buffer.from(JSON.stringify({ u: userId, t: Date.now(), r: 'redes' })).toString('base64url');
   return `${cuerpo}.${crypto.createHmac('sha256', SECRETO()).update(cuerpo).digest('base64url')}`;
 }

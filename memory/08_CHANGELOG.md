@@ -14035,3 +14035,17 @@ relevante de ese proyecto… tendrá que haber un conocer más».
   más» (its page) and «← <área>». Escape closes the project first, then the area. Data from the home page's
   `portada` (per row) plus the table's title, line and state.
 - Tested locally at 1440 and 390 px (open, Escape order). Not yet seen in production.
+
+### 2026-12-12 (evening) — «Cómo ha crecido la asociación Luz & Humanidad»: a tree from a seed to a forest
+
+Eugenio: «llámalo cómo ha crecido la asociación Luz y Humanidad. Y ahí cuenta historias, más que poner una lista… imágenes
+más grandes… menos textos… la lista de proyectos… colapsadas… mucho más potente. Ese árbol que va creciendo… desde una
+semilla… se transforma en un bosque, se van sumando personas.»
+- `disenoTres/ArbolHistoria.tsx` replaces `SenderoDisenoTres.tsx` (deleted) in Diseño 3 and 4: one chapter per year
+  (big picture, one headline — the year's milestone or its main project —, one line, «Nueva rama: <área>», «Se suman…»,
+  and the year's projects folded under «Ver los N proyectos de <año>»), beside a sticky scene where a tree grows as you
+  read: a seed, a branch per area the year it appears, a leaf per project, a taller tree, then a forest; under it the
+  team's faces join the year of their first project (from the Personas → Proyectos relation; people with no dated
+  project join in the last year).
+- The title changes in Diseño 1 and 2 too (`HistoriaSitio.tsx`).
+- Tested locally with sample data (dark and light, 1440 and 390 px). Not yet seen with production data.
