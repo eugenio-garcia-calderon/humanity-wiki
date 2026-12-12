@@ -41,6 +41,12 @@
       "ruta": "src/components/sitio/PrincipiosSitio.tsx",
       "motivo": "variante morada",
       "desde": "2026-12-12T15:49:52.656Z"
+    },
+    {
+      "agente": "prog1",
+      "ruta": "src/components/sitio/InspiranSitio.tsx",
+      "motivo": "variante morada",
+      "desde": "2026-12-12T15:49:54.929Z"
     }
   ]
 }
