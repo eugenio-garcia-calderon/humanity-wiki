@@ -2,12 +2,6 @@
   "reservas": [
     {
       "agente": "prog1",
-      "ruta": "src/pages/Aeromovil.tsx",
-      "motivo": "pestaña Acuerdo",
-      "desde": "2026-12-12T20:55:52.344Z"
-    },
-    {
-      "agente": "prog1",
       "ruta": "src/components/aeromovil/departamentos/tipos.ts",
       "motivo": "pestaña Acuerdo",
       "desde": "2026-12-12T20:55:54.923Z"
