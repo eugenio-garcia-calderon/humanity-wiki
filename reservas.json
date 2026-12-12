@@ -1,3 +1,10 @@
 {
-  "reservas": []
+  "reservas": [
+    {
+      "agente": "prog1",
+      "ruta": "drizzle/0260_portadas_piramides.sql",
+      "motivo": "Portadas ilustradas de las pirámides",
+      "desde": "2026-12-12T11:39:35.560Z"
+    }
+  ]
 }
