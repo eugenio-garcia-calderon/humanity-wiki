@@ -1277,3 +1277,11 @@ Each deploy builds an image with only the new `dist/`, so a tab opened before it
   arbitrary URLs from the server is an SSRF door). Video and carousels are not supported yet.
 - The AI model for texts is `claude-sonnet-5` (`REDES_MODELO` to change it). Its cost goes through `apuntarGasto` like
   the rest; there is no per-feature budget.
+
+### 2026-12-12 — Production has no SESSION_SECRET
+- Seen through /redes («Falta en el servidor: SESSION_SECRET»). Consequences found by reading: `google.ts` signs its
+  OAuth pass with the hardcoded fallback `'sin-secreto-en-desarrollo'` (so that pass can be forged in production);
+  `planificador.ts` refuses to sign invitation links without it (the signed links of 2026-12-05 are off in production
+  unless they were checked another way); `navegador.ts` makes a random one per start (its signatures die on every
+  deploy). `/redes` derives its key from CLAVE_MAESTRA instead. Fix: a `SESSION_SECRET` GitHub secret plus its `if` line
+  in `deploy.yml`, then remove the fallback in `google.ts`. About 15 minutes, and it needs Eugenio to create the secret.
