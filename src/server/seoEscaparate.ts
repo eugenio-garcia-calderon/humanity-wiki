@@ -128,6 +128,10 @@ type Proyecto = {
   /** Una imagen suya servida desde casa (`/uploads/…`): la portada, o si es de fuera (un vídeo de
    *  YouTube), la primera foto de su página. La portada del escaparate no pide nada a terceros. */
   imagenPropia: string | null;
+  /** Its own pictures, in page order (the cover first), up to 7: the petals round a project opened in Diseño 4
+   *  (2026-12-12, Eugenio: «un pétalo de imágenes alrededor de ese proyecto… En vez de una imagen central, que haya
+   *  como varias»). Only `/uploads/` ones, like `imagenPropia`. */
+  imagenes: string[];
 };
 const esPropia = (u: unknown): u is string => typeof u === 'string' && /^\/uploads\/(?!privado\/)/.test(u);
 function imagenPropia(portada: string | null, bloques: unknown, prof = 0): string | null {
@@ -140,6 +144,21 @@ function imagenPropia(portada: string | null, bloques: unknown, prof = 0): strin
     if (dentro) return dentro;
   }
   return null;
+}
+function imagenesPropias(portada: string | null, bloques: unknown, max = 7): string[] {
+  const vistas: string[] = [];
+  const meter = (u: unknown) => { if (esPropia(u) && !vistas.includes(u) && vistas.length < max) vistas.push(u); };
+  meter(portada);
+  const recorrer = (bs: unknown, prof: number) => {
+    if (!Array.isArray(bs) || prof > 4 || vistas.length >= max) return;
+    for (const b of bs) {
+      if (b?.tipo === 'imagen') meter(b.url);
+      recorrer(b?.bloques, prof + 1);
+      if (Array.isArray(b?.columnas)) for (const c of b.columnas) recorrer(Array.isArray(c) ? c : c?.bloques, prof + 1);
+    }
+  };
+  recorrer(bloques, 0);
+  return vistas;
 }
 type Persona = { pagina: string; fila: string; titulo: string; url: string; foto: string | null; cambio: number; proyectos: string[] };
 /** Una noticia que cita un proyecto (un enlace de las listas «En los medios» de su página). */
@@ -288,6 +307,7 @@ async function construir(db: any, cfg: any, raizId: string): Promise<Modelo> {
       color: cEstado ? colorDe.get(String(v[cEstado.id] || '')) || null : null,
       lugar: lugarValido(f.lugar),
       imagenPropia: imagenPropia(imagenDeVerdad(f.portada), f.bloques),
+      imagenes: imagenesPropias(imagenDeVerdad(f.portada), f.bloques),
     });
   }
   proyectos.sort((a, b) => a.peso - b.peso || a.orden - b.orden);
@@ -478,7 +498,7 @@ export function datosPortada(m: Pick<Modelo, 'proyectos' | 'noticias'>, cfg: any
   return {
     proyectos: m.proyectos.map(p => ({
       pagina: p.pagina, fila: p.fila, titulo: p.titulo, url: p.url, descripcion: p.descripcion, portada: p.imagenPropia,
-      ano: p.ano, estado: p.estado, color: p.color, areas: p.areas, lugar: p.lugar,
+      ano: p.ano, estado: p.estado, color: p.color, areas: p.areas, lugar: p.lugar, imagenes: p.imagenes,
     })),
     noticias: m.noticias.length,
     medios: new Set(m.noticias.map(n => n.medio)).size,
