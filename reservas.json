@@ -5,6 +5,12 @@
       "ruta": "src/components/sitio/VistaProyectosSitio.tsx",
       "motivo": "Personas: solo el nombre",
       "desde": "2026-12-12T12:13:12.148Z"
+    },
+    {
+      "agente": "prog1",
+      "ruta": "drizzle/0262_personas_orden_lucia.sql",
+      "motivo": "Personas: orden y Lucía Valverde",
+      "desde": "2026-12-12T12:13:14.665Z"
     }
   ]
 }
