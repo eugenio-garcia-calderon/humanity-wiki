@@ -43,6 +43,8 @@ const CadenaSolar = lazy(() => import('./CadenaSolar'));
 const AgriculturaSintropica = lazy(() => import('./AgriculturaSintropica'));
 const DemocraciaOrganica = lazy(() => import('./DemocraciaOrganica'));
 const CalefaccionRenovable = lazy(() => import('./CalefaccionRenovable'));
+const PiramideAmor = lazy(() => import('./PiramideAmor'));
+const EscaleraConsciencia = lazy(() => import('./EscaleraConsciencia'));
 const APLICACIONES: Record<string, (p: { inicio: string; conBarra: boolean; pagina: DatosPagina }) => ReactNode> = {
   conciencia: ({ inicio, conBarra }) => <Conciencia enSitio={{ inicio, conBarra }} />,
   'modelo-socioeconomico': ({ inicio }) => <ModeloSocioeconomico enSitio={{ inicio }} />,
@@ -67,6 +69,13 @@ const APLICACIONES: Record<string, (p: { inicio: string; conBarra: boolean; pagi
   // 2026-12-11 (Eugenio): «un proyecto dentro del área de innovación de energía que explique de forma gráfica y animada»
   // la calefacción con aerotermia solar, leña y depósito de inercia. luzhumanidad.com/energia/calefaccion (migration 0258).
   'calefaccion-renovable': () => <CalefaccionRenovable />,
+  // 2026-12-12 (Eugenio): «crea un nuevo proyecto dentro de la rama de innovación en conciencia… sobre la Pirámide
+  // del Amor». luzhumanidad.com/conciencia/piramide-del-amor (migration 0259).
+  // Its content is `config.piramide` of the page, edited there by whoever can edit the page (/api/piramides).
+  'piramide-amor': ({ inicio, pagina }) => <PiramideAmor inicio={inicio} pagina={pagina} />,
+  // 2026-12-12 (Eugenio): «crea un proyecto que sea la escalera de la consciencia… dentro de innovación de la
+  // consciencia». luzhumanidad.com/conciencia/escalera-de-la-consciencia (migration 0259). Same editing.
+  'escalera-consciencia': ({ inicio, pagina }) => <EscaleraConsciencia inicio={inicio} pagina={pagina} />,
 };
 // Apps that sit under the site's own top bar, like any other page of the site
 // (2026-11-12, Eugenio on the consciousness map: «haz que aparezca el menú
@@ -75,7 +84,7 @@ const APLICACIONES: Record<string, (p: { inicio: string; conBarra: boolean; pagi
 // for the bar in its own heights (see `conBarra` in Conciencia.tsx).
 // The observatorio too (2026-11-12, Eugenio: «pon el menú superior en el observatorio de polarización»).
 // Política, not any more (2026-11-18, Eugenio: «quita el menú de Luz & Humanidad»): its footer names Luz & Humanidad instead.
-const CON_BARRA = new Set(['conciencia', 'sol-solidario', 'cadena-solar', 'calefaccion-renovable']);
+const CON_BARRA = new Set(['conciencia', 'sol-solidario', 'cadena-solar', 'calefaccion-renovable', 'piramide-amor', 'escalera-consciencia']);
 // EMBEDDED IN THE PAGE (2026-11-12, Eugenio: «que el modelo socioeconómico esté
 // embebido en la página de luzhumanidad.com, que aparezca el menú de Luz &
 // Humanidad arriba, y que se pueda expandir a pantalla completa y salir»).
