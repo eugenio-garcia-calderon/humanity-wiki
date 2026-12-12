@@ -2,12 +2,6 @@
   "reservas": [
     {
       "agente": "prog1",
-      "ruta": "src/components/piramides/DibujoAmor.tsx",
-      "motivo": "Pirámide del amor: crítica y entendimiento",
-      "desde": "2026-12-12T21:16:51.011Z"
-    },
-    {
-      "agente": "prog1",
       "ruta": "src/pages/PiramideAmor.tsx",
       "motivo": "Pirámide del amor: crítica y entendimiento",
       "desde": "2026-12-12T21:16:53.185Z"
