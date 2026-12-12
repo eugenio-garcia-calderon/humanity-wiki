@@ -53,6 +53,12 @@
       "ruta": "src/components/sitio/disenoUno/diseno.ts",
       "motivo": "Diseño 4 por defecto",
       "desde": "2026-12-12T15:49:57.083Z"
+    },
+    {
+      "agente": "prog1",
+      "ruta": "drizzle/0266_area_relaciones.sql",
+      "motivo": "rama Relaciones y manual CNV",
+      "desde": "2026-12-12T16:27:52.093Z"
     }
   ]
 }
