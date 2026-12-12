@@ -25,7 +25,7 @@ const PortadaDisenoTres = lazy(() => import('./disenoTres/PortadaDisenoTres'));
 // Diseño 4 (2026-12-12): the areas as circles of sacred geometry. Shown only when chosen in the logo menu.
 const PortadaDisenoCuatro = lazy(() => import('./disenoCuatro/PortadaDisenoCuatro'));
 // Diseño 3's history path and people groups (2026-12-12): designs 1 and 2 keep `HistoriaSitio` and the photo grid.
-const SenderoDisenoTres = lazy(() => import('./disenoTres/SenderoDisenoTres'));
+const ArbolHistoria = lazy(() => import('./disenoTres/ArbolHistoria'));
 const PersonasDisenoTres = lazy(() => import('./disenoTres/PersonasDisenoTres'));
 import { pedirRutas } from '../../utils/rutasLegibles';
 const NoticiasSitio = lazy(() => import('./NoticiasSitio'));
@@ -673,7 +673,10 @@ export default function VistaProyectosSitio({ raizId, edicion }: { raizId: strin
       {/* «Dónde trabajamos», oculto con `sitio.mostrarMapa: false` (2026-11-13, Eugenio: «oculta la sección de dónde trabajamos»). */}
       {escaparate && datos && raiz.config?.sitio?.mostrarMapa !== false && <MapaProyectosSitio datos={datos} enlace={enlaceProyecto} />}
       {escaparate && datos && (diseno === '3' || diseno === '4'
-        ? <Suspense fallback={null}><SenderoDisenoTres datos={datos} enlace={enlaceProyecto} oscuro={oscuro} /></Suspense>
+        // 2026-12-12 (later), Eugenio: «cómo ha crecido la asociación Luz y Humanidad… cuenta historias… Ese árbol que
+        // va creciendo… desde una semilla… se transforma en un bosque, se van sumando personas». Replaces the road.
+        ? <Suspense fallback={null}><ArbolHistoria datos={datos} enlace={enlaceProyecto} oscuro={oscuro}
+            personas={gente?.map(p => ({ id: p.id, nombre: p.nombre, foto: p.foto, proyectos: p.proyectos })) || null} /></Suspense>
         : <HistoriaSitio datos={datos} enlace={enlaceProyecto} />)}
 
       {/* LAS PERSONAS, AL FINAL DE LA PORTADA (2026-11-05, Eugenio: «que la base de datos de
@@ -690,7 +693,7 @@ export default function VistaProyectosSitio({ raizId, edicion }: { raizId: strin
       {gente && gente.length > 0 && genteVisible && !((diseno === '3' || diseno === '4') && !activa) && (
         <section data-ancla="personas" className="mt-20 scroll-mt-36 sm:scroll-mt-24">
           {/* 2026-11-27, Eugenio: «el título de personas un poco más grande, como el resto de títulos… pon personas que han
-              contribuido en el laboratorio de Luz y Humanidad». Same size as «Cómo ha crecido el laboratorio». */}
+              contribuido en el laboratorio de Luz y Humanidad». Same size as «Cómo ha crecido la asociación Luz & Humanidad». */}
           <h2 className="mx-auto max-w-3xl text-center text-3xl font-black tracking-tight text-slate-900 sm:text-4xl">
             {activa ? <>Personas del área de {activa.nombre}</> : 'Personas que han contribuido en el laboratorio de Luz & Humanidad'}
           </h2>

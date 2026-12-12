@@ -34,7 +34,7 @@ export default function HistoriaSitio({ datos, enlace }: { datos: DatosPortada; 
     <section data-ancla="historia" aria-labelledby="titulo-historia" className="mt-20 scroll-mt-36 outline-none sm:scroll-mt-24">
       <div className="text-center">
         <p className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-[0.2em] text-slate-500"><History className="h-3.5 w-3.5" aria-hidden /> Nuestra historia</p>
-        <h2 id="titulo-historia" className="mx-auto mt-2 max-w-2xl text-3xl font-black tracking-tight text-slate-900 sm:text-4xl">Cómo ha crecido el laboratorio</h2>
+        <h2 id="titulo-historia" className="mx-auto mt-2 max-w-2xl text-3xl font-black tracking-tight text-slate-900 sm:text-4xl">Cómo ha crecido la asociación Luz &amp; Humanidad</h2>
         <p className="mt-3 text-sm font-semibold text-slate-500">{conAno} proyectos · {anos[0]}–{anos[anos.length - 1]}</p>
       </div>
 
