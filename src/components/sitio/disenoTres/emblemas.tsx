@@ -174,9 +174,26 @@ function Informatica() {
   );
 }
 
+/** Relaciones: a heart where two rings meet above the word, two hands reaching each other below. */
+function Relaciones() {
+  return (
+    <g>
+      <circle cx={-7} cy={-21} r={9} fill="none" className={M} {...trazo} />
+      <circle cx={7} cy={-21} r={9} fill="none" className={M} {...trazo} />
+      <path d="M0,-17.5 C-1.6,-20.4 -6,-20 -6,-16.4 C-6,-13.4 -2.4,-11.3 0,-9.4 C2.4,-11.3 6,-13.4 6,-16.4 C6,-20 1.6,-20.4 0,-17.5z" className={`${FY} ${M}`} strokeWidth={1.8} strokeLinejoin="round" />
+      <path d="M-24,21 C-17,19 -11,18 -4,19.5" fill="none" className={M} {...trazo} />
+      <path d="M24,21 C17,19 11,18 4,19.5" fill="none" className={M} {...trazo} />
+      <circle cx={-2.5} cy={19.5} r={2.6} className={FM} />
+      <circle cx={2.5} cy={19.5} r={2.6} className={FY} />
+      <Suelo y={27} ancho={20} />
+    </g>
+  );
+}
+
 const EMBLEMAS: Record<string, () => ReactElement> = {
   energia: Energia, movilidad: Movilidad, politica: Politica, economia: Economia, vivienda: Vivienda,
   agricultura: Agricultura, salud: Salud, conciencia: Conciencia, seguridad: Seguridad, informatica: Informatica,
+  relaciones: Relaciones,
 };
 
 /** The emblem of an area, filling its (square) box. The word is not here: it is written on top, in HTML. */

@@ -11,7 +11,7 @@ import type { DatosPortada } from '../portadaEscaparate';
 import { EmblemaArea, EmblemaPrincipio } from '../disenoTres/emblemas';
 import { MARCA } from '../disenoTres/marca';
 import { Ajustado } from '../disenoTres/ajustado';
-import { ANILLO, RADIO, Geometria, GeometriaInterior } from './geometria';
+import { ANILLO, radioDe, Geometria, GeometriaInterior } from './geometria';
 
 // The communities map is the same as Diseño 3's, and loads on its own after the circles.
 const MapaComunidades = lazy(() => import('../disenoTres/MapaComunidades'));
@@ -51,7 +51,7 @@ type Modo = 'reposo' | 'principios' | 'area';
 type Pt = { x: number; y: number };
 
 /** The order round the ring: Diseño 3's pairs of affinity, one after another, so neighbours are related. */
-const ORDEN = ['energia', 'movilidad', 'informatica', 'economia', 'politica', 'seguridad', 'conciencia', 'salud', 'agricultura', 'vivienda'];
+const ORDEN = ['energia', 'movilidad', 'informatica', 'economia', 'politica', 'seguridad', 'conciencia', 'relaciones', 'salud', 'agricultura', 'vivienda'];
 
 /** The logo's purple as the night, a deeper one, and gold, on top of the logo's inks. 2026-12-12 (later), Eugenio: «el fondo
  *  oscuro tiene que ser el morado y todo tiene ese fondo oscuro de morado» (it was a near-black night). */
@@ -151,6 +151,7 @@ export default function PortadaDisenoCuatro({ grupos, beneficiarias, destino, no
     return lista.map((s, i) => ({ ...s, angulo: -90 + (i * 360) / Math.max(lista.length, 1) }));
   }, [grupos]);
   const angulos = useMemo(() => secciones.map(s => s.angulo), [secciones]);
+  const radio = radioDe(secciones.length);
   const lista = (principios?.lista || []).filter(p => p && p.titulo);
 
   const [elegida, setElegida] = useState<string | null>(() => {
@@ -221,15 +222,15 @@ export default function PortadaDisenoCuatro({ grupos, beneficiarias, destino, no
   const burbuja = previa && (() => {
     const g = previa.angulo;
     const c = enfocada ? E.burbuja : { x: CQ * ANILLO * Math.cos(rad(g)), y: CQ * ANILLO * Math.sin(rad(g)) };
-    const R = enfocada ? E.R : CQ * RADIO;
+    const R = enfocada ? E.R : CQ * radio;
     return { c, R };
   })();
   // The empty place in the small geometry, seen from inside the large circle.
   const rayo = useMemo(() => {
     const lugar = { x: E.mini.x + E.k * CQ * ANILLO * Math.cos(rad(E.dir)), y: E.mini.y + E.k * CQ * ANILLO * Math.sin(rad(E.dir)) };
     const s = 50 / E.R;
-    return haz({ x: 50 + (lugar.x - E.burbuja.x) * s, y: 50 + (lugar.y - E.burbuja.y) * s }, E.k * CQ * RADIO * 1.3 * s);
-  }, [E]);
+    return haz({ x: 50 + (lugar.x - E.burbuja.x) * s, y: 50 + (lugar.y - E.burbuja.y) * s }, E.k * CQ * radio * 1.3 * s);
+  }, [E, radio]);
 
   return (
     <div data-diseno="4" style={NOCHE}>
@@ -254,7 +255,7 @@ export default function PortadaDisenoCuatro({ grupos, beneficiarias, destino, no
         <div className={cn('absolute z-10 transition-transform', MOV)} style={capa} data-geometria={actual ? 'pequena' : 'entera'}>
           <Geometria angulos={angulos} semilla={modo !== 'principios'} />
           {secciones.map(s => (
-            <CirculoArea key={s.id} s={s} modo={modo} esta={actual?.id === s.id} derecho={derecho} elegir={elegir} />
+            <CirculoArea key={s.id} s={s} radio={radio} modo={modo} esta={actual?.id === s.id} derecho={derecho} elegir={elegir} />
           ))}
           <Centro modo={modo} logo={logo} marca={marca} principios={lista} titulo={principios?.titulo} derecho={derecho}
             abrir={() => setVerPrincipios(true)} cerrar={() => setVerPrincipios(false)} volver={() => elegir(null)} />
@@ -307,7 +308,7 @@ function Fondo() {
 // 2026-12-12 (later), Eugenio: «que el hover… haga entrever que hay que hacer clic para ver más contenido. Un hover más
 // potente». With the pointer on it, the circle lifts and lights up in the logo's yellow, one small bead per project
 // appears on its rim and turns slowly round it (what is inside, peeking out), and «Ver N proyectos» rises under it.
-function CirculoArea({ s, modo, esta, derecho, elegir }: { s: Seccion; modo: Modo; esta: boolean; derecho: CSSProperties; elegir: (id: string | null) => void }) {
+function CirculoArea({ s, radio, modo, esta, derecho, elegir }: { s: Seccion; radio: number; modo: Modo; esta: boolean; derecho: CSSProperties; elegir: (id: string | null) => void }) {
   const c = en(ANILLO, s.angulo);
   const n = s.filas.length;
   const nombre = s.nombre.length > 14 ? s.corto : s.nombre;
@@ -319,7 +320,7 @@ function CirculoArea({ s, modo, esta, derecho, elegir }: { s: Seccion; modo: Mod
       className={cn('group absolute z-[1] aspect-square -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-full outline-none [container-type:inline-size] transition-[opacity,transform,box-shadow] duration-300 hover:z-[2] focus-visible:z-[2] focus-visible:ring-4 focus-visible:ring-[var(--amarillo)]',
         'shadow-[0_0_0_1.5px_rgb(236_210_130/0.75),0_0_24px_-6px_rgb(236_210_130/0.35)] hover:scale-[1.12] hover:shadow-[0_0_0_3px_rgb(252_228_56),0_0_0_9px_rgb(252_228_56/0.18),0_0_48px_2px_rgb(252_228_56/0.55)] focus-visible:scale-[1.12]',
         esta && 'pointer-events-none opacity-0', otra && 'opacity-80')}
-      style={{ left: `${r2(c.x)}%`, top: `${r2(c.y)}%`, width: `${RADIO * 2}%`, background: 'radial-gradient(circle at 50% 38%, rgb(58 44 112 / 0.94), rgb(24 17 50 / 0.95) 72%)' }}>
+      style={{ left: `${r2(c.x)}%`, top: `${r2(c.y)}%`, width: `${r2(radio * 2)}%`, background: 'radial-gradient(circle at 50% 38%, rgb(58 44 112 / 0.94), rgb(24 17 50 / 0.95) 72%)' }}>
       {/* Lit from inside on hover */}
       <span aria-hidden className="absolute inset-0 rounded-full opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100"
         style={{ background: 'radial-gradient(circle at 50% 40%, rgb(110 88 190 / 0.95), rgb(46 34 92 / 0.95) 75%)' }} />
