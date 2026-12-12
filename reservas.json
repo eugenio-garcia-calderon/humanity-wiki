@@ -11,6 +11,12 @@
       "ruta": "src/components/sitio/disenoTres/PersonasDisenoTres.tsx",
       "motivo": "video sound and coordination group",
       "desde": "2026-12-12T20:00:42.908Z"
+    },
+    {
+      "agente": "prog1",
+      "ruta": "drizzle/0269_coordinacion_proyectos.sql",
+      "motivo": "video sound and coordination group",
+      "desde": "2026-12-12T20:00:44.924Z"
     }
   ]
 }
