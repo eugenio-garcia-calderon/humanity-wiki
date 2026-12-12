@@ -13852,3 +13852,17 @@ Eugenio: «Sistema de aerotermia combinado con leña, depósito de inercia grand
 - **Portadas ilustradas** de los dos proyectos nuevos (`scripts/historia/portadas.py`, mismo estilo plano), en `public/sesenta-dias-sin-electricidad/` y `public/baterias-segunda-vida/`.
 - **Herramientas:** la tarjeta con el dibujo de la bicicleta pasa de la fila archivada a la fila unida, con el título nuevo (`herramientas.tsx`).
 - **Probado** dos veces en un Postgres de usar y tirar con tablas de imitación: crea las páginas, filas, enlaces y 15 direcciones antiguas, y la segunda pasada no cambia nada.
+
+## 2026-12-12 — Personas del laboratorio: solo el nombre, nuevo orden y Lucía Valverde
+
+- **Petición de Eugenio:** en «Personas que han contribuido en el laboratorio de Luz & Humanidad» quiere:
+  - solo el nombre de cada persona, sin el rol, sin los proyectos en los que ha contribuido y sin las áreas;
+  - que Eugenio no lleve «Coordinador» ni su lista de proyectos;
+  - más arriba a «la Visque» (Gala Bischke), junto a María y Vicente, y a Arturo Rubio;
+  - añadir a Lucía Valverde, con la foto que envió.
+- **`VistaProyectosSitio.tsx`:** debajo de cada foto queda solo el nombre. Se quita el mapa de proyectos, que ya no se usaba.
+- **Migración 0262:**
+  - el orden empieza por Eugenio, María Roca, Gala Bischke, Vicente Cano y Arturo Rubio; el resto conserva su orden;
+  - Lucía Valverde tiene página (`lucia-valverde`, foto en `public/personas/`) y fila en Personas, justo después de Mohamed Said, y entra en el equipo de «Baterías de segunda vida»;
+  - la celda «Rol» de Eugenio se vacía, pero solo si todavía tenía el texto de 0253.
+- **Probado** dos veces en un Postgres de usar y tirar con las 21 personas: la segunda pasada no mueve nada. La primera prueba encontró un nombre de variable ambiguo, que se corrigió.

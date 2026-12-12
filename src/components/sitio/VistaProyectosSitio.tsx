@@ -294,18 +294,6 @@ export default function VistaProyectosSitio({ raizId, edicion }: { raizId: strin
         rol: colRol ? String(f.celdas[colRol]?.valor || '').trim() : '',
         areas: lista(f.celdas[colAreas]?.valor), proyectos: lista(f.celdas[colProy]?.valor) }));
   }, [personas, raiz]);
-  // The projects a person is in, by row: their name and their page (for the list under each photo).
-  const proyectoDe = useMemo(() => {
-    const m = new Map<string, { nombre: string; pagina: string | null }>();
-    if (!proyectos) return m;
-    const colN = proyectos.columna_titulo || (proyectos.columnas || []).find(c => c.tipo === 'texto')?.id || '';
-    for (const f of proyectos.filas) {
-      if (f.oculta) continue;
-      const nombre = String(f.celdas[colN]?.valor || f.pagina?.titulo || '').trim();
-      if (nombre) m.set(f.id, { nombre, pagina: f.pagina_id || null });
-    }
-    return m;
-  }, [proyectos]);
 
   // En el escaparate se espera también a la presentación, el mapa y la historia: si no, un
   // `#personas` bajaría antes de que se pintaran y la página se movería después.
@@ -670,43 +658,22 @@ export default function VistaProyectosSitio({ raizId, edicion }: { raizId: strin
             {activa ? <>Personas del área de {activa.nombre}</> : 'Personas que han contribuido en el laboratorio de Luz & Humanidad'}
           </h2>
           {genteVisible.length === 0 && <p className="mt-4 text-center text-sm text-slate-400">Todavía no hay personas en esta área.</p>}
-          {/* 2026-12-02, Eugenio: «haz que aparezcan más grandes, y pon debajo de la foto los proyectos de cada uno y
-              áreas de innovación». Bigger photos, four or five a row; under each, the role (if any), the projects as
-              links and the areas as small tags. Those come from the person's row (Proyectos del Laboratorio, Áreas). */}
+          {/* 2026-12-02, Eugenio: «haz que aparezcan más grandes». Bigger photos, four or five a row.
+              2026-12-12, Eugenio: «quita la parte de en qué proyecto ha contribuido cada uno… que las personas solo
+              pongan su nombre… y Eugenio, quítale lo de coordinador y todos los proyectos que tiene, porque es un lío».
+              Under each photo, only the name: no role, no projects, no areas. The order is the table's (drag the rows
+              in Personas to change it). */}
           <ul className="mt-8 grid list-none grid-cols-2 gap-x-4 gap-y-9 p-0 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-            {genteVisible.map(p => {
-              const proys = p.proyectos.map(x => proyectoDe.get(x)).filter((x): x is { nombre: string; pagina: string | null } => !!x);
-              const areas = [...new Set(p.areas.map(a => modelo.nombreArea(a)).filter(Boolean))];
-              return (
-                <li key={p.id} className="flex min-w-0 flex-col items-center text-center">
-                  <Link to={sitio ? sitio.enlacePagina(p.id) : `/p/${p.id}`} className="group flex flex-col items-center">
-                    {p.foto
-                      ? <img src={miniatura(p.foto, 224)} alt={p.nombre} loading="lazy" decoding="async" className="h-28 w-28 rounded-full object-cover ring-1 ring-slate-200 transition-transform group-hover:scale-105 sm:h-32 sm:w-32" />
-                      : <span className="grid h-28 w-28 place-items-center rounded-full bg-slate-100 text-3xl font-black text-slate-400 sm:h-32 sm:w-32">{p.nombre.slice(0, 1)}</span>}
-                    <span className="mt-3 text-[15px] font-bold leading-tight text-slate-900 group-hover:underline sm:text-base">{p.nombre}</span>
-                  </Link>
-                  {p.rol && <span className="mt-1 text-[13px] font-semibold leading-snug text-amber-700">{p.rol}</span>}
-                  {proys.length > 0 && (
-                    <ul className="mt-2 list-none space-y-0.5 p-0 text-[13px] leading-snug text-slate-600">
-                      {/* At most four: the founder is in dozens. The rest, on the person's own page. */}
-                      {proys.slice(0, 4).map(x => (
-                        <li key={x.nombre}>{x.pagina
-                          ? <Link to={sitio ? sitio.enlacePagina(x.pagina) : `/p/${x.pagina}`} className="hover:text-slate-950 hover:underline">{x.nombre}</Link>
-                          : x.nombre}</li>
-                      ))}
-                      {proys.length > 4 && (
-                        <li><Link to={sitio ? sitio.enlacePagina(p.id) : `/p/${p.id}`} className="font-semibold text-slate-500 hover:text-slate-950 hover:underline">y {proys.length - 4} más</Link></li>
-                      )}
-                    </ul>
-                  )}
-                  {areas.length > 0 && (
-                    <ul className="mt-2 flex list-none flex-wrap justify-center gap-1 p-0">
-                      {areas.map(a => <li key={a} className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">{a}</li>)}
-                    </ul>
-                  )}
-                </li>
-              );
-            })}
+            {genteVisible.map(p => (
+              <li key={p.id} className="flex min-w-0 flex-col items-center text-center">
+                <Link to={sitio ? sitio.enlacePagina(p.id) : `/p/${p.id}`} className="group flex flex-col items-center">
+                  {p.foto
+                    ? <img src={miniatura(p.foto, 224)} alt={p.nombre} loading="lazy" decoding="async" className="h-28 w-28 rounded-full object-cover ring-1 ring-slate-200 transition-transform group-hover:scale-105 sm:h-32 sm:w-32" />
+                    : <span className="grid h-28 w-28 place-items-center rounded-full bg-slate-100 text-3xl font-black text-slate-400 sm:h-32 sm:w-32">{p.nombre.slice(0, 1)}</span>}
+                  <span className="mt-3 text-[15px] font-bold leading-tight text-slate-900 group-hover:underline sm:text-base">{p.nombre}</span>
+                </Link>
+              </li>
+            ))}
           </ul>
         </section>
       )}
