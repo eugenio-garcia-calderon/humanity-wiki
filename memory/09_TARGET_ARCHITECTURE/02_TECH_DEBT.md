@@ -1245,3 +1245,7 @@ Each deploy builds an image with only the new `dist/`, so a tab opened before it
 
 ### 2026-12-11 — Calefacción renovable: bare buttons and its own small UI kit
 `src/components/calefaccion/ui.tsx` (Tarjeta, Indicador, Selector, Interruptor, Numero, Barra, Aviso) and about 25 bare `<button>` across the panels, styled with Tailwind classes; colours are palette variables (`var(--color-…)`) and HSL computed from temperatures, no hex. The same pieces exist in slightly different form in AgriculturaSintropica and the planner. Lifting Selector, Interruptor and Indicador into `src/components/ui/` and pointing the three apps at them is ≈ 2 hours today; each further app that copies them adds ≈ 30 min.
+
+### 2026-12-12 — Diseño 3 (the flower) has no in-place editing and fixed pairs of areas
+- The team edits titles, phrases and visions in Diseño 1 or 2; the flower only reads them. Adding the editors there is ≈ 1 hour (the same `EdicionPortada` as Diseño 2, in the corner caption).
+- The pairs of affinity are a constant in the code (`RAMILLETES`). A new area gets a place of its own automatically, but pairing it with another means editing that constant (2 minutes), or moving the pairs to `sitio.ramilletes` in the root's config so Eugenio can change them without a deploy (≈ 30 minutes).

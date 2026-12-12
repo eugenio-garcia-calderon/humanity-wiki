@@ -81,6 +81,7 @@ function SelectorDiseno({ titulo, children }: { titulo: string; children: ReactN
           <p className="px-3 pb-1 pt-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Diseño de la portada</p>
           {opcion('1', 'Diseño 1', 'Las herramientas por área, con ilustraciones')}
           {opcion('2', 'Diseño 2', 'Las áreas en una rueda que se despliega')}
+          {opcion('3', 'Diseño 3', 'La flor de las áreas, a pantalla completa')}
         </div>
       )}
     </div>

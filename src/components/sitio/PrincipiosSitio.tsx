@@ -13,7 +13,7 @@
 
 import type React from 'react';
 
-type Principio = { id: string; icono?: string; titulo: string; resumen?: string; puntos?: string[] };
+export type Principio = { id: string; icono?: string; titulo: string; resumen?: string; puntos?: string[] };
 export type ConfigPrincipios = { titulo?: string; texto?: string; lista?: Principio[] };
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
@@ -166,7 +166,7 @@ function DibujoOportunidades() {
   );
 }
 
-const DIBUJOS: Record<string, { Dibujo: () => React.ReactElement; fondo: string; numero: string }> = {
+export const DIBUJOS: Record<string, { Dibujo: () => React.ReactElement; fondo: string; numero: string }> = {
   escalas: { Dibujo: DibujoEscalas, fondo: 'bg-gradient-to-b from-sky-50 to-white', numero: 'text-sky-600' },
   naturaleza: { Dibujo: DibujoNaturaleza, fondo: 'bg-gradient-to-b from-emerald-50 to-white', numero: 'text-emerald-600' },
   paz: { Dibujo: DibujoPaz, fondo: 'bg-gradient-to-b from-amber-50 to-white', numero: 'text-amber-600' },

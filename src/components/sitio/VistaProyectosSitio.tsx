@@ -20,6 +20,7 @@ import PrincipiosSitio from './PrincipiosSitio';
 import { useDiseno } from './disenoUno/diseno';
 const PortadaDisenoUno = lazy(() => import('./disenoUno/PortadaDisenoUno'));
 const PortadaDisenoDos = lazy(() => import('./disenoDos/PortadaDisenoDos'));
+const PortadaDisenoTres = lazy(() => import('./disenoTres/PortadaDisenoTres'));
 import { pedirRutas } from '../../utils/rutasLegibles';
 const NoticiasSitio = lazy(() => import('./NoticiasSitio'));
 
@@ -578,7 +579,10 @@ export default function VistaProyectosSitio({ raizId, edicion }: { raizId: strin
         };
         return (
           <Suspense fallback={null}>
-            {diseno === '2'
+            {diseno === '3'
+              // The flower (2026-12-12) has no in-place editing: the team edits texts in Diseño 1 or 2.
+              ? <PortadaDisenoTres {...comunes} logo={raiz.config?.icono || null} marca={raiz.titulo || ''} principios={raiz.config?.sitio?.principios || null} />
+              : diseno === '2'
               ? <PortadaDisenoDos {...comunes} logo={raiz.config?.icono || null} marca={raiz.titulo || ''} />
               : <PortadaDisenoUno {...comunes} />}
           </Suspense>
