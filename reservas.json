@@ -1,3 +1,10 @@
 {
-  "reservas": []
+  "reservas": [
+    {
+      "agente": "prog1",
+      "ruta": "drizzle/0267_personas_areas.sql",
+      "motivo": "Mohamed, Tomás y Sebastián en sus áreas",
+      "desde": "2026-12-12T17:04:36.326Z"
+    }
+  ]
 }
