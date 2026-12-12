@@ -11,13 +11,15 @@ import { useEffect, useState } from 'react';
 // innovación, cada una un círculo, todas en una circunferencia, y en el centro el logo» → disenoDos/PortadaDisenoDos.
 //
 // The choice is remembered in this browser (localStorage) and shared across its tabs; `?diseno=1` or `?diseno=2` in
-// the address sets it too, so a link can open one design. Default: 1.
+// the address sets it too, so a link can open one design. Default: 3 since 2026-12-12 (it was 1).
 // THE KEY CHANGED AGAIN (v3): browsers that chose the *old* Diseño 2 on 2026-11-27 still hold '2' under
 // 'luz-diseno-v2'. Read as the new Diseño 2, that copy would open the wheel for people who never asked for it, so it
 // is ignored and removed, like 'luz-diseno' before it.
 // 2026-12-12, Eugenio: a third one, the flower of the areas (disenoTres/PortadaDisenoTres), «que ocupe toda la
-// pantalla». `?diseno=3` opens it.
+// pantalla». `?diseno=3` opens it. Hours later: «haz que el diseño 3 sea por defecto el que se enseña» — so a browser
+// that never chose sees the flower; one that chose 1 or 2 (it is remembered) keeps its choice.
 export type Diseno = '1' | '2' | '3';
+const POR_DEFECTO: Diseno = '3';
 const CLAVE = 'luz-diseno-v3';
 const CLAVES_ANTIGUAS = ['luz-diseno', 'luz-diseno-v2'];
 const EVENTO = 'luz-diseno';
@@ -28,8 +30,8 @@ export function leerDiseno(): Diseno {
     const q = new URLSearchParams(window.location.search).get('diseno');
     if (q === '1' || q === '2' || q === '3') { window.localStorage.setItem(CLAVE, q); return q; }
     const v = window.localStorage.getItem(CLAVE);
-    return v === '2' || v === '3' ? v : '1';
-  } catch { return '1'; }
+    return v === '1' || v === '2' || v === '3' ? v : POR_DEFECTO;
+  } catch { return POR_DEFECTO; }
 }
 
 export function elegirDiseno(d: Diseno) {
@@ -38,7 +40,7 @@ export function elegirDiseno(d: Diseno) {
 }
 
 export function useDiseno(): Diseno {
-  const [d, setD] = useState<Diseno>(() => (typeof window === 'undefined' ? '1' : leerDiseno()));
+  const [d, setD] = useState<Diseno>(() => (typeof window === 'undefined' ? POR_DEFECTO : leerDiseno()));
   useEffect(() => {
     const oir = (e: Event) => setD(((e as CustomEvent).detail as Diseno) || leerDiseno());
     const oirOtra = () => setD(leerDiseno());
