@@ -14024,6 +14024,17 @@ Instagram y Facebook», then WhatsApp, e-mail (Cloudflare) and a CRM of the peop
   block used a multi-line `case` inside a `for`, which drone-ssh's `script_stop` breaks — exactly what the comment 50
   lines below in the same file warns about (2026-08-23), and which was not read before writing. Production kept the
   previous build; the checkout on the server had moved, no migration ran. Replaced by one `if` per variable.
+### 2026-12-12 (evening) — Diseño 4: a project inflates inside its area
+
+Eugenio: «al hacer hover, en alguno de ellos se vea que algo hay detrás… al pinchar… en fábrica, casas ecológicas, que
+sin cambiar de pantalla, sin que cargue otra página, se expanda de nuevo el círculo y me muestre la información más
+relevante de ese proyecto… tendrá que haber un conocer más».
+- `PortadaDisenoCuatro.tsx`: on hover a project circle grows a little more, a dashed yellow ring turns on its rim and a
+  «+ Ver» pill rises at its foot. A click no longer navigates: the project grows from its own circle to fill the area's
+  circle (`ProyectoInflado`) with its picture in colour, name, state, «Desde <año>», other areas, its line, «Conocer
+  más» (its page) and «← <área>». Escape closes the project first, then the area. Data from the home page's
+  `portada` (per row) plus the table's title, line and state.
+- Tested locally at 1440 and 390 px (open, Escape order). Not yet seen in production.
 
 ### 2026-12-12 (evening) — «Cómo ha crecido la asociación Luz & Humanidad»: a tree from a seed to a forest
 
