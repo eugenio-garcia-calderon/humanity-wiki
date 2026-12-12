@@ -2,7 +2,6 @@ import { useMemo, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { cn } from '../../../utils/cn';
 import { miniatura } from '../../../utils/miniatura';
-import { AREAS, areaDeIcono } from '../disenoUno/herramientas';
 import { MARCA } from './marca';
 
 // ============================================================================
@@ -13,53 +12,59 @@ import { MARCA } from './marca';
 // Earlier the same day: «que las personas solo pongan su nombre» — under each photo, still only the name.
 //
 // How it reads that:
-//  · Each person goes to one group: the project of theirs that has the most people. A project that ends up with one
-//    person only does not make a group: that person joins the group of the project's area («Vivienda», «Energía»).
-//    People with no project in the table form one more group. The group's name is the project's or the area's.
-//  · Someone who is in nearly every project (today, Eugenio) does not belong to one group: they sit on their own,
-//    first and centred, with the groups around and below.
+//  · Each person goes to one group, by AREA. 2026-12-12 (later), Eugenio: «no los agrupes por proyectos, sino por
+//    áreas… y en vivienda, en vez de vivienda, pon comunidad». A person's area is their own (the Áreas column of
+//    Personas) or, failing that, the area of their project with the most people. «Vivienda» is written «Comunidad».
+//    People with no area and no project form «En el laboratorio».
+//  · The coordination goes first, on its own, centred: whoever has «coordina…» in their «Rol» cell, plus anyone in
+//    nearly every project. Its name is that Rol («Coordinación de la asociación», migration 0265: «a María Roca ponla
+//    con Eugenio en coordinación. De la asociación»). The Rol is never written under the photo.
 //  · Inside a group the photos are scattered like seeds in a sunflower, on a soft blob; the groups wrap with
 //    uneven heights. Every photo floats a little, each at its own pace (still with reduced motion).
-//  · Hovering a person rings the other groups they also work in (a group stands for its project, or for its
-//    members' projects when it is an area's).
-// Everything comes from the Personas table and its Proyectos relation: a person added to a project moves there with
-// nothing to deploy.
+//  · Hovering a person rings the other groups they also work in (a group stands for its members' projects).
+// Everything comes from the Personas table and its relations: a person given an area moves there with nothing to deploy.
 
-export type PersonaD3 = { id: string; nombre: string; foto: string | null; proyectos: string[] };
+export type PersonaD3 = { id: string; nombre: string; foto: string | null; proyectos: string[]; areas?: string[]; rol?: string };
 export type ProyectoD3 = { titulo: string; area: string | null };
-/** `proyectos`: the projects the group stands for (its own, or its members' main ones when it is an area's). */
+/** `proyectos`: the projects the group stands for (its members' main ones). */
 type Grupo = { clave: string; nombre: string | null; miembros: PersonaD3[]; proyectos: Set<string>; centro?: boolean };
 
-/** Someone in this many projects or more is in the middle, not in a group. */
+/** Someone in this many projects or more is in the coordination, whatever their Rol says. */
 const EN_TODO = 6;
+const COORDINA = /coordina/i;
+const plano = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+/** How an area is written over its group. */
+const nombreDeArea = (a: string) => (plano(a) === 'vivienda' ? 'Comunidad' : a);
 
 function agrupar(personas: PersonaD3[], proyectoDe: (id: string) => ProyectoD3 | null): Grupo[] {
-  const centro = personas.filter(p => p.proyectos.length >= EN_TODO);
-  const resto = personas.filter(p => p.proyectos.length < EN_TODO);
+  const coordinan = personas.filter(p => COORDINA.test(p.rol || '') || p.proyectos.length >= EN_TODO);
+  const resto = personas.filter(p => !coordinan.includes(p));
   const cuantos = new Map<string, number>();
   for (const p of resto) for (const x of p.proyectos) if (proyectoDe(x)) cuantos.set(x, (cuantos.get(x) || 0) + 1);
   const principal = (p: PersonaD3) => p.proyectos.filter(x => proyectoDe(x)).sort((a, b) => (cuantos.get(b) || 0) - (cuantos.get(a) || 0))[0] || null;
-  const areaClave = (x: string) => { const a = proyectoDe(x)?.area; return a ? areaDeIcono(a, a) : null; };
-
-  // First by project; a project left with a single person gives way to its area.
-  const porProyecto = new Map<string, PersonaD3[]>();
-  for (const p of resto) { const x = principal(p); const k = x ? `p:${x}` : 'otros'; porProyecto.set(k, [...(porProyecto.get(k) || []), p]); }
-  const grupos = new Map<string, Grupo>();
-  const meter = (clave: string, nombre: string | null, p: PersonaD3) => {
-    const g = grupos.get(clave) || { clave, nombre, miembros: [], proyectos: new Set<string>() };
-    g.miembros.push(p); grupos.set(clave, g);
-    const x = principal(p); if (x) g.proyectos.add(x);
+  const areaDe = (p: PersonaD3) => {
+    const propia = (p.areas || []).find(a => a && a.trim());
+    if (propia) return propia.trim();
+    const x = principal(p);
+    return (x && proyectoDe(x)?.area) || null;
   };
-  for (const [k, ps] of porProyecto) {
-    if (k === 'otros') { ps.forEach(p => meter('otros', 'En el laboratorio', p)); continue; }
-    const x = k.slice(2);
-    if (ps.length >= 2) { ps.forEach(p => meter(k, proyectoDe(x)?.titulo || null, p)); continue; }
-    const a = areaClave(x);
-    ps.forEach(p => (a ? meter(`a:${a}`, AREAS[a]?.corto || AREAS[a]?.nombre || null, p) : meter(k, proyectoDe(x)?.titulo || null, p)));
+
+  const grupos = new Map<string, Grupo>();
+  for (const p of resto) {
+    const a = areaDe(p);
+    const clave = a ? `a:${plano(nombreDeArea(a))}` : 'otros';
+    const g = grupos.get(clave) || { clave, nombre: a ? nombreDeArea(a) : 'En el laboratorio', miembros: [], proyectos: new Set<string>() };
+    g.miembros.push(p);
+    for (const x of p.proyectos) if (proyectoDe(x)) g.proyectos.add(x);
+    grupos.set(clave, g);
   }
-  // The people in every project first, then the biggest groups, the ones without a project last.
-  const lista = [...grupos.values()].filter(g => g.clave !== 'otros').sort((a, b) => b.miembros.length - a.miembros.length);
-  if (centro.length) lista.unshift({ clave: 'centro', nombre: null, miembros: centro, proyectos: new Set(), centro: true });
+  // The coordination first, then the biggest groups (same size: by name), the ones without an area last.
+  const lista = [...grupos.values()].filter(g => g.clave !== 'otros')
+    .sort((a, b) => b.miembros.length - a.miembros.length || String(a.nombre).localeCompare(String(b.nombre), 'es'));
+  if (coordinan.length) {
+    const nombre = coordinan.map(p => (p.rol || '').trim()).find(r => COORDINA.test(r)) || 'Coordinación';
+    lista.unshift({ clave: 'centro', nombre, miembros: coordinan, proyectos: new Set(coordinan.flatMap(p => p.proyectos)), centro: true });
+  }
   const otros = grupos.get('otros');
   if (otros) lista.push(otros);
   return lista;
@@ -89,8 +94,10 @@ function semillas(n: number): Array<{ x: number; y: number }> {
   return ps;
 }
 
-export default function PersonasDisenoTres({ titulo, personas, proyectoDe, enlace }: {
+export default function PersonasDisenoTres({ titulo, personas, proyectoDe, enlace, oscuro = false }: {
   titulo: string; personas: PersonaD3[]; proyectoDe: (id: string) => ProyectoD3 | null; enlace: (id: string) => string;
+  /** On Diseño 4's purple page (2026-12-12): light text and translucent blobs. */
+  oscuro?: boolean;
 }) {
   const grupos = useMemo(() => agrupar(personas, proyectoDe), [personas, proyectoDe]);
   const [encima, setEncima] = useState<PersonaD3 | null>(null);
@@ -102,9 +109,9 @@ export default function PersonasDisenoTres({ titulo, personas, proyectoDe, enlac
   let indice = 0;
 
   return (
-    <section data-ancla="personas" style={MARCA} className="mt-20 scroll-mt-36 [--foto:4.25rem] [--nh:7.75rem] [--nw:5.75rem] sm:scroll-mt-24 sm:[--foto:5.75rem] sm:[--nh:8.6rem] sm:[--nw:7.5rem]">
+    <section data-ancla="personas" style={{ ...MARCA, '--tinta': oscuro ? 'rgb(255 251 234)' : 'rgb(46 34 92)' } as CSSProperties} className="mt-20 scroll-mt-36 [--foto:4.25rem] [--nh:7.75rem] [--nw:5.75rem] sm:scroll-mt-24 sm:[--foto:5.75rem] sm:[--nh:8.6rem] sm:[--nw:7.5rem]">
       <style>{'@keyframes luz-flota{0%,100%{transform:translate(0,0)}25%{transform:translate(3px,-4px)}50%{transform:translate(-1px,-7px)}75%{transform:translate(-4px,-2px)}}.luz-flota{animation:luz-flota var(--dur,7s) ease-in-out var(--ret,0s) infinite}@media (prefers-reduced-motion:reduce){.luz-flota{animation:none}}'}</style>
-      <h2 className="mx-auto max-w-3xl text-center text-3xl font-black tracking-tight text-[var(--morado)] sm:text-4xl">{titulo}</h2>
+      <h2 className="mx-auto max-w-3xl text-center text-3xl font-black tracking-tight text-[var(--tinta)] sm:text-4xl">{titulo}</h2>
       <ul role="list" className="mx-auto mt-10 flex max-w-6xl list-none flex-wrap items-center justify-center gap-x-4 gap-y-6 p-0 sm:gap-x-8 sm:gap-y-10" onMouseLeave={() => setEncima(null)}>
         {grupos.map((g, gi) => {
           const pos = semillas(g.miembros.length);
@@ -116,10 +123,11 @@ export default function PersonasDisenoTres({ titulo, personas, proyectoDe, enlac
           return (
             <li key={g.clave} data-grupo={g.clave} className={cn('relative flex flex-col items-center', g.centro && 'basis-full')} style={{ marginTop: g.centro ? 0 : desfase, '--gx': ancho, '--gy': alto } as CSSProperties}>
               {g.nombre && (
-                <p className={cn('mb-1.5 max-w-[min(17rem,calc(100vw-2rem))] text-balance text-center text-[11px] font-black uppercase leading-snug tracking-[0.14em] text-[var(--morado)]/65 transition-colors', resaltado && 'text-[var(--morado)]')}>{g.nombre}</p>
+                <p className={cn('mb-1.5 max-w-[min(17rem,calc(100vw-2rem))] text-balance text-center text-[11px] font-black uppercase leading-snug tracking-[0.14em] text-[var(--tinta)]/70 transition-colors', resaltado && 'text-[var(--tinta)]')}>{g.nombre}</p>
               )}
               <div className={cn('relative rounded-[46%] transition-[box-shadow,background-color] duration-300',
-                g.centro ? 'bg-[var(--amarillo-claro)]' : 'bg-[var(--lavanda)]',
+                g.centro ? (oscuro ? 'bg-white/[0.1] shadow-[inset_0_0_0_1.5px_rgb(252_228_56/0.6)]' : 'bg-[var(--amarillo-claro)]')
+                  : (oscuro ? 'bg-white/[0.07] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1)]' : 'bg-[var(--lavanda)]'),
                 resaltado && 'shadow-[0_0_0_3px_var(--amarillo)]')}
                 style={{ width: 'calc(var(--gx) * var(--nw) + var(--nw) + 1.75rem)', height: 'calc(var(--gy) * var(--nh) + var(--nh) + 1.5rem)' } as CSSProperties}>
                 {g.miembros.map((p, k) => {
@@ -137,7 +145,7 @@ export default function PersonasDisenoTres({ titulo, personas, proyectoDe, enlac
                           ? <img src={miniatura(p.foto, 200)} alt="" loading="lazy" decoding="async"
                               className="aspect-square w-[var(--foto)] rounded-full object-cover shadow-[0_6px_16px_-8px_rgb(46_34_92/0.5)] ring-[3px] ring-white transition-transform duration-300 group-hover:scale-110 group-focus-visible:ring-[var(--morado)]" />
                           : <span className="grid aspect-square w-[var(--foto)] place-items-center rounded-full bg-white text-2xl font-black text-[var(--morado)]/50 ring-[3px] ring-white">{p.nombre.slice(0, 1)}</span>}
-                        <span className="mt-1.5 line-clamp-3 text-[13px] font-bold leading-tight text-[var(--morado)] group-hover:underline sm:line-clamp-2 sm:text-sm">{p.nombre}</span>
+                        <span className="mt-1.5 line-clamp-3 text-[13px] font-bold leading-tight text-[var(--tinta)] group-hover:underline sm:line-clamp-2 sm:text-sm">{p.nombre}</span>
                       </Link>
                     </div>
                   );

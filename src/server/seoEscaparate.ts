@@ -36,7 +36,7 @@ import fs from 'fs';
 import path from 'path';
 import { bloquesNoticia, noticiaDeBloque, dominioDelMedio } from '../utils/noticias';
 import { uploadsDir, rutaLocalDeUpload } from './uploads';
-import { videosJsonLd, videosDeBloques, datosVideo } from './videosEscaparate';
+import { videosJsonLd, videosDeBloques, datosVideo, piesDeVideos, idYoutube } from './videosEscaparate';
 import { madresValidas } from './permisos';
 
 // LOS LOGOS DE LOS MEDIOS (2026-11-06, Eugenio: «destacando el medio con los logos de esos
@@ -147,8 +147,18 @@ export type Noticia = {
   titulo: string; url: string; medio: string; fecha: string | null; fechaTexto: string | null;
   imagen: string | null; logo: string | null; video: boolean; proyectos: Array<{ titulo: string; url: string }>;
 };
+/** A video of a project (2026-12-12, Eugenio: «una agregación de todos los vídeos que tenemos, de cada uno de los
+ *  proyectos, ordenados por el más reciente al más antiguo»). From the YouTube blocks of the projects' pages and from
+ *  their news links that are YouTube videos. `fecha` is YouTube's upload date (`config.sitio.videos`, see
+ *  `videosEscaparate.ts`) or the news item's own date; without either it is `null` and the video goes by its
+ *  project's start year, after the dated ones of that year. Never an invented date. */
+export type VideoSitio = {
+  id: string; titulo: string; fecha: string | null; ano: string | null; miniatura: string; duracion: string | null;
+  canal: string | null; proyectos: Array<{ titulo: string; url: string }>;
+};
 type Modelo = {
   noticias: Noticia[];
+  videos: VideoSitio[];
   proyectos: Proyecto[];
   personas: Persona[];
   ocultas: Set<string>;
@@ -327,8 +337,41 @@ async function construir(db: any, cfg: any, raizId: string): Promise<Modelo> {
   }
   const noticias = [...porUrl.values()].sort((x, y) => (y.fecha || '').localeCompare(x.fecha || '') || (y.imagen ? 1 : 0) - (x.imagen ? 1 : 0));
 
+  // LOS VÍDEOS DE LOS PROYECTOS (2026-12-12): every YouTube block of every visible project page, then the news links
+  // that are YouTube videos, once each, with every project that shows it. Newest first.
+  const datosVideos = cfg?.videos && typeof cfg.videos === 'object' ? cfg.videos : {};
+  const porVideo = new Map<string, VideoSitio>();
+  const sumar = (id: string, p: { titulo: string; url: string }, base: Omit<VideoSitio, 'id' | 'proyectos'>) => {
+    const ya = porVideo.get(id);
+    if (ya) { if (!ya.proyectos.some(x => x.url === p.url)) ya.proyectos.push(p); if (!ya.fecha && base.fecha) ya.fecha = base.fecha; return; }
+    porVideo.set(id, { id, ...base, proyectos: [p] });
+  };
+  for (const p of proyectos) {
+    const bloques = bloquesDe.get(p.pagina) || [];
+    const pies = piesDeVideos(bloques);
+    for (const id of videosDeBloques(bloques)) {
+      const d = datosVideo(datosVideos[id]);
+      sumar(id, { titulo: p.titulo, url: p.url }, {
+        titulo: d?.titulo || pies.get(id) || p.titulo, fecha: d?.fecha || null, ano: p.ano,
+        miniatura: d?.miniatura || `https://i.ytimg.com/vi/${id}/hqdefault.jpg`, duracion: d?.duracion || null, canal: d?.canal || null,
+      });
+    }
+  }
+  for (const n of noticias) {
+    if (!n.video) continue;
+    const id = idYoutube({ tipo: 'medio', medio: 'youtube', url: n.url });
+    if (!id) continue;
+    const d = datosVideo(datosVideos[id]);
+    for (const p of n.proyectos) sumar(id, p, {
+      titulo: d?.titulo || n.titulo, fecha: d?.fecha || n.fecha || null, ano: n.fecha ? n.fecha.slice(0, 4) : null,
+      miniatura: d?.miniatura || `https://i.ytimg.com/vi/${id}/hqdefault.jpg`, duracion: d?.duracion || null, canal: d?.canal || null,
+    });
+  }
+  const clave = (v: VideoSitio) => v.fecha || (v.ano ? `${v.ano}-00` : '0000');
+  const videos = [...porVideo.values()].sort((a, b) => clave(b).localeCompare(clave(a)));
+
   return {
-    noticias, proyectos, personas, ocultas, secciones,
+    noticias, videos, proyectos, personas, ocultas, secciones,
     porPagina: new Map(proyectos.map(p => [p.pagina, p])),
     personaDe: new Map(personas.map(p => [p.pagina, p])),
     imagenRaiz: typeof imagenRaiz === 'string' && imagenRaiz ? imagenRaiz : null,
@@ -508,7 +551,7 @@ export function registrarSeoEscaparate(app?: Express, db?: any) {
       const cfg = idDePagina(raiz) ? await configEscaparate(db, raiz) : null;
       if (!cfg) return res.status(404).json({ error: 'No es un escaparate.' });
       const m = await modeloEscaparate(db, raiz, cfg);
-      res.set('Cache-Control', 'public, max-age=300').json({ noticias: m.noticias });
+      res.set('Cache-Control', 'public, max-age=300').json({ noticias: m.noticias, videos: m.videos });
     } catch (e: any) { console.error('noticias:', e); res.status(500).json({ error: 'Error interno' }); }
   });
   // La portada: cifras, lugares y años (pública: es lo mismo que enseñan las fichas de los proyectos).

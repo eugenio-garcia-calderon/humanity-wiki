@@ -7,13 +7,16 @@ import { memo } from 'react';
 // art, circles inside circles, overlapping circles making lenses. Everything is in one 0–100 box centred on 50,50,
 // and every line keeps 1 px whatever the scale (`non-scaling-stroke`), so a small copy is as fine as the large one.
 //
-//  · The outer frame: two rings and 72 ticks, one every 5°, longer every 30°.
-//  · String art: 144 points on the outer ring, each joined to the one 120° ahead. The chords wrap an inner circle
+//  · The outer frame: one ring and 36 ticks, one every 10°, longer every 30°.
+//  · String art: 72 points on the outer ring, each joined to the one 120° ahead. The chords wrap an inner circle
 //    of half the radius, like the meshes in the picture.
-//  · The ring of the areas: its centre line, its inner and outer edges, and a halo round each area slightly larger
-//    than the area. Neighbouring halos overlap in small vesicae piscis.
-//  · Every area joined to every other: the complete star of the ring (for ten, the stars {10/2}…{10/5} together).
+//  · The ring of the areas: its centre line and a halo round each area slightly larger than the area. Neighbouring
+//    halos overlap in small vesicae piscis.
+//  · The star of the ring: each area joined to the third one on (for ten, the decagram {10/3}).
 //  · The seed of life round the centre: seven equal circles, six on the rim of the seventh.
+// 2026-12-12 (later), Eugenio: «pon un poco menos de trazos y de líneas… me gustan, pero disminúyelas»: about half of
+// the first version (the second ring and the ring's edges gone, half the ticks and the mesh, one star instead of all).
+// The same inside an open area: half the mesh, the projects joined to their neighbours only.
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const en = (r: number, g: number, c = 50) => ({ x: c + r * Math.cos((g * Math.PI) / 180), y: c + r * Math.sin((g * Math.PI) / 180) });
@@ -33,7 +36,7 @@ function cuerdas(n: number, r: number, salto: number) {
 
 function marcas() {
   let d = '';
-  for (let g = 0; g < 360; g += 5) {
+  for (let g = 0; g < 360; g += 10) {
     const largo = g % 30 === 0 ? 1.6 : 0.8;
     const a = en(47.2, g), b = en(47.2 + largo, g);
     d += `M${r2(a.x)} ${r2(a.y)}L${r2(b.x)} ${r2(b.y)}`;
@@ -45,50 +48,52 @@ function marcas() {
  *  (it fades when the principles open over it). */
 export const Geometria = memo(function Geometria({ angulos, semilla = true }: { angulos: number[]; semilla?: boolean }) {
   const centros = angulos.map(g => en(ANILLO, g));
+  // Each area to the third one on: a single star polygon (with fewer than seven, to the next but one).
+  const salto = centros.length >= 7 ? 3 : 2;
   let estrella = '';
-  for (let i = 0; i < centros.length; i++) for (let j = i + 1; j < centros.length; j++) estrella += `M${r2(centros[i].x)} ${r2(centros[i].y)}L${r2(centros[j].x)} ${r2(centros[j].y)}`;
+  if (centros.length > 3) for (let i = 0; i < centros.length; i++) {
+    const a = centros[i], b = centros[(i + salto) % centros.length];
+    estrella += `M${r2(a.x)} ${r2(a.y)}L${r2(b.x)} ${r2(b.y)}`;
+  }
   const linea = { fill: 'none', vectorEffect: 'non-scaling-stroke' as const, strokeLinecap: 'round' as const };
   return (
     <svg viewBox="0 0 100 100" aria-hidden className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
       <g className="stroke-[var(--oro)]">
         {/* The frame */}
         <circle cx={50} cy={50} r={49} {...linea} strokeWidth={1.2} opacity={0.7} />
-        <circle cx={50} cy={50} r={47.2} {...linea} strokeWidth={0.8} opacity={0.4} />
         <path d={marcas()} {...linea} strokeWidth={0.8} opacity={0.45} />
         {/* String art: the mesh round the ring */}
-        <path d={cuerdas(144, 47.2, 48)} {...linea} strokeWidth={0.5} opacity={0.2} />
+        <path d={cuerdas(72, 47.2, 24)} {...linea} strokeWidth={0.5} opacity={0.22} />
         {/* The ring of the areas */}
         <circle cx={50} cy={50} r={ANILLO} {...linea} strokeWidth={0.7} strokeDasharray="1 5" opacity={0.55} />
-        <circle cx={50} cy={50} r={ANILLO + RADIO + 1.2} {...linea} strokeWidth={0.6} opacity={0.3} />
-        <circle cx={50} cy={50} r={ANILLO - RADIO - 1.2} {...linea} strokeWidth={0.6} opacity={0.3} />
         {centros.map((c, i) => <circle key={i} cx={r2(c.x)} cy={r2(c.y)} r={RADIO * 1.3} {...linea} strokeWidth={0.7} opacity={0.35} />)}
-        {/* Every area joined to every other */}
-        <path d={estrella} {...linea} strokeWidth={0.55} opacity={0.24} />
+        {/* The star of the ring */}
+        <path d={estrella} {...linea} strokeWidth={0.6} opacity={0.3} />
         {/* The seed of life */}
         <g className="transition-opacity duration-500" opacity={semilla ? 0.5 : 0}>
           <circle cx={50} cy={50} r={SEMILLA} {...linea} strokeWidth={0.8} />
           {[0, 60, 120, 180, 240, 300].map(g => { const c = en(SEMILLA, g - 90); return <circle key={g} cx={r2(c.x)} cy={r2(c.y)} r={SEMILLA} {...linea} strokeWidth={0.8} />; })}
-          <circle cx={50} cy={50} r={SEMILLA * 2} {...linea} strokeWidth={1} />
         </g>
       </g>
     </svg>
   );
 });
 
-/** The figure inside an open area: the projects' centres joined to each other and to the heart, a mesh round the
- *  rim, and a seed of life round the heart. Same 0–100 box, the area's circle being the whole box. */
+/** The figure inside an open area: the projects' centres joined to their neighbours and to the heart, a mesh round
+ *  the rim, and a seed of life round the heart. Same 0–100 box, the area's circle being the whole box. */
 export const GeometriaInterior = memo(function GeometriaInterior({ centros, nucleo }: { centros: Array<{ x: number; y: number }>; nucleo: number }) {
   let estrella = '', rayos = '';
   for (let i = 0; i < centros.length; i++) {
     rayos += `M50 50L${r2(centros[i].x)} ${r2(centros[i].y)}`;
-    for (let j = i + 1; j < centros.length; j++) estrella += `M${r2(centros[i].x)} ${r2(centros[i].y)}L${r2(centros[j].x)} ${r2(centros[j].y)}`;
+    const b = centros[(i + 1) % centros.length];
+    if (centros.length > 2) estrella += `M${r2(centros[i].x)} ${r2(centros[i].y)}L${r2(b.x)} ${r2(b.y)}`;
   }
   const linea = { fill: 'none', vectorEffect: 'non-scaling-stroke' as const, strokeLinecap: 'round' as const };
   return (
     <svg viewBox="0 0 100 100" aria-hidden className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
       <g className="stroke-[var(--oro)]">
         <circle cx={50} cy={50} r={46.5} {...linea} strokeWidth={0.7} opacity={0.4} />
-        <path d={cuerdas(96, 46.5, 32)} {...linea} strokeWidth={0.5} opacity={0.16} />
+        <path d={cuerdas(48, 46.5, 16)} {...linea} strokeWidth={0.5} opacity={0.18} />
         <path d={estrella} {...linea} strokeWidth={0.6} opacity={0.3} />
         <path d={rayos} {...linea} strokeWidth={0.8} opacity={0.4} />
         <circle cx={50} cy={50} r={nucleo} {...linea} strokeWidth={0.8} opacity={0.5} />

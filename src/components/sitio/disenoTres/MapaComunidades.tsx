@@ -132,8 +132,10 @@ function useEstrecho() {
   return v;
 }
 
-export default function MapaComunidades({ grupos, portada, destino, nombreFila }: {
+export default function MapaComunidades({ grupos, portada, destino, nombreFila, oscuro = false }: {
   grupos: GrupoPortada[]; portada: DatosPortada | null | undefined;
+  /** On Diseño 4's purple page (2026-12-12): light titles, and a deeper purple panel so the map still stands out. */
+  oscuro?: boolean;
   destino: (f: FilaPortada) => Destino | null; nombreFila: (f: FilaPortada) => string;
 }) {
   const estrecho = useEstrecho();
@@ -231,11 +233,12 @@ export default function MapaComunidades({ grupos, portada, destino, nombreFila }
     <section data-ancla="comunidades" aria-labelledby="comunidades-mapa-t" className="mt-14 scroll-mt-36 outline-none sm:mt-20 sm:scroll-mt-24"
       onKeyDown={e => { if (e.key === 'Escape') { setFija(null); setActiva(null); } }}>
       <div className="text-center">
-        <h2 id="comunidades-mapa-t" className="text-3xl font-black tracking-tight text-[var(--morado)] sm:text-4xl">Comunidades beneficiadas</h2>
-        <p className="mx-auto mt-2 max-w-2xl text-base text-[var(--morado)]/70">Personas, pueblos y comunidades que ya disfrutan de estas herramientas.</p>
+        <h2 id="comunidades-mapa-t" className={cn('text-3xl font-black tracking-tight sm:text-4xl', oscuro ? 'text-[var(--crema)]' : 'text-[var(--morado)]')}>Comunidades beneficiadas</h2>
+        <p className={cn('mx-auto mt-2 max-w-2xl text-base', oscuro ? 'text-[var(--crema)]/75' : 'text-[var(--morado)]/70')}>Personas, pueblos y comunidades que ya disfrutan de estas herramientas.</p>
       </div>
 
-      <div className="mt-7 rounded-[1.75rem] bg-[var(--morado)] px-1 pb-5 pt-2 shadow-[0_24px_60px_-30px_rgb(46_34_92/0.7)] sm:rounded-[2.25rem] sm:px-4 sm:pb-6 sm:pt-4">
+      <div className={cn('mt-7 rounded-[1.75rem] px-1 pb-5 pt-2 sm:rounded-[2.25rem] sm:px-4 sm:pb-6 sm:pt-4',
+        oscuro ? 'bg-[rgb(30_22_62)] shadow-[0_0_0_1px_rgb(236_210_130/0.25)]' : 'bg-[var(--morado)] shadow-[0_24px_60px_-30px_rgb(46_34_92/0.7)]')}>
         <div className="relative" style={{ aspectRatio: `${D.ancho} / ${D.alto}` }} onMouseLeave={() => setActiva(null)} data-mapa-comunidades={estrecho ? 'estrecho' : 'ancho'}>
           <svg viewBox={`${D.x} 0 ${D.ancho} ${D.alto}`} aria-hidden className="absolute inset-0 h-full w-full overflow-visible">
             <style>{'@keyframes luz-flujo{to{stroke-dashoffset:-18}}.luz-flujo{animation:luz-flujo 1.8s linear infinite}@media (prefers-reduced-motion:reduce){.luz-flujo{animation:none}}'}</style>

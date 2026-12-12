@@ -23,7 +23,9 @@ import { useEffect, useState } from 'react';
 // disenoCuatro/PortadaDisenoCuatro. Only by choosing it in the logo menu, or `?diseno=4`; the default stays 3.
 export type Diseno = '1' | '2' | '3' | '4';
 const VALIDOS: string[] = ['1', '2', '3', '4'];
-const POR_DEFECTO: Diseno = '3';
+// 2026-12-12 (16:44), Eugenio: «haz que el diseño 4 sea el de por defecto». A browser that chose another one in the logo
+// menu keeps it.
+const POR_DEFECTO: Diseno = '4';
 const CLAVE = 'luz-diseno-v3';
 const CLAVES_ANTIGUAS = ['luz-diseno', 'luz-diseno-v2'];
 const EVENTO = 'luz-diseno';

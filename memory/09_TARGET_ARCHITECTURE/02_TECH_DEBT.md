@@ -1258,3 +1258,7 @@ Each deploy builds an image with only the new `dist/`, so a tab opened before it
 ### 2026-12-12 — Diseño 4 (the circles) repeats Diseño 3's data handling
 - `PortadaDisenoCuatro.tsx` builds the areas the same way as `PortadaDisenoTres.tsx`: grouping, ordering, the URL hash and the principles' hover timing are copied, about 60 lines. If both designs stay, moving that into a shared hook takes ≈ 40 minutes today, and keeps them from drifting apart. If Eugenio keeps only one, delete the other instead.
 - No in-place editing either: the texts are still edited in Diseño 1 or 2.
+
+### 2026-12-12 — The purple footer overrides the configured colours with `!important`
+- With Diseño 4 the footer's background and text are forced from `index.css` («Diseño 4»), over the inline colours that come from `sitio.pie`. If Eugenio changes the footer colours in the site settings, Diseño 4's home will not show them. A `pie.fondoOscuro` setting read by `PieSitio` would remove the override (≈ 30 minutes).
+- Video dates: only videos whose YouTube data was fetched (`scripts/videos-youtube.ts` → `config.sitio.videos`) have their real upload date. The rest are ordered by their news item's date or their project's start year.

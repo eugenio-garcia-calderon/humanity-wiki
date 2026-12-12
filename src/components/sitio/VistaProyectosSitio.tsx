@@ -18,6 +18,7 @@ import { columnaMadre } from './SubproyectosSitio';
 import FilaSector from './FilaSector';
 import PrincipiosSitio from './PrincipiosSitio';
 import { useDiseno } from './disenoUno/diseno';
+import { usarTemaMorado } from './disenoCuatro/tema';
 const PortadaDisenoUno = lazy(() => import('./disenoUno/PortadaDisenoUno'));
 const PortadaDisenoDos = lazy(() => import('./disenoDos/PortadaDisenoDos'));
 const PortadaDisenoTres = lazy(() => import('./disenoTres/PortadaDisenoTres'));
@@ -317,6 +318,9 @@ export default function VistaProyectosSitio({ raizId, edicion }: { raizId: strin
   useBajarAlAncla(!!modelo && (!esEscaparate || datos !== undefined));
   // Before the early returns: a hook (2026-11-27, Diseño 1).
   const diseno = useDiseno();
+  // Diseño 4 paints the whole page purple, header and footer included (2026-12-12, `disenoCuatro/tema.ts`).
+  const oscuro = diseno === '4' && esEscaparate;
+  usarTemaMorado(oscuro);
   // Editing the site in place, on its own domain (2026-12-02). Not inside the platform's editor (`edicion`).
   const edSitio = useEdicionSitio();
 
@@ -668,7 +672,7 @@ export default function VistaProyectosSitio({ raizId, edicion }: { raizId: strin
       {/* «Dónde trabajamos», oculto con `sitio.mostrarMapa: false` (2026-11-13, Eugenio: «oculta la sección de dónde trabajamos»). */}
       {escaparate && datos && raiz.config?.sitio?.mostrarMapa !== false && <MapaProyectosSitio datos={datos} enlace={enlaceProyecto} />}
       {escaparate && datos && (diseno === '3' || diseno === '4'
-        ? <Suspense fallback={null}><SenderoDisenoTres datos={datos} enlace={enlaceProyecto} /></Suspense>
+        ? <Suspense fallback={null}><SenderoDisenoTres datos={datos} enlace={enlaceProyecto} oscuro={oscuro} /></Suspense>
         : <HistoriaSitio datos={datos} enlace={enlaceProyecto} />)}
 
       {/* LAS PERSONAS, AL FINAL DE LA PORTADA (2026-11-05, Eugenio: «que la base de datos de
@@ -676,7 +680,9 @@ export default function VistaProyectosSitio({ raizId, edicion }: { raizId: strin
           baja hasta aquí (`sitio.anclas`, en `VistaPagina`) en vez de abrir otra página. */}
       {gente && gente.length > 0 && genteVisible && (diseno === '3' || diseno === '4') && !activa && (
         <Suspense fallback={null}>
-          <PersonasDisenoTres titulo="Personas que han contribuido en el laboratorio de Luz & Humanidad" personas={genteVisible}
+          {/* 2026-12-12 (later), Eugenio: «en la parte de los humanos pon equipo humano, Luz & Humanidad». */}
+          <PersonasDisenoTres titulo="Equipo humano Luz & Humanidad" oscuro={oscuro}
+            personas={genteVisible.map(p => ({ ...p, areas: p.areas.map(id => modelo.nombreArea(id)).filter(Boolean) }))}
             proyectoDe={proyectoDe} enlace={id => (sitio ? sitio.enlacePagina(id) : `/p/${id}`)} />
         </Suspense>
       )}
@@ -710,15 +716,16 @@ export default function VistaProyectosSitio({ raizId, edicion }: { raizId: strin
 
       {/* LOS PRINCIPIOS DEL LABORATORIO (2026-11-27). Eugenio, the same day: «pon antes las comunidades beneficiadas que
           los principios, y los principios después de las personas». In both designs. */}
-      {escaparate && <PrincipiosSitio cfg={raiz.config?.sitio?.principios} />}
+      {escaparate && <PrincipiosSitio cfg={raiz.config?.sitio?.principios} oscuro={oscuro} />}
 
       {/* EN LOS MEDIOS (2026-11-06): todas las noticias de los proyectos, debajo de las personas. */}
-      <Suspense fallback={null}><NoticiasSitio raizId={raizId} /></Suspense>
+      {/* Diseño 3 and 4: the videos of every project first, playing under the pointer (2026-12-12, `NoticiasSitio.tsx`). */}
+      <Suspense fallback={null}><NoticiasSitio raizId={raizId} conVideos={diseno === '3' || diseno === '4'} oscuro={oscuro} /></Suspense>
 
       {/* PROYECTOS QUE NOS INSPIRAN (2026-11-10): lo último antes del pie, al ancho de las tarjetas. */}
       {inspiran && (
         <div style={escaparate && !edicion ? { width: ANCHO_TARJETAS, marginLeft: `calc((100% - ${ANCHO_TARJETAS}) / 2)` } : undefined}>
-          <InspiranSitio tabla={inspiran} />
+          <InspiranSitio tabla={inspiran} oscuro={oscuro} />
         </div>
       )}
     </div>

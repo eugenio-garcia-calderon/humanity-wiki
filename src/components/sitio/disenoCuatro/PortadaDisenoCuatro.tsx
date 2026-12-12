@@ -53,8 +53,9 @@ type Pt = { x: number; y: number };
 /** The order round the ring: Diseño 3's pairs of affinity, one after another, so neighbours are related. */
 const ORDEN = ['energia', 'movilidad', 'informatica', 'economia', 'politica', 'seguridad', 'conciencia', 'salud', 'agricultura', 'vivienda'];
 
-/** Night and gold, on top of the logo's inks. */
-const NOCHE = { ...MARCA, '--noche': 'rgb(17 12 36)', '--noche-2': 'rgb(34 25 70)', '--oro': 'rgb(236 210 130)' } as CSSProperties;
+/** The logo's purple as the night, a deeper one, and gold, on top of the logo's inks. 2026-12-12 (later), Eugenio: «el fondo
+ *  oscuro tiene que ser el morado y todo tiene ese fondo oscuro de morado» (it was a near-black night). */
+const NOCHE = { ...MARCA, '--noche': 'rgb(46 34 92)', '--noche-2': 'rgb(30 22 62)', '--oro': 'rgb(236 210 130)' } as CSSProperties;
 /** The emblems of Diseño 3 drawn in gold: their purple becomes gold, their yellow a gold veil. */
 const TINTAS_ORO = { '--morado': 'rgb(236 210 130)', '--amarillo': 'rgb(236 210 130 / 0.28)', '--verde': 'rgb(236 210 130 / 0.8)' } as CSSProperties;
 
@@ -276,8 +277,8 @@ export default function PortadaDisenoCuatro({ grupos, beneficiarias, destino, no
 
       {!!beneficiarias?.length && (
         <div className="pb-10">
-          <Suspense fallback={<div className="mt-14 aspect-[1000/600] rounded-[2.25rem] bg-[var(--morado)]/90 sm:mt-20" aria-hidden />}>
-            <MapaComunidades grupos={beneficiarias} portada={portada} destino={destino} nombreFila={nombreFila} />
+          <Suspense fallback={<div className="mt-14 aspect-[1000/600] rounded-[2.25rem] bg-[rgb(30_22_62)] sm:mt-20" aria-hidden />}>
+            <MapaComunidades grupos={beneficiarias} portada={portada} destino={destino} nombreFila={nombreFila} oscuro />
           </Suspense>
         </div>
       )}
@@ -289,8 +290,8 @@ export default function PortadaDisenoCuatro({ grupos, beneficiarias, destino, no
 function Fondo() {
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0">
-      <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse at 50% 50%, rgb(52 38 104 / 0.85) 0%, rgb(17 12 36 / 0) 62%)' }} />
-      <svg className="absolute inset-0 h-full w-full opacity-[0.07]">
+      <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse at 50% 50%, rgb(82 64 150 / 0.7) 0%, rgb(46 34 92 / 0) 62%)' }} />
+      <svg className="absolute inset-0 h-full w-full opacity-[0.05]">
         <defs>
           <pattern id="luz-flor-vida" width="56" height="97" patternUnits="userSpaceOnUse">
             {[[0, 0], [56, 0], [28, 48.5], [0, 97], [56, 97]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r={28} fill="none" stroke="rgb(236 210 130)" strokeWidth={0.8} />)}
@@ -303,26 +304,50 @@ function Fondo() {
 }
 
 // ── An area on the ring: a circle with its word and its emblem in gold ──
+// 2026-12-12 (later), Eugenio: «que el hover… haga entrever que hay que hacer clic para ver más contenido. Un hover más
+// potente». With the pointer on it, the circle lifts and lights up in the logo's yellow, one small bead per project
+// appears on its rim and turns slowly round it (what is inside, peeking out), and «Ver N proyectos» rises under it.
 function CirculoArea({ s, modo, esta, derecho, elegir }: { s: Seccion; modo: Modo; esta: boolean; derecho: CSSProperties; elegir: (id: string | null) => void }) {
   const c = en(ANILLO, s.angulo);
   const n = s.filas.length;
   const nombre = s.nombre.length > 14 ? s.corto : s.nombre;
   const otra = modo === 'area' && !esta;
+  const reposo = modo !== 'area';
   return (
     <button type="button" onClick={() => elegir(esta ? null : s.id)} data-circulo={s.area} aria-expanded={esta}
       aria-label={esta ? `${s.nombre}: volver a toda la geometría` : `${s.nombre}: ver ${n} ${n === 1 ? 'proyecto' : 'proyectos'}`}
-      className={cn('group absolute aspect-square -translate-x-1/2 -translate-y-1/2 rounded-full outline-none [container-type:inline-size] transition-[opacity,transform,box-shadow] duration-500 focus-visible:ring-4 focus-visible:ring-[var(--amarillo)]',
-        'shadow-[0_0_0_1.5px_rgb(236_210_130/0.75),0_0_24px_-6px_rgb(236_210_130/0.35)] hover:scale-[1.05] hover:shadow-[0_0_0_2px_rgb(236_210_130),0_0_36px_-4px_rgb(236_210_130/0.6)]',
+      className={cn('group absolute z-[1] aspect-square -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-full outline-none [container-type:inline-size] transition-[opacity,transform,box-shadow] duration-300 hover:z-[2] focus-visible:z-[2] focus-visible:ring-4 focus-visible:ring-[var(--amarillo)]',
+        'shadow-[0_0_0_1.5px_rgb(236_210_130/0.75),0_0_24px_-6px_rgb(236_210_130/0.35)] hover:scale-[1.12] hover:shadow-[0_0_0_3px_rgb(252_228_56),0_0_0_9px_rgb(252_228_56/0.18),0_0_48px_2px_rgb(252_228_56/0.55)] focus-visible:scale-[1.12]',
         esta && 'pointer-events-none opacity-0', otra && 'opacity-80')}
-      style={{ left: `${r2(c.x)}%`, top: `${r2(c.y)}%`, width: `${RADIO * 2}%`, background: 'radial-gradient(circle at 50% 38%, rgb(58 44 112 / 0.92), rgb(24 17 50 / 0.94) 72%)' }}>
+      style={{ left: `${r2(c.x)}%`, top: `${r2(c.y)}%`, width: `${RADIO * 2}%`, background: 'radial-gradient(circle at 50% 38%, rgb(58 44 112 / 0.94), rgb(24 17 50 / 0.95) 72%)' }}>
+      {/* Lit from inside on hover */}
+      <span aria-hidden className="absolute inset-0 rounded-full opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100"
+        style={{ background: 'radial-gradient(circle at 50% 40%, rgb(110 88 190 / 0.95), rgb(46 34 92 / 0.95) 75%)' }} />
       {/* Circles inside the circle */}
       <span aria-hidden className="absolute inset-[5%] rounded-full ring-1 ring-[var(--oro)]/25" />
       <span aria-hidden className="absolute inset-[11%] rounded-full ring-1 ring-[var(--oro)]/12" />
+      {/* One bead per project on the rim, turning slowly while the pointer is on it */}
+      {reposo && (
+        <span aria-hidden className="pointer-events-none absolute inset-0 animate-[spin_14s_linear_infinite] [animation-play-state:paused] group-hover:[animation-play-state:running] motion-reduce:animate-none">
+          {Array.from({ length: n }, (_, k) => {
+            const p = en(50, -90 + (k * 360) / Math.max(n, 1));
+            return <span key={k} className="absolute aspect-square w-[11%] -translate-x-1/2 -translate-y-1/2 scale-0 rounded-full bg-[var(--amarillo)] shadow-[0_0_10px_rgb(252_228_56/0.9)] ring-2 ring-[var(--noche-2)] transition-transform duration-300 ease-[cubic-bezier(0.34,1.6,0.64,1)] group-hover:scale-100 group-focus-visible:scale-100"
+              style={{ left: `${r2(p.x)}%`, top: `${r2(p.y)}%`, transitionDelay: `${k * 45}ms` }} />;
+          })}
+        </span>
+      )}
       <span className={cn('absolute inset-0 transition-transform', MOV)} style={derecho}>
-        <span className="luz-oro absolute inset-[8%]" style={TINTAS_ORO}><EmblemaArea area={s.area} /></span>
-        <span className="absolute inset-x-[10%] top-1/2 -translate-y-1/2 text-center font-black tracking-tight text-[var(--crema)] [text-shadow:0_1px_6px_rgb(17_12_36/0.9)]">
+        <span className="luz-oro absolute inset-[8%] transition-transform duration-300 group-hover:-translate-y-[4%]" style={TINTAS_ORO}><EmblemaArea area={s.area} /></span>
+        <span className="absolute inset-x-[10%] top-1/2 -translate-y-1/2 text-center font-black tracking-tight text-[var(--crema)] [text-shadow:0_1px_6px_rgb(17_12_36/0.9)] transition-colors duration-300 group-hover:text-white">
           <Ajustado base="15.5cqi" lineas={2}>{nombre}</Ajustado>
         </span>
+        {/* The invitation: what a click opens */}
+        {reposo && (
+          <span aria-hidden className="pointer-events-none absolute left-1/2 top-[78%] flex -translate-x-1/2 translate-y-[30%] items-center gap-[0.25em] whitespace-nowrap rounded-full bg-[var(--amarillo)] px-[0.7em] py-[0.25em] font-black text-[var(--morado)] opacity-0 shadow-lg transition-[opacity,transform] duration-300 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100"
+            style={{ fontSize: '8.5cqi' }}>
+            Ver {n} {n === 1 ? 'proyecto' : 'proyectos'} <span className="text-[1.1em] leading-none">→</span>
+          </span>
+        )}
       </span>
     </button>
   );
@@ -356,6 +381,15 @@ function Centro({ modo, logo, marca, principios, titulo, derecho, abrir, cerrar,
   const curva = (radio: number) => `M${50 - radio},50 A${radio},${radio} 0 0 1 ${50 + radio},50`;
   return (
     <>
+      {/* The circle round the logo. 2026-12-12 (later), Eugenio: «cuando se pinche en principios, que también se expanda un
+          círculo»: opening the principles grows it until it holds the quatrefoil, right up to the ring of the areas. */}
+      <div aria-hidden data-circulo-principios={abierto ? 'abierto' : 'cerrado'}
+        className="pointer-events-none absolute left-1/2 top-1/2 aspect-square -translate-x-1/2 -translate-y-1/2 rounded-full transition-[width,box-shadow] duration-700 ease-[cubic-bezier(0.34,1.25,0.64,1)] motion-reduce:transition-none"
+        style={{
+          width: abierto ? '48%' : '23.5%',
+          background: 'radial-gradient(circle, rgb(74 58 138 / 0.96), rgb(30 22 62 / 0.96) 72%)',
+          boxShadow: abierto ? '0 0 0 2px rgb(252 228 56), 0 0 60px -6px rgb(252 228 56 / 0.45)' : '0 0 0 1.5px rgb(236 210 130 / 0.8), 0 0 28px -8px rgb(236 210 130 / 0.5)',
+        }} />
       {/* The quatrefoil: four circles through the centre, one principle in the outer part of each */}
       <div className={cn('pointer-events-none absolute inset-0 transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.34,1.3,0.64,1)]', abierto ? 'scale-100 opacity-100' : 'scale-[0.35] opacity-0')}
         aria-hidden={!abierto || undefined} data-principios={abierto ? 'abiertos' : 'cerrados'}>
@@ -381,11 +415,11 @@ function Centro({ modo, logo, marca, principios, titulo, derecho, abrir, cerrar,
       {/* Where the pointer opens and closes it, and the button */}
       <div onPointerEnter={entrar} onPointerLeave={salir} data-centro={modo}
         className="absolute left-1/2 top-1/2 z-30 aspect-square -translate-x-1/2 -translate-y-1/2 rounded-full transition-[width] duration-500"
-        style={{ width: abierto ? '47%' : '20%' }}>
+        style={{ width: abierto ? '48%' : '23.5%' }}>
         <button type="button" onClick={pulsar} aria-expanded={modo === 'area' ? undefined : abierto}
           aria-label={modo === 'area' ? 'Volver a toda la geometría' : abierto ? 'Cerrar los principios' : `${titulo || 'Nuestros principios'}: abrir`}
           className="absolute left-1/2 top-1/2 aspect-square -translate-x-1/2 -translate-y-1/2 rounded-full outline-none focus-visible:ring-4 focus-visible:ring-[var(--amarillo)]"
-          style={{ width: abierto ? '36%' : '84%' }} />
+          style={{ width: abierto ? '34%' : '100%' }} />
       </div>
       {/* The logo, upright whatever the turn, and «Principios» curved above it */}
       <div aria-hidden className={cn('pointer-events-none absolute inset-0 z-30 transition-transform', MOV)} style={derecho}>
@@ -509,7 +543,7 @@ function Rotulo({ modo, s, secciones, total, principios, vertical, lugar, volver
   /** With an area open on a wide screen: right under the small geometry (cqmin from the stage's centre). */
   lugar: { x: number; y: number; ancho: number } | null; volver: () => void;
 }) {
-  const caja = 'pointer-events-auto max-w-sm rounded-2xl bg-[var(--noche)]/85 px-4 py-3 shadow-[0_0_0_1px_rgb(236_210_130/0.35)] backdrop-blur';
+  const caja = 'pointer-events-auto max-w-sm rounded-2xl bg-[var(--noche-2)]/90 px-4 py-3 shadow-[0_0_0_1px_rgb(236_210_130/0.35)] backdrop-blur';
   const atras = (
     <button type="button" onClick={volver} className="mt-2 inline-flex items-center gap-1.5 rounded-full text-sm font-bold text-[var(--amarillo)] underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--amarillo)]">
       <ArrowLeft className="h-4 w-4" />Toda la geometría
@@ -533,7 +567,7 @@ function Rotulo({ modo, s, secciones, total, principios, vertical, lugar, volver
           {atras}
         </div>
       ) : (
-        <p className="text-balance rounded-full bg-[var(--noche)]/80 px-3 py-1.5 text-center text-[13px] font-semibold text-[var(--oro)] shadow-[0_0_0_1px_rgb(236_210_130/0.3)] backdrop-blur" data-rotulo="reposo">
+        <p className="text-balance rounded-full bg-[var(--noche-2)]/85 px-3 py-1.5 text-center text-[13px] font-semibold text-[var(--oro)] shadow-[0_0_0_1px_rgb(236_210_130/0.3)] backdrop-blur" data-rotulo="reposo">
           {secciones} áreas, {total} proyectos · pulsa un círculo para entrar en él
         </p>
       )}

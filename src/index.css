@@ -116,3 +116,9 @@ html, body { overscroll-behavior-x: none; }
    marcado como calificación desaparece a la vez: las notas en su círculo, la de la barra, el recuadro del
    termómetro con su escala de niveles, la propiedad «Nota» de las fichas y las notas del mapa. */
 .sin-calificaciones [data-calificacion] { display: none !important; }
+
+/* DISEÑO 4, EL MORADO (2026-12-12, `disenoCuatro/tema.ts`): with the home page in Diseño 4 the whole page is the
+   logo's purple, the footer included (its colours come from the site's configuration, hence `!important`). */
+html.luz-tema-morado, html.luz-tema-morado body,
+html.luz-tema-morado :is(.sitio-lectura, [data-marco-sitio]) { background-color: rgb(46 34 92); }
+html.luz-tema-morado footer#contacto { background: rgb(36 26 74) !important; color: rgb(255 251 234) !important; }
