@@ -82,7 +82,7 @@ export default function AparicionesSitio({ noticias, oscuro = false }: { noticia
   const mover = (dir: 1 | -1) => {
     const el = carril.current;
     if (!el) return;
-    const paso = (el.querySelector('li')?.getBoundingClientRect().width || 300) + 12;
+    const paso = (el.querySelector('li')?.getBoundingClientRect().width || 370) + 12;
     if (dir === 1 && el.scrollLeft + el.clientWidth >= el.scrollWidth - 8) el.scrollTo({ left: 0, behavior: 'smooth' });
     else el.scrollBy({ left: dir * paso, behavior: 'smooth' });
   };
@@ -132,27 +132,27 @@ export default function AparicionesSitio({ noticias, oscuro = false }: { noticia
       <ul ref={carril} onScroll={medir} aria-label="Principales apariciones en los medios"
         className="-mx-4 mt-5 flex list-none snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {lista.map(n => {
-          const src = n.imagen ? (n.imagen.startsWith('/uploads/') ? miniatura(n.imagen, 400) : n.imagen) : null;
+          const src = n.imagen ? (n.imagen.startsWith('/uploads/') ? miniatura(n.imagen, 480) : n.imagen) : null;
           const ano = n.fecha?.slice(0, 4);
           return (
-            <li key={n.url} className="w-[78vw] max-w-[320px] shrink-0 snap-start sm:w-[300px]">
+            <li key={n.url} className="w-[84vw] max-w-[380px] shrink-0 snap-start sm:w-[370px]">
               <a href={n.url} target="_blank" rel="noopener noreferrer"
-                className={cn('group flex h-[92px] overflow-hidden rounded-2xl transition', t.tarjeta)}>
-                <span className="relative w-[104px] shrink-0 overflow-hidden bg-slate-200">
+                className={cn('group flex h-[124px] overflow-hidden rounded-2xl transition', t.tarjeta)}>
+                <span className="relative w-[150px] shrink-0 overflow-hidden bg-slate-200">
                   {src
                     ? <img src={src} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
                     : <span aria-hidden className="absolute inset-0 grid place-items-center bg-slate-700 text-2xl font-black text-white">{medioCorto(n.medio).charAt(0)}</span>}
                   {n.logo && (
-                    <span className="absolute bottom-1.5 left-1.5 grid h-7 w-7 place-items-center overflow-hidden rounded-lg bg-white p-0.5 shadow">
+                    <span className="absolute bottom-2 left-2 grid h-8 w-8 place-items-center overflow-hidden rounded-lg bg-white p-0.5 shadow">
                       <img src={n.logo} alt="" loading="lazy" decoding="async" className="h-full w-full object-contain" />
                     </span>
                   )}
                 </span>
-                <span className="flex min-w-0 flex-1 flex-col justify-center px-3 py-2">
-                  <span data-no-traducir="" className={cn('truncate text-xs font-black uppercase tracking-wide', t.medio)}>
+                <span className="flex min-w-0 flex-1 flex-col justify-center px-3.5 py-2.5">
+                  <span data-no-traducir="" className={cn('truncate text-[13px] font-black uppercase tracking-wide', t.medio)}>
                     {medioCorto(n.medio)}{ano ? <span className="font-bold opacity-70"> · {ano}</span> : null}
                   </span>
-                  <span className={cn('mt-0.5 line-clamp-3 text-[13px] font-bold leading-snug group-hover:underline', t.titulo)}>{n.titulo}</span>
+                  <span className={cn('mt-1 line-clamp-3 text-[15px] font-bold leading-snug group-hover:underline', t.titulo)}>{n.titulo}</span>
                 </span>
               </a>
             </li>

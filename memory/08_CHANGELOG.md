@@ -14099,3 +14099,14 @@ personas… van apareciendo ramas… energía… movilidad… economía… comun
   appear but spread out. The team's faces walk the path, more on every stretch. Trees and stones fill the empty side.
   At the end, «Hoy · N proyectos · M personas». On phones the path runs along the left edge with no side paths.
 - Tested locally with sample data (dark and light, 1440 and 390 px).
+- Same night, checked in production: with the shared player the preview came on in 1.1 s from the hover (1.5–1.8 s
+  before), muted with «Sin sonido hasta que pulses en la página» before any click, and «Con sonido» after one (the
+  browser did not pause it; whether it is audible cannot be heard from the test browser). But the player landed 10 %
+  small and off to one side: the page sits inside `zoom: 0.9`, and the position was taken from screen rectangles. Now
+  from offsets (CSS pixels). And YouTube's small-player overlays (pause button, «Más vídeos», its logo) showed because
+  the shared player was born 160 px wide; it now waits card-sized.
+- Media carousel cards bigger (Eugenio, 21:33: «Pon un poco más grande las tarjetas de los medios»): 370 px wide and
+  124 px tall (were 300 × 92), picture 150 px, title 15 px.
+- Migration 0270 hid nothing: it searched a title made from Eugenio's description («competición de vehículos solares»)
+  while the real one is «Competición para el desarrollo de un Vehículo Eficiente y Solar de código abierto». Seen in
+  the deploy log («0 fila(s)»). `0271_ocultar_competicion_bis.sql` goes by its row id, read from the live data.

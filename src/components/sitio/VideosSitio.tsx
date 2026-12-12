@@ -159,10 +159,13 @@ export default function VideosSitio({ videos, oscuro = false }: { videos: VideoS
     setVista(id);
     if (!listo) return; // the card makes its own player meanwhile
     const foto = rejilla.current?.querySelector<HTMLElement>(`[data-foto="${CSS.escape(id)}"]`);
-    const caja = rejilla.current?.getBoundingClientRect();
-    if (!foto || !caja) return;
-    const r = foto.getBoundingClientRect();
-    setSitio({ left: r.left - caja.left, top: r.top - caja.top, width: r.width, height: r.height });
+    if (!foto || !rejilla.current) return;
+    // In CSS pixels, from the offsets, not from getBoundingClientRect: the page sits inside a `zoom: 0.9` (the reading
+    // size), and screen rectangles come out zoomed while `left`/`width` are applied unzoomed — the player landed 10 %
+    // small and off to one side (seen in production on 2026-12-12).
+    let left = 0, top = 0;
+    for (let el: HTMLElement | null = foto; el && el !== rejilla.current; el = el.offsetParent as HTMLElement | null) { left += el.offsetLeft; top += el.offsetTop; }
+    setSitio({ left, top, width: foto.offsetWidth, height: foto.offsetHeight });
     setCargado(false); setConSonido(false);
     pedido.current = { id, noReproduciendo: false, desmuteado: 0 };
     mando()('mute');
@@ -221,9 +224,11 @@ export default function VideosSitio({ videos, oscuro = false }: { videos: VideoS
         </ul>
         {/* The shared player. It stays in this one place in the page (moving an iframe in the page reloads it), and is
             only laid over the picture being rested on. Drawn at 160 % and shrunk back: below ~400 px wide YouTube uses
-            its small layout, which puts its title, a pause button and its logo over the video. */}
+            its small layout, which puts its title, a pause button and its logo over the video — and it decides that
+            layout when the player starts, so while waiting it is already card-sized (it was born 160 px wide, and kept
+            the small layout, seen in production). */}
         {calentar && videos[0] && (
-          <div aria-hidden className={cn('pointer-events-none absolute z-10 overflow-hidden rounded-2xl', sitio ? '' : 'left-0 top-0 h-[90px] w-[160px] opacity-0')}
+          <div aria-hidden className={cn('pointer-events-none absolute z-10 overflow-hidden rounded-2xl', sitio ? '' : 'left-0 top-0 aspect-video w-[400px] opacity-0')}
             style={sitio ? { left: sitio.left, top: sitio.top, width: sitio.width, height: sitio.height } : undefined}>
             <iframe ref={marco} onLoad={() => escucharA(marco.current)} title="" tabIndex={-1}
               src={`${YT}/embed/${videos[0].id}?autoplay=0&mute=1&controls=0&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&disablekb=1&fs=0&cc_load_policy=0&enablejsapi=1&origin=${origen()}`}
