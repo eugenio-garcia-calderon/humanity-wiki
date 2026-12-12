@@ -5,6 +5,12 @@
       "ruta": "src/components/sitio/VistaProyectosSitio.tsx",
       "motivo": "Diseño 4 morado, personas, medios",
       "desde": "2026-12-12T15:49:38.041Z"
+    },
+    {
+      "agente": "prog1",
+      "ruta": "src/components/sitio/CabeceraSitio.tsx",
+      "motivo": "cabecera morada en Diseño 4",
+      "desde": "2026-12-12T15:49:41.216Z"
     }
   ]
 }
