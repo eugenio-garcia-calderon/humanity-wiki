@@ -1,3 +1,10 @@
 {
-  "reservas": []
+  "reservas": [
+    {
+      "agente": "prog1",
+      "ruta": "drizzle/0261_sesenta_dias_y_vuelta_solar.sql",
+      "motivo": "60 días sin electricidad, Vuelta a España en bicicleta solar",
+      "desde": "2026-12-12T11:56:31.790Z"
+    }
+  ]
 }
