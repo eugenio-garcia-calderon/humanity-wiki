@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Newspaper, ArrowUpRight, ChevronDown } from 'lucide-react';
 import { cn } from '../../utils/cn';
 import { PortadaNoticia } from './TarjetaNoticia';
+import VideosSitio, { type VideoSitio } from './VideosSitio';
 
 // ============================================================================
 // EN LOS MEDIOS (2026-11-06, Eugenio en luzhumanidad.com)
@@ -20,6 +21,9 @@ type Noticia = {
 };
 
 const POR_VEZ = 9;
+// 2026-12-12 (Eugenio): «más que medios de comunicación… una agregación de todos los vídeos que tenemos, de cada uno de
+// los proyectos». With `conVideos` (Diseño 3 and 4) the videos of every project come first (`VideosSitio`), and this
+// section keeps the press articles. `oscuro`: Diseño 4's purple page (light text; the cards stay white).
 
 // La portada de cada noticia, con el logo y el nombre del medio encima (`TarjetaNoticia.tsx`, 2026-11-06).
 function Portada({ n, grande }: { n: Noticia; grande?: boolean }) {
@@ -27,6 +31,7 @@ function Portada({ n, grande }: { n: Noticia; grande?: boolean }) {
 }
 
 function Proyectos({ n }: { n: Noticia }) {
+  // (the chips sit inside white cards in both themes)
   return (
     <div className="mt-auto flex flex-wrap gap-1.5 pt-3">
       {n.proyectos.slice(0, 3).map(p => (
@@ -39,61 +44,78 @@ function Proyectos({ n }: { n: Noticia }) {
   );
 }
 
-export default function NoticiasSitio({ raizId }: { raizId: string }) {
+export default function NoticiasSitio({ raizId, conVideos = false, oscuro = false }: { raizId: string; conVideos?: boolean; oscuro?: boolean }) {
   const [noticias, setNoticias] = useState<Noticia[] | null>(null);
-  const [tipo, setTipo] = useState<'todo' | 'texto' | 'video'>('todo');
-  const [proyecto, setProyecto] = useState('');
-  const [cuantas, setCuantas] = useState(POR_VEZ);
+  const [videos, setVideos] = useState<VideoSitio[]>([]);
 
   useEffect(() => {
     let vivo = true;
     fetch(`/api/sitio/noticias/${encodeURIComponent(raizId)}`)
-      .then(r => (r.ok ? r.json() : null)).then(j => { if (vivo) setNoticias(j?.noticias || []); }).catch(() => { if (vivo) setNoticias([]); });
+      .then(r => (r.ok ? r.json() : null)).then(j => { if (vivo) { setNoticias(j?.noticias || []); setVideos(Array.isArray(j?.videos) ? j.videos : []); } }).catch(() => { if (vivo) setNoticias([]); });
     return () => { vivo = false; };
   }, [raizId]);
 
+  if (!noticias) return null;
+  // With the videos above, this section is the articles; without videos to show, it stays as it was.
+  const aparte = conVideos && videos.length > 0;
+  const deYoutube = (u: string) => /(?:youtube\.com|youtu\.be)\//i.test(u);
+  const propias = aparte ? noticias.filter(n => !(n.video && deYoutube(n.url))) : noticias;
+  const videosAntes = aparte ? <VideosSitio videos={videos} oscuro={oscuro} /> : null;
+  if (propias.length === 0) return videosAntes;
+  return <>{videosAntes}<Articulos noticias={propias} soloArticulos={aparte} oscuro={oscuro} /></>;
+}
+
+function Articulos({ noticias, soloArticulos, oscuro }: { noticias: Noticia[]; soloArticulos: boolean; oscuro: boolean }) {
+  const [tipo, setTipo] = useState<'todo' | 'texto' | 'video'>('todo');
+  const [proyecto, setProyecto] = useState('');
+  const [cuantas, setCuantas] = useState(POR_VEZ);
   const proyectos = useMemo(() => {
     const n = new Map<string, { titulo: string; url: string; n: number }>();
-    for (const x of noticias || []) for (const p of x.proyectos) n.set(p.url, { ...p, n: (n.get(p.url)?.n || 0) + 1 });
+    for (const x of noticias) for (const p of x.proyectos) n.set(p.url, { ...p, n: (n.get(p.url)?.n || 0) + 1 });
     return [...n.values()].sort((a, b) => b.n - a.n || a.titulo.localeCompare(b.titulo, 'es'));
   }, [noticias]);
-
-  if (!noticias || noticias.length === 0) return null;
   const medios = new Set(noticias.map(n => n.medio)).size;
   const anos = noticias.map(n => n.fecha?.slice(0, 4)).filter(Boolean).sort() as string[];
   const filtradas = noticias.filter(n => (tipo === 'todo' || (tipo === 'video') === n.video) && (!proyecto || n.proyectos.some(p => p.url === proyecto)));
   // La primera con portada va destacada (si se ve todo).
   const destacada = filtradas.find(n => n.imagen) || null;
   const resto = filtradas.filter(n => n !== destacada);
-  const chip = (activo: boolean) => cn('h-9 rounded-full border px-4 text-sm font-bold transition-colors', activo ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-400');
+  const chip = (activo: boolean) => cn('h-9 rounded-full border px-4 text-sm font-bold transition-colors', activo
+    ? (oscuro ? 'border-[rgb(252_228_56)] bg-[rgb(252_228_56)] text-[rgb(46_34_92)]' : 'border-slate-900 bg-slate-900 text-white')
+    : (oscuro ? 'border-white/25 bg-white/10 text-[rgb(255_251_234)] hover:border-white/60' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-400'));
+  const t = oscuro
+    ? { kicker: 'text-[rgb(255_251_234/0.7)]', h2: 'text-[rgb(255_251_234)]', sub: 'text-[rgb(255_251_234/0.7)]', select: 'border-white/25 bg-white/10 text-[rgb(255_251_234)] hover:border-white/60', boton: 'bg-[rgb(252_228_56)] text-[rgb(46_34_92)] hover:bg-white', vacio: 'text-[rgb(255_251_234/0.7)]' }
+    : { kicker: 'text-slate-500', h2: 'text-slate-900', sub: 'text-slate-500', select: 'border-slate-200 bg-white text-slate-600 hover:border-slate-400', boton: 'bg-slate-900 text-white hover:bg-slate-700', vacio: 'text-slate-400' };
 
   return (
     <section data-ancla="medios" aria-labelledby="titulo-medios" className="mt-20 scroll-mt-36 outline-none sm:scroll-mt-24">
       <div className="text-center">
-        <p className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-[0.2em] text-slate-500"><Newspaper className="h-3.5 w-3.5" aria-hidden /> En los medios</p>
-        <h2 id="titulo-medios" className="mx-auto mt-2 max-w-2xl text-3xl font-black tracking-tight text-slate-900 sm:text-4xl">Lo que se ha contado de nuestros proyectos</h2>
-        <p className="mt-3 text-sm font-semibold text-slate-500">
-          {noticias.length} noticias y vídeos · {medios} medios{anos.length ? ` · ${anos[0]}–${anos[anos.length - 1]}` : ''}
+        <p className={cn('inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-[0.2em]', t.kicker)}><Newspaper className="h-3.5 w-3.5" aria-hidden /> En los medios</p>
+        <h2 id="titulo-medios" className={cn('mx-auto mt-2 max-w-2xl text-3xl font-black tracking-tight sm:text-4xl', t.h2)}>Lo que se ha contado de nuestros proyectos</h2>
+        <p className={cn('mt-3 text-sm font-semibold', t.sub)}>
+          {noticias.length} {soloArticulos ? (noticias.length === 1 ? 'noticia' : 'noticias') : 'noticias y vídeos'} · {medios} medios{anos.length ? ` · ${anos[0]}–${anos[anos.length - 1]}` : ''}
         </p>
       </div>
 
       {/* Los filtros: el tipo y el proyecto. */}
       <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
-        <button type="button" onClick={() => { setTipo('todo'); setCuantas(POR_VEZ); }} className={chip(tipo === 'todo')}>Todo</button>
-        <button type="button" onClick={() => { setTipo('texto'); setCuantas(POR_VEZ); }} className={chip(tipo === 'texto')}>Artículos</button>
-        <button type="button" onClick={() => { setTipo('video'); setCuantas(POR_VEZ); }} className={chip(tipo === 'video')}>Vídeos</button>
+        {!soloArticulos && <>
+          <button type="button" onClick={() => { setTipo('todo'); setCuantas(POR_VEZ); }} className={chip(tipo === 'todo')}>Todo</button>
+          <button type="button" onClick={() => { setTipo('texto'); setCuantas(POR_VEZ); }} className={chip(tipo === 'texto')}>Artículos</button>
+          <button type="button" onClick={() => { setTipo('video'); setCuantas(POR_VEZ); }} className={chip(tipo === 'video')}>Vídeos</button>
+        </>}
         <label className="relative">
           <span className="sr-only">Proyecto</span>
           <select value={proyecto} onChange={e => { setProyecto(e.target.value); setCuantas(POR_VEZ); }}
-            className="h-9 appearance-none rounded-full border border-slate-200 bg-white pl-4 pr-9 text-sm font-bold text-slate-600 hover:border-slate-400 focus:outline-none">
+            className={cn('h-9 appearance-none rounded-full border pl-4 pr-9 text-sm font-bold focus:outline-none', t.select)}>
             <option value="">Todos los proyectos</option>
             {proyectos.map(p => <option key={p.url} value={p.url}>{p.titulo} ({p.n})</option>)}
           </select>
-          <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 opacity-60" />
         </label>
       </div>
 
-      {filtradas.length === 0 && <p className="py-12 text-center text-sm text-slate-400">No hay noticias con ese filtro.</p>}
+      {filtradas.length === 0 && <p className={cn('py-12 text-center text-sm', t.vacio)}>No hay noticias con ese filtro.</p>}
 
       {/* La destacada: la más reciente con portada, a lo ancho. */}
       {destacada && (
@@ -131,8 +153,8 @@ export default function NoticiasSitio({ raizId }: { raizId: string }) {
       {resto.length > cuantas && (
         <div className="mt-8 text-center">
           <button type="button" onClick={() => setCuantas(c => c + POR_VEZ)}
-            className="inline-flex h-11 items-center gap-2 rounded-full bg-slate-900 px-6 text-sm font-bold text-white hover:bg-slate-700">
-            Ver más noticias <span className="text-white/60">({resto.length - cuantas})</span>
+            className={cn('inline-flex h-11 items-center gap-2 rounded-full px-6 text-sm font-bold', t.boton)}>
+            Ver más noticias <span className="opacity-60">({resto.length - cuantas})</span>
           </button>
         </div>
       )}

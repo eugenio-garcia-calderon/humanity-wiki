@@ -16,7 +16,8 @@ type Fila = { id: string; oculta?: boolean; pagina?: { titulo?: string; imagen?:
 type Columna = { id: string; nombre: string; tipo: string; opciones?: EstadoTarjeta[] };
 export type TablaInspiran = { columnas: Columna[]; filas: Fila[] };
 
-export default function InspiranSitio({ tabla }: { tabla: TablaInspiran }) {
+/** `oscuro`: on Diseño 4's purple page (2026-12-12) the heading and the arrows are light. */
+export default function InspiranSitio({ tabla, oscuro = false }: { tabla: TablaInspiran; oscuro?: boolean }) {
   const carril = useRef<HTMLUListElement>(null);
   const [lados, setLados] = useState({ antes: false, despues: false });
   const medir = () => {
@@ -40,12 +41,14 @@ export default function InspiranSitio({ tabla }: { tabla: TablaInspiran }) {
   const colAmbito = tabla.columnas.find(c => c.tipo === 'seleccion');
   const filas = tabla.filas.filter(f => !f.oculta && f.pagina?.titulo);
   if (!filas.length) return null;
-  const flecha = 'grid h-11 w-11 place-items-center rounded-full border border-slate-300 text-slate-700 transition-colors hover:border-slate-900 hover:text-slate-900 disabled:cursor-default disabled:opacity-30 disabled:hover:border-slate-300';
+  const flecha = oscuro
+    ? 'grid h-11 w-11 place-items-center rounded-full border border-white/30 text-white transition-colors hover:border-white hover:bg-white/10 disabled:cursor-default disabled:opacity-30 disabled:hover:border-white/30'
+    : 'grid h-11 w-11 place-items-center rounded-full border border-slate-300 text-slate-700 transition-colors hover:border-slate-900 hover:text-slate-900 disabled:cursor-default disabled:opacity-30 disabled:hover:border-slate-300';
 
   return (
     <section aria-labelledby="inspiran-titulo" className="mt-16">
       <div className="mb-6 flex items-center justify-between gap-4">
-        <h2 id="inspiran-titulo" className="text-xs font-black uppercase tracking-[0.2em] text-slate-500">Proyectos que nos inspiran</h2>
+        <h2 id="inspiran-titulo" className={cn('text-xs font-black uppercase tracking-[0.2em]', oscuro ? 'text-white/70' : 'text-slate-500')}>Proyectos que nos inspiran</h2>
         {(lados.antes || lados.despues) && (
           <div className="flex shrink-0 gap-2">
             <button type="button" onClick={() => mover(-1)} disabled={!lados.antes} aria-label="Anteriores" className={flecha}><ChevronLeft aria-hidden className="h-5 w-5" /></button>

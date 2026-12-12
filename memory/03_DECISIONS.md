@@ -2693,3 +2693,15 @@ Eugenio wants to edit the texts and colours of «La pirámide del amor» and «L
   - Group by area only: «Plataforma de Inversión Solar» and «Aeromóvil» are real teams, and they would disappear.
   - Put the person in every group: same duplication.
 - **Cost:** someone in two teams is shown in one. Hovering them rings the other team's group instead.
+
+## 2026-12-12 — Diseño 4's purple page is a theme switched on by the home page
+
+- **Context:** Eugenio wanted the whole page in the logo's purple with Diseño 4, header and footer included. The header and footer live outside the home page's component, and the footer takes its colours from the site's configuration.
+- **Chosen:**
+  - A tiny store (`disenoCuatro/tema.ts`) that the home page switches on while Diseño 4 shows.
+  - It adds a class to `<html>`, which the stylesheet uses to repaint the page background and the footer (with `!important` over the configured inline colours).
+  - The header reads the store and switches its own classes. The sections get an `oscuro` prop.
+- **Alternatives:**
+  - A theme field in the site's configuration: it would turn every page purple, not just the home page in Diseño 4.
+  - CSS overrides of `text-slate-*` everywhere: they would also hit the text inside the white cards.
+- **Cost:** a new section on the home page has to take `oscuro` too, or it shows dark text on purple.

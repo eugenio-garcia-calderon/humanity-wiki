@@ -9,6 +9,7 @@ import { enlaceColabora } from './PresentacionSitio';
 import { useSitio } from './ContextoSitio';
 import { useBarraOculta } from './barraAlBajar';
 import { useDiseno, elegirDiseno, type Diseno } from './disenoUno/diseno';
+import { useTemaMorado } from './disenoCuatro/tema';
 import { Menu, X } from 'lucide-react';
 import { cn } from '../../utils/cn';
 
@@ -155,6 +156,8 @@ export default function CabeceraSitio({ raizId, ruta, simple = false, vistaInici
   const [raiz, setRaiz] = useState<Raiz | null>(null);
   const sitio = useSitio();
   const oculta = useBarraOculta();
+  // Diseño 4 paints the home page purple, this bar included (2026-12-12, `disenoCuatro/tema.ts`).
+  const morado = useTemaMorado();
   useEffect(() => { let vivo = true; raizDe(raizId).then(r => { if (vivo) setRaiz(r); }); return () => { vivo = false; }; }, [raizId]);
   const c = raiz?.config || {}, icono: string | null = c.icono || null;
   // EL ESCAPARATE (`sitio.escaparate`, 2026-11-06, Eugenio en luzhumanidad.com: «quita el menú
@@ -172,7 +175,9 @@ export default function CabeceraSitio({ raizId, ruta, simple = false, vistaInici
   // letra inferior»). En el ordenador, tres columnas: buscador | marca | Colaborar e idiomas. En el móvil, desde el
   // 2026-11-28, logo | buscador | ☰ (abajo). `sitio.colaborarEnBarra` pone el botón (lo quita de la portada).
   const colabora = c.sitio?.colaborarEnBarra === true ? enlaceColabora(c.sitio?.colabora, sitio) : null;
-  const botonColabora = 'inline-flex h-10 shrink-0 items-center rounded-full bg-slate-900 px-4 text-sm font-bold text-white hover:bg-slate-700 sm:px-5';
+  const botonColabora = morado
+    ? 'inline-flex h-10 shrink-0 items-center rounded-full bg-[rgb(252_228_56)] px-4 text-sm font-bold text-[rgb(46_34_92)] hover:bg-white sm:px-5'
+    : 'inline-flex h-10 shrink-0 items-center rounded-full bg-slate-900 px-4 text-sm font-bold text-white hover:bg-slate-700 sm:px-5';
   const participa = colabora && (colabora.fuera
     ? <a href={colabora.href} target="_blank" rel="noopener noreferrer" className={botonColabora}>Participa</a>
     : <Link to={colabora.href} data-interno="" className={botonColabora}>Participa</Link>);
@@ -184,7 +189,8 @@ export default function CabeceraSitio({ raizId, ruta, simple = false, vistaInici
   // ancho no se leería. Desde `sm`, la barra de siempre: buscador | marca | Participa e idiomas.
   // Y se esconde al bajar y vuelve al subir (`barraAlBajar.ts`), solo en el móvil.
   if (escaparate) return (
-    <header data-cabecera-sitio className={cn("sticky top-0 z-40 -mt-[18px] mb-4 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 border-b border-slate-100 bg-white/95 px-3 py-2 backdrop-blur transition-transform duration-300 [grid-template-areas:'marca_buscar_menu'] sm:-mt-5 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-x-6 sm:px-6 sm:[grid-template-areas:'buscar_marca_acciones']",
+    <header data-cabecera-sitio data-tema={morado ? 'morado' : undefined} className={cn("sticky top-0 z-40 -mt-[18px] mb-4 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 border-b px-3 py-2 backdrop-blur transition-[transform,background-color] duration-300 [grid-template-areas:'marca_buscar_menu'] sm:-mt-5 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-x-6 sm:px-6 sm:[grid-template-areas:'buscar_marca_acciones']",
+      morado ? 'border-white/10 bg-[rgb(46_34_92)]/95' : 'border-slate-100 bg-white/95',
       oculta && 'max-sm:-translate-y-full')}
       style={{ width: '100vw', marginLeft: 'calc(50% - 50vw)' }}>
       <style>{'html { overflow-x: clip; }'}</style>
@@ -194,13 +200,13 @@ export default function CabeceraSitio({ raizId, ruta, simple = false, vistaInici
         {/* TOCANDO EL LOGO SE ELIGE EL DISEÑO (2026-11-27, and again 2026-12-02 evening, Eugenio): the picture opens
             «Diseño 1 / Diseño 2»; the name still goes home. */}
         {icono && <SelectorDiseno titulo={raiz?.titulo || ''}>{(/^(https?:|\/)/.test(icono)
-          ? <img src={miniatura(icono, 128)} alt="" className="h-[30px] w-[30px] shrink-0 rounded-lg object-contain sm:h-[44px] sm:w-[44px] lg:h-[48px] lg:w-[48px]" />
+          ? <img src={miniatura(icono, 128)} alt="" className={cn('h-[30px] w-[30px] shrink-0 rounded-lg object-contain sm:h-[44px] sm:w-[44px] lg:h-[48px] lg:w-[48px]', morado && 'rounded-full bg-white p-0.5')} />
           : <span className="text-[1.6rem] leading-none">{icono}</span>)}</SelectorDiseno>}
       <Link to="/" className="flex min-w-0 items-center" aria-label={raiz ? `${raiz.titulo} · inicio` : 'Inicio'}>
         {raiz && (
           <span className="inline-grid min-w-0 leading-none">
-            <span className="whitespace-nowrap text-[1rem] font-black tracking-tight text-slate-900 min-[380px]:text-[1.08rem] sm:text-[1.76rem] lg:text-[2rem]">{raiz.titulo}</span>
-            {eslogan && <Eslogan texto={eslogan} />}
+            <span className={cn('whitespace-nowrap text-[1rem] font-black tracking-tight min-[380px]:text-[1.08rem] sm:text-[1.76rem] lg:text-[2rem]', morado ? 'text-white' : 'text-slate-900')}>{raiz.titulo}</span>
+            {eslogan && <Eslogan texto={eslogan} claro={morado} />}
           </span>
         )}
       </Link>
@@ -277,7 +283,7 @@ export default function CabeceraSitio({ raizId, ruta, simple = false, vistaInici
  *  «que las letras tengan la misma distancia entre ellas y encajen debajo del logotipo; hazlo
  *  un poco más grande para que se cumpla»). Se mide lo que ocupa a su tamaño y el hueco que
  *  falta hasta el ancho del nombre se reparte por igual entre todas las letras. */
-function Eslogan({ texto }: { texto: string }) {
+function Eslogan({ texto, claro = false }: { texto: string; claro?: boolean }) {
   const ref = useRef<HTMLSpanElement>(null);
   // El tamaño que llena un 88 % del ancho del nombre; el 12 % restante, repartido entre las letras.
   const [medida, setMedida] = useState<{ tam: number; espacio: number } | null>(null);
@@ -309,7 +315,7 @@ function Eslogan({ texto }: { texto: string }) {
     document.fonts?.ready.then(medir).catch(() => {});
   }, [texto]);
   return (
-    <span ref={ref} data-eslogan className="mt-1 w-0 min-w-full whitespace-nowrap font-semibold text-slate-500 max-sm:hidden"
+    <span ref={ref} data-eslogan className={cn('mt-1 w-0 min-w-full whitespace-nowrap font-semibold max-sm:hidden', claro ? 'text-white/70' : 'text-slate-500')}
       style={{ fontSize: medida ? `${medida.tam}px` : '11.5px', letterSpacing: medida ? `${medida.espacio}px` : undefined }}>{texto}</span>
   );
 }

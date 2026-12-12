@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Sparkles } from 'lucide-react';
 import { cn } from '../../../utils/cn';
@@ -37,7 +37,11 @@ const nombreArea = (id: string) => AREAS[id]?.corto || AREAS[id]?.nombre || id;
 /** A rough height before the page has measured it, so the first paint is already close. */
 const estimar = (b: Bloque, estrecho: boolean) => 48 + (b.nuevas.length ? 46 : 0) + Math.ceil(b.proyectos.length / (estrecho ? 1 : 2)) * 38 + b.hitos.length * 76;
 
-export default function SenderoDisenoTres({ datos, enlace }: { datos: DatosPortada; enlace: (p: ProyectoPortada) => string }) {
+export default function SenderoDisenoTres({ datos, enlace, oscuro = false }: {
+  datos: DatosPortada; enlace: (p: ProyectoPortada) => string;
+  /** On Diseño 4's purple page (2026-12-12): light text, and a deeper purple road so it still shows. */
+  oscuro?: boolean;
+}) {
   const anos = anosDe(datos.proyectos);
   const bloques: Bloque[] = useMemo(() => {
     const porAno = new Map<number, Bloque>();
@@ -173,11 +177,12 @@ export default function SenderoDisenoTres({ datos, enlace }: { datos: DatosPorta
   const conAno = bloques.reduce((n, b) => n + b.proyectos.length, 0);
 
   return (
-    <section data-ancla="historia" aria-labelledby="titulo-historia" style={MARCA} className="mt-20 scroll-mt-36 outline-none sm:scroll-mt-24">
+    <section data-ancla="historia" aria-labelledby="titulo-historia"
+      style={{ ...MARCA, '--tinta': oscuro ? 'rgb(255 251 234)' : 'rgb(46 34 92)', '--camino': oscuro ? 'rgb(30 22 62)' : 'rgb(46 34 92)' } as CSSProperties} className="mt-20 scroll-mt-36 outline-none sm:scroll-mt-24">
       <div className="text-center">
-        <p className="text-xs font-black uppercase tracking-[0.2em] text-[var(--morado)]/55">Nuestra historia</p>
-        <h2 id="titulo-historia" className="mx-auto mt-2 max-w-2xl text-3xl font-black tracking-tight text-[var(--morado)] sm:text-4xl">Cómo ha crecido el laboratorio</h2>
-        <p className="mt-3 text-sm font-semibold text-[var(--morado)]/60">{conAno} proyectos · {anos[0]}–{anos[anos.length - 1]}</p>
+        <p className="text-xs font-black uppercase tracking-[0.2em] text-[var(--tinta)]/55">Nuestra historia</p>
+        <h2 id="titulo-historia" className="mx-auto mt-2 max-w-2xl text-3xl font-black tracking-tight text-[var(--tinta)] sm:text-4xl">Cómo ha crecido el laboratorio</h2>
+        <p className="mt-3 text-sm font-semibold text-[var(--tinta)]/60">{conAno} proyectos · {anos[0]}–{anos[anos.length - 1]}</p>
       </div>
 
       <div ref={caja} className="relative mx-auto mt-10 max-w-6xl" style={{ height: plano ? plano.fin : undefined }} data-sendero={estrecho ? 'estrecho' : 'ancho'}>
@@ -193,17 +198,17 @@ export default function SenderoDisenoTres({ datos, enlace }: { datos: DatosPorta
             <g mask={`url(#${id}-m)`}
               className="transition-[clip-path] duration-[2600ms] ease-out motion-reduce:transition-none"
               style={{ clipPath: visto ? 'inset(0 0 0 0)' : 'inset(0 0 100% 0)' }}>
-              <path d={plano.banda} className="fill-[var(--morado)]" />
+              <path d={plano.banda} className="fill-[var(--camino)]" />
               {plano.lineas.map(l => (
                 <g key={l.area} data-carril={l.area}>
                   {/* The branch: a small road of its own, with its lane, from the year's «Se suma» into the main road */}
-                  {l.entrada && <path d={l.entrada} fill="none" strokeWidth={estrecho ? 5 : 8} strokeLinecap="round" className="stroke-[var(--morado)]" />}
+                  {l.entrada && <path d={l.entrada} fill="none" strokeWidth={estrecho ? 5 : 8} strokeLinecap="round" className="stroke-[var(--camino)]" />}
                   {l.entrada && <path d={l.entrada} fill="none" strokeWidth={estrecho ? 1.2 : 1.6} strokeLinecap="round" className="stroke-[var(--amarillo)]" />}
                   <path d={l.d} fill="none" strokeWidth={estrecho ? 1.2 : 1.6} strokeLinecap="round" className="stroke-[var(--amarillo)]" />
                 </g>
               ))}
               {plano.ys.map((y, i) => (
-                <circle key={i} cx={r1(plano.apice(i))} cy={r1(y)} r={estrecho ? 6 : 8.5} strokeWidth={estrecho ? 2.5 : 3} className="fill-[var(--amarillo)] stroke-[var(--morado)]" />
+                <circle key={i} cx={r1(plano.apice(i))} cy={r1(y)} r={estrecho ? 6 : 8.5} strokeWidth={estrecho ? 2.5 : 3} className="fill-[var(--amarillo)] stroke-[var(--camino)]" />
               ))}
             </g>
           </svg>
@@ -218,8 +223,8 @@ export default function SenderoDisenoTres({ datos, enlace }: { datos: DatosPorta
                 className={cn('absolute', izq ? 'text-right' : 'text-left', !plano && 'invisible')}
                 style={lugar ? { left: lugar.x, top: lugar.y, width: lugar.ancho } : { left: 0, top: 0, width: 320 }}>
                 <p className={cn('flex items-baseline gap-2', izq && 'justify-end')}>
-                  <span className="text-[1.75rem] font-black leading-none tracking-tight tabular-nums text-[var(--morado)] sm:text-[2rem]">{b.ano}</span>
-                  {b.proyectos.length > 0 && <span className="text-xs font-bold text-[var(--morado)]/55">{b.proyectos.length} {b.proyectos.length === 1 ? 'proyecto' : 'proyectos'}</span>}
+                  <span className="text-[1.75rem] font-black leading-none tracking-tight tabular-nums text-[var(--tinta)] sm:text-[2rem]">{b.ano}</span>
+                  {b.proyectos.length > 0 && <span className="text-xs font-bold text-[var(--tinta)]/55">{b.proyectos.length} {b.proyectos.length === 1 ? 'proyecto' : 'proyectos'}</span>}
                 </p>
                 {b.nuevas.length > 0 && (
                   <ul role="list" className={cn('mt-2 flex list-none flex-wrap gap-1.5 p-0', izq && 'justify-end')}>
@@ -237,11 +242,11 @@ export default function SenderoDisenoTres({ datos, enlace }: { datos: DatosPorta
                   </ul>
                 )}
                 {b.hitos.map(h => (
-                  <p key={h.texto} className={cn('mt-3 flex gap-2 text-sm leading-snug text-[var(--morado)]/80', izq && 'flex-row-reverse')}>
-                    <Sparkles aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-[var(--morado)]" />
+                  <p key={h.texto} className={cn('mt-3 flex gap-2 text-sm leading-snug text-[var(--tinta)]/80', izq && 'flex-row-reverse')}>
+                    <Sparkles aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-[var(--tinta)]" />
                     <span>
                       {h.texto}{' '}
-                      <a href={h.fuente.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 whitespace-nowrap font-bold text-[var(--morado)] underline decoration-[var(--amarillo)] decoration-2 underline-offset-2 hover:decoration-[var(--morado)]">
+                      <a href={h.fuente.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 whitespace-nowrap font-bold text-[var(--tinta)] underline decoration-[var(--amarillo)] decoration-2 underline-offset-2 hover:decoration-[var(--tinta)]">
                         {h.fuente.nombre}<ArrowUpRight aria-hidden className="h-3.5 w-3.5" />
                       </a>
                     </span>

@@ -173,14 +173,15 @@ export const DIBUJOS: Record<string, { Dibujo: () => React.ReactElement; fondo: 
   oportunidades: { Dibujo: DibujoOportunidades, fondo: 'bg-gradient-to-b from-violet-50 to-white', numero: 'text-violet-600' },
 };
 
-export default function PrincipiosSitio({ cfg }: { cfg?: ConfigPrincipios | null }) {
+/** `oscuro`: on Diseño 4's purple page (2026-12-12) the heading is light; the cards stay white. */
+export default function PrincipiosSitio({ cfg, oscuro = false }: { cfg?: ConfigPrincipios | null; oscuro?: boolean }) {
   const lista = (cfg?.lista || []).filter(p => p && p.titulo);
   if (!lista.length) return null;
   return (
     <section data-ancla="principios" aria-labelledby="principios-titulo" className="mt-20 scroll-mt-36 outline-none sm:scroll-mt-24">
       <div className="text-center">
-        <h2 id="principios-titulo" className="mx-auto max-w-3xl text-3xl font-black tracking-tight text-slate-900 sm:text-4xl">{cfg?.titulo || 'Nuestros principios'}</h2>
-        {cfg?.texto && <p className="mx-auto mt-3 max-w-2xl text-[15px] leading-relaxed text-slate-500">{cfg.texto}</p>}
+        <h2 id="principios-titulo" className={`mx-auto max-w-3xl text-3xl font-black tracking-tight sm:text-4xl ${oscuro ? 'text-[rgb(255_251_234)]' : 'text-slate-900'}`}>{cfg?.titulo || 'Nuestros principios'}</h2>
+        {cfg?.texto && <p className={`mx-auto mt-3 max-w-2xl text-[15px] leading-relaxed ${oscuro ? 'text-[rgb(255_251_234/0.75)]' : 'text-slate-500'}`}>{cfg.texto}</p>}
       </div>
       <ol className="mt-8 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 xl:grid-cols-4">
         {lista.map((p, i) => {

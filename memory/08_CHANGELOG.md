@@ -13945,3 +13945,24 @@ Eugenio, con una imagen de inspiración (hilos dorados sobre negro, un cuadrifol
 - `disenoTres/ajustado.tsx`: el texto que se encoge para caber, ahora compartido por los diseños 3 y 4.
 - Probado en local con una página de prueba con los dibujos reales de las herramientas (10 áreas), en escritorio (1440) y a 390 px: reposo, principios, áreas de 1, 6 y 7 proyectos, paso de un área a otra, vuelta por el logo y por Escape, enlace directo. Ningún proyecto pisa a otro y el círculo grande nunca se sale de la pantalla.
 - Corrección el mismo día, vista en la web publicada en una pantalla de 1280×712: con un área abierta, el rótulo tapaba la parte de abajo de la geometría pequeña. Ahora, en pantalla ancha, la geometría pequeña sube arriba a la izquierda y el rótulo va justo debajo, tan ancho como deja el círculo grande. El haz sale en diagonal hacia el círculo grande. Probado a 1024×680, 1280×712, 1440×900 y 390×844: el rótulo no toca ni la geometría pequeña ni el círculo grande.
+
+### 2026-12-12 (tarde) — Diseño 4 por defecto y entero en morado; equipo humano por áreas; vídeos de los proyectos
+
+Eugenio: «Haz que el diseño 4 sea el de por defecto… si el fondo es oscuro, haz que todo sea mismo un fondo oscuro… el morado… Pon un poco menos de trazos y de líneas… En la parte de los humanos pon equipo humano, Luz & Humanidad… agrúpalos por áreas… en vivienda, pon comunidad… a María Roca ponla con Eugenio en coordinación de la asociación… cuando se pinche en principios, que también se expanda un círculo… un hover más potente». Y después: «en la parte de los medios… un formato como YouTube, que cuando haces hover se pone el vídeo… una agregación de todos los vídeos de cada uno de los proyectos, del más reciente al más antiguo».
+
+- **Por defecto** (`diseno.ts`): quien no ha elegido diseño ve el 4. Quien eligió otro en el menú del logo lo conserva.
+- **Todo morado** (`disenoCuatro/tema.ts`, `index.css`): con el Diseño 4 la portada entera es del morado del logo, rgb(46 34 92), en vez del casi negro anterior. Eso incluye la barra de arriba (con «Participa» en amarillo), el fondo, el pie y todas las secciones: mapamundi, sendero (el camino en un morado más hondo), equipo, principios, vídeos, noticias y proyectos que nos inspiran (con `oscuro`). Las tarjetas blancas siguen blancas. Los diseños 1, 2 y 3 no cambian.
+- **Menos líneas** (`geometria.tsx`): más o menos la mitad.
+  - Fuera: un solo anillo, 36 marcas, la malla con 72 hilos y una sola estrella {10/3} en vez de todas.
+  - Dentro de un área: la mitad de la malla, y cada proyecto unido solo a sus vecinos.
+- **Principios**: un círculo alrededor del logo que crece al abrirlos hasta contener el cuadrifolio.
+- **Hover de las áreas**: el círculo se levanta y se ilumina en amarillo. Aparece una bolita por proyecto en su borde, girando despacio, y debajo sube «Ver N proyectos →».
+- **Equipo humano Luz & Humanidad** (`PersonasDisenoTres.tsx`), en los diseños 3 y 4:
+  - Agrupado por áreas: la propia de cada persona en Personas o, si no tiene, la de su proyecto con más gente. «Vivienda» se escribe «Comunidad».
+  - Primero, «Coordinación de la asociación»: quien tiene «coordina…» en su Rol. La **migración 0265** pone ese Rol a Eugenio y a María Roca, solo si estaba vacío. El Rol no se escribe bajo las fotos.
+- **Vídeos de los proyectos** (`VideosSitio.tsx`, `seoEscaparate.ts`), en los diseños 3 y 4, antes de las noticias:
+  - Todos los vídeos de YouTube de las páginas de los proyectos y de sus enlaces de prensa, sin repetir y del más reciente al más antiguo. La fecha es la de YouTube si se tiene (`config.sitio.videos`) o la de la noticia; sin ninguna, el año del proyecto.
+  - En rejilla como YouTube: miniatura, duración, título, proyectos y fecha.
+  - Con el ratón encima, el vídeo se reproduce ahí mismo sin sonido. Al pulsar se abre grande con sonido.
+  - `/api/sitio/noticias/:raiz` devuelve ahora también `videos`. La sección de noticias se queda con los artículos de prensa.
+- Probado en local con una página de prueba en morado con los datos reales (10 áreas con los dibujos de las herramientas, 22 personas y sus proyectos, 12 vídeos), en escritorio y a 390 px: hover, principios, un área abierta, grupos, vista previa del vídeo al pasar el ratón, reproductor grande, sin desbordamiento. Los reproductores de YouTube no cargan en mi entorno, así que la vista previa solo se comprobó como reproductor montado, no viendo el vídeo moverse.
