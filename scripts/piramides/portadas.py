@@ -18,27 +18,28 @@ CORAZON = 'M0,16 C-26,-2 -30,-20 -18,-28 C-9,-34 -2,-28 0,-22 C2,-28 9,-34 18,-2
 
 # ── La pirámide del amor: two pyramids in a mirror, meeting at a heart ──────────────────────────────
 def amor():
-    CX, CY = 800, 470
-    alto, hueco, cintura = 92, 10, 64
+    # 2026-12-12 22:15: four steps a half (crítica, aceptación, entendimiento, amor), the criticism ones darker.
+    CX, CY = 800, 460
+    alto, hueco, cintura = 74, 8, 60
     ancho, estrecho = 400, 185
-    # rows from the top: three of love for others (widest on top), the waist, three of self-love
+    # rows from the top: four of love for one's neighbour (widest on top), the waist, four of self-love
     ys = []
-    y = CY - (6 * alto + 4 * hueco + cintura) / 2
-    for fila in range(6):
+    y = CY - (8 * alto + 6 * hueco + cintura) / 2
+    for fila in range(8):
         ys.append((y, y + alto))
-        y += alto + (cintura if fila == 2 else hueco)
-    arriba, abajo = ys[0][0], ys[5][1]
-    ya, yb = ys[2][1], ys[3][0]
+        y += alto + (cintura if fila == 3 else hueco)
+    arriba, abajo = ys[0][0], ys[7][1]
+    ya, yb = ys[3][1], ys[4][0]
     def hw(y):
         if y <= ya: return estrecho + (ancho - estrecho) * (ya - y) / (ya - arriba)
         return estrecho + (ancho - estrecho) * (y - yb) / (abajo - yb)
-    colores = ['#6d28d9', '#3b82f6', '#5eead4', '#f9a8d4', '#ec4899', '#be185d']
-    TEAL, ORO, ROSA = '#14b8a6', '#f59e0b', '#f43f5e'
+    colores = ['#2e1065', '#3b82f6', '#60a5fa', '#5eead4', '#f9a8d4', '#ec4899', '#be185d', '#4c0519']
+    TEAL, ORO, ROSA, LILA = '#14b8a6', '#f59e0b', '#f43f5e', '#6366f1'
     o = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}">',
          '<defs><radialGradient id="bg" cx="50%" cy="52%" r="75%"><stop offset="0" stop-color="#ffffff"/>'
          '<stop offset="0.65" stop-color="#fdf2f8"/><stop offset="1" stop-color="#f3e8ff"/></radialGradient>'
          '<radialGradient id="halo"><stop offset="0" stop-color="#fecdd3" stop-opacity="1"/><stop offset="1" stop-color="#fecdd3" stop-opacity="0"/></radialGradient>'
-         + puntas([TEAL, ORO, ROSA]) + '</defs>',
+         + puntas([TEAL, ORO, ROSA, LILA]) + '</defs>',
          f'<rect width="{W}" height="{H}" fill="url(#bg)"/>']
     for (t, b), c in zip(ys, colores):
         a, z = hw(t), hw(b)
@@ -54,12 +55,14 @@ def amor():
         s = -1 if lado == 'izq' else 1
         x1 = CX + s * (hw(y1) + 26); x2 = CX + s * (hw(y2) + 26)
         return f'M{x1:.1f},{y1} C{x1+s*fuera:.1f},{y1} {x2+s*fuera:.1f},{y2} {x2:.1f},{y2}'
-    o.append(flecha(curva(5, 4, 'izq'), TEAL))   # self: questioning → acceptance
-    o.append(flecha(curva(4, 3, 'der'), ORO))    # self: acceptance → love
-    o.append(flecha(curva(0, 1, 'izq'), TEAL))   # other: questioning → acceptance
-    o.append(flecha(curva(1, 2, 'der'), ORO))    # other: acceptance → love
-    o.append(flecha(curva(3, 2, 'izq', 80), ROSA, 5))  # self-love → love for others
-    o.append(flecha(curva(2, 3, 'der', 80), ROSA, 5))  # and back
+    o.append(flecha(curva(7, 6, 'izq'), TEAL))   # self: criticism → acceptance
+    o.append(flecha(curva(6, 5, 'der'), LILA))   # self: acceptance → understanding
+    o.append(flecha(curva(5, 4, 'izq'), ORO))    # self: understanding → love
+    o.append(flecha(curva(0, 1, 'izq'), TEAL))   # neighbour: criticism → acceptance
+    o.append(flecha(curva(1, 2, 'der'), LILA))   # neighbour: acceptance → understanding
+    o.append(flecha(curva(2, 3, 'izq'), ORO))    # neighbour: understanding → love
+    o.append(flecha(curva(4, 3, 'izq', 80), ROSA, 5))  # self-love → love for one's neighbour
+    o.append(flecha(curva(3, 4, 'der', 80), ROSA, 5))  # and back
     # a few sparkles
     for x, y, r in [(470, 200, 9), (1150, 250, 7), (430, 700, 6), (1200, 680, 10), (560, 470, 5), (1040, 460, 5)]:
         o.append(f'<path d="M{x},{y-r*2} L{x+r*0.5},{y-r*0.5} L{x+r*2},{y} L{x+r*0.5},{y+r*0.5} L{x},{y+r*2} L{x-r*0.5},{y+r*0.5} L{x-r*2},{y} L{x-r*0.5},{y-r*0.5} Z" fill="#f9a8d4"/>')

@@ -1,7 +1,8 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowDown, ArrowUp, ChevronDown, ChevronLeft, ChevronRight, Heart, HeartHandshake, Lightbulb, Sparkles } from 'lucide-react';
+import { ArrowDown, ArrowUp, BookOpen, ChevronDown, ChevronLeft, ChevronRight, Heart, HeartHandshake, Lightbulb, Sparkles } from 'lucide-react';
 import { DibujoAmor, type SeleccionAmor } from '../components/piramides/DibujoAmor';
-import { AMOR_POR_DEFECTO, ACENTOS_AMOR, FORMA_PASOS, ORDEN_FILAS, bloqueDe, limpiarAmor, type ContenidoAmor } from '../components/piramides/amor';
+import { AMOR_POR_DEFECTO, ACENTOS_AMOR, ACENTO_DE, AMOR_PROJIMO, AMOR_PROPIO, ENTENDIMIENTO_PROPIO, FORMA_PASOS, ORDEN_FILAS, bloqueDe, limpiarAmor,
+  type ContenidoAmor, type TipoPaso } from '../components/piramides/amor';
 import { usePiramide } from '../components/piramides/usePiramide';
 import { EditorPiramide, type Campo } from '../components/piramides/Editor';
 import { MarcoPiramide, SERIF } from '../components/piramides/Marco';
@@ -19,7 +20,10 @@ import { cn } from '../utils/cn';
 // propio sea un espejo de la del amor al prójimo… que se entienda que para amar al prójimo tienes que amarte a
 // ti mismo, y para amarte a ti mismo tienes que amar al prójimo… quiero poder editar el contenido desde mi
 // cuenta… una escalera de colores… que se apague y se encienda el color con un botón». And: clicking the base
-// opens the six questions of self-questioning (who, how, when, where, with whom, what for you are).
+// opens the six questions (who, how, when, where, with whom, what for you are).
+// 22:15, the same day: «nos está faltando… una sección entre amor y aceptación, que es el entendimiento del otro y
+// el entendimiento propio… cambia cuestionamiento por crítica… donde pone otro, pon prójimo». Four steps a half
+// (crítica, aceptación, entendimiento, amor); the six questions now open from «Entendimiento propio».
 //
 // The page of the project (`config.aplicacion` = 'piramide-amor', migration 0259, slug
 // `conciencia/piramide-del-amor`), under the site bar. Its content is `config.piramide` of the page, edited
@@ -44,7 +48,7 @@ const ESQUEMA: Campo[] = [
       { tipo: 'objeto', k: 'projimo', etiqueta: 'Arriba: amor al prójimo', campos: [{ tipo: 'texto', k: 'nombre', etiqueta: 'Nombre' }, { tipo: 'texto', k: 'texto', etiqueta: 'Descripción' }] },
     ],
   },
-  { tipo: 'fijos', k: 'escalones', etiqueta: 'Los seis escalones', titulo: (v, i) => `${i + 1}. ${v?.nombre || ''}`, campos: ESCALON },
+  { tipo: 'fijos', k: 'escalones', etiqueta: 'Los ocho escalones', titulo: (v, i) => `${i + 1}. ${v?.nombre || ''}`, campos: ESCALON },
   {
     tipo: 'fijos', k: 'pasos', etiqueta: 'Las flechas (qué hace falta para subir)',
     titulo: (_v, i) => `${AMOR_POR_DEFECTO.escalones[FORMA_PASOS[i].desde].nombre} → ${AMOR_POR_DEFECTO.escalones[FORMA_PASOS[i].hasta].nombre}`,
@@ -58,7 +62,7 @@ const ESQUEMA: Campo[] = [
     ],
   },
   {
-    tipo: 'objeto', k: 'seis', etiqueta: 'Las seis preguntas del cuestionamiento propio', campos: [
+    tipo: 'objeto', k: 'seis', etiqueta: 'Las seis preguntas (en «Entendimiento propio»)', campos: [
       { tipo: 'texto', k: 'titulo', etiqueta: 'Título' },
       { tipo: 'parrafo', k: 'intro', etiqueta: 'Introducción' },
       {
@@ -138,10 +142,16 @@ export default function PiramideAmor({ inicio = 'https://luzhumanidad.com', pagi
   );
 }
 
+type Tono = 'teal' | 'oro' | 'rosa' | 'luz' | 'lila';
+const TONO_CLASE: Record<Tono, string> = { teal: 'bg-teal-300/10 text-teal-100 ring-teal-300/40', oro: 'bg-amber-300/10 text-amber-100 ring-amber-300/40',
+  rosa: 'bg-rose-300/10 text-rose-100 ring-rose-300/40', luz: 'bg-white/10 text-white ring-white/25', lila: 'bg-indigo-300/10 text-indigo-100 ring-indigo-300/40' };
+/** Each kind of climb, its tone and its icon (the same as in the drawing). */
+const TONO: Record<TipoPaso, Tono> = { compasion: 'teal', entender: 'lila', admirar: 'oro' };
+const ICONO: Record<TipoPaso, typeof Heart> = { compasion: HeartHandshake, entender: BookOpen, admirar: Sparkles };
+
 /** A clickable pill: what it takes to climb, the centre, the six questions. */
-function Pastilla({ onClick, tono, children }: { onClick(): void; tono: 'teal' | 'oro' | 'rosa' | 'luz'; children: ReactNode }) {
-  const t = { teal: 'bg-teal-300/10 text-teal-100 ring-teal-300/40', oro: 'bg-amber-300/10 text-amber-100 ring-amber-300/40',
-    rosa: 'bg-rose-300/10 text-rose-100 ring-rose-300/40', luz: 'bg-white/10 text-white ring-white/25' }[tono];
+function Pastilla({ onClick, tono, children }: { onClick(): void; tono: Tono; children: ReactNode }) {
+  const t = TONO_CLASE[tono];
   return <BotonOscuro onClick={onClick} className={cn('h-auto w-full justify-between whitespace-normal rounded-xl px-3 py-2 text-left text-[13px] ring-1', t)}>{children}</BotonOscuro>;
 }
 
@@ -161,8 +171,8 @@ function Detalle({ c, sel, onSeleccion, verSeis, color }: { c: ContenidoAmor; se
   if (sel.tipo === 'centro') {
     return (
       <aside id="detalle-piramide" aria-live="polite" className={caja}>
-        <Banda fondo={degradado(c.colores.escalones[2].arriba, c.colores.escalones[5].abajo)} encima="El centro"
-          titulo={`${c.escalones[2].nombre} ⇄ ${c.escalones[5].nombre}`} />
+        <Banda fondo={degradado(c.colores.escalones[AMOR_PROPIO].arriba, c.colores.escalones[AMOR_PROJIMO].abajo)} encima="El centro"
+          titulo={`${c.escalones[AMOR_PROPIO].nombre} ⇄ ${c.escalones[AMOR_PROJIMO].nombre}`} />
         <div className="space-y-2 p-5 text-sm">
           <p className="flex items-start gap-2 text-rose-100"><ArrowUp className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /> {c.centro.subir}</p>
           <p className="flex items-start gap-2 text-rose-100"><ArrowDown className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /> {c.centro.bajar}</p>
@@ -174,17 +184,15 @@ function Detalle({ c, sel, onSeleccion, verSeis, color }: { c: ContenidoAmor; se
   if (sel.tipo === 'paso') {
     const forma = FORMA_PASOS[sel.i], datos = c.pasos[sel.i];
     const de = c.escalones[forma.desde], a = c.escalones[forma.hasta];
-    const izq = forma.lado === 'izq';
-    const Icono = izq ? HeartHandshake : Sparkles;
-    const ac = acento(izq ? 0 : 1);
+    const Icono = ICONO[forma.tipo];
+    const ac = acento(ACENTO_DE[forma.tipo]);
     return (
       <aside id="detalle-piramide" aria-live="polite" className={caja}>
         <Banda fondo={degradado(ac, 'transparent')} encima="Para pasar de escalón" titulo={`${de.nombre} → ${a.nombre}`} />
         <div className="p-5">
           <div className="flex flex-wrap gap-2">
             {datos.ingredientes.filter(g => g.trim()).map(g => (
-              <span key={g} className={cn('inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold ring-1',
-                izq ? 'bg-teal-300/10 text-teal-100 ring-teal-300/40' : 'bg-amber-300/10 text-amber-100 ring-amber-300/40')}>
+              <span key={g} className={cn('inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold ring-1', TONO_CLASE[TONO[forma.tipo]])}>
                 <Icono className="h-4 w-4" aria-hidden /> {g}
               </span>
             ))}
@@ -218,16 +226,16 @@ function Detalle({ c, sel, onSeleccion, verSeis, color }: { c: ContenidoAmor; se
           </p>
         )}
         <div className="space-y-2 pt-1">
-          {i === 0 && (
+          {i === ENTENDIMIENTO_PROPIO && (
             <Pastilla onClick={verSeis} tono="luz"><span>Las seis preguntas: quién, cómo, cuándo, dónde, con quién y para qué eres</span><ChevronDown className="h-4 w-4 shrink-0" /></Pastilla>
           )}
           {siguiente >= 0 && (
-            <Pastilla onClick={() => onSeleccion({ tipo: 'paso', i: siguiente })} tono={FORMA_PASOS[siguiente].lado === 'izq' ? 'teal' : 'oro'}>
+            <Pastilla onClick={() => onSeleccion({ tipo: 'paso', i: siguiente })} tono={TONO[FORMA_PASOS[siguiente].tipo]}>
               <span className="inline-flex items-center gap-1.5"><ArrowUp className="h-4 w-4 shrink-0" /> {c.pasos[siguiente].ingredientes.join(' · ')}</span>
               <ChevronRight className="h-4 w-4 shrink-0" />
             </Pastilla>
           )}
-          {(i === 2 || i === 5) && (
+          {(i === AMOR_PROPIO || i === AMOR_PROJIMO) && (
             <Pastilla onClick={() => onSeleccion({ tipo: 'centro' })} tono="rosa"><span>Los dos amores se necesitan</span><Heart className="h-4 w-4 shrink-0" /></Pastilla>
           )}
         </div>
