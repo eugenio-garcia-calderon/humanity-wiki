@@ -76,10 +76,17 @@ function enfoque(w: number, h: number) {
   const R = Math.min(47, corto / 2, (largo - 4 - 2 * miniMin) / 2);
   const mini = Math.max(miniMin, Math.min(21, (largo - 4 - 2 * R) / 2));
   const total = 2 * mini + 4 + 2 * R;
-  // Wide: centred across. Tall: from the top, leaving the bottom for the caption.
+  // Wide: centred across, the small geometry up at the top so the caption fits under it. Tall: from the top,
+  // leaving the bottom for the caption.
   const inicio = ancho ? -total / 2 : -hy + 3;
   const a = inicio + mini, b = inicio + 2 * mini + 4 + R;
-  return { ancho, k: mini / 49, R, dir: ancho ? 0 : 90, mini: ancho ? { x: a, y: 0 } : { x: 0, y: a }, burbuja: ancho ? { x: b, y: 0 } : { x: 0, y: b } };
+  const pequena = ancho ? { x: a, y: Math.min(0, -hy + 3 + mini) } : { x: 0, y: a };
+  const burbuja = ancho ? { x: b, y: 0 } : { x: 0, y: b };
+  // The empty place faces the large circle, whichever way it lies.
+  const dir = (Math.atan2(burbuja.y - pequena.y, burbuja.x - pequena.x) * 180) / Math.PI;
+  // Wide: the caption under the small geometry, as wide as the gap to the large circle allows.
+  const rotulo = ancho ? { x: a - mini, y: pequena.y + mini + 3, ancho: Math.max(2 * mini, b - R - (a - mini) - 3) } : null;
+  return { ancho, k: mini / 49, R, dir, mini: pequena, burbuja, rotulo };
 }
 
 /** The projects of an open area, on a ring round its heart (in the large circle's 0–100 box). */
@@ -264,7 +271,7 @@ export default function PortadaDisenoCuatro({ grupos, beneficiarias, destino, no
         )}
 
         <Rotulo modo={modo} s={actual} secciones={secciones.length} total={total} principios={principios} vertical={!E.ancho}
-          volver={() => { elegir(null); setVerPrincipios(false); }} />
+          lugar={actual ? E.rotulo : null} volver={() => { elegir(null); setVerPrincipios(false); }} />
       </section>
 
       {!!beneficiarias?.length && (
@@ -497,8 +504,10 @@ function ProyectoCirculo({ fila, j, sitio, abierta, destino, nombreFila, estadoD
 }
 
 // ── The caption: at rest a hint, with an area open its name and vision, with the principles their title ──
-function Rotulo({ modo, s, secciones, total, principios, vertical, volver }: {
-  modo: Modo; s: Seccion | null; secciones: number; total: number; principios?: ConfigPrincipios | null; vertical: boolean; volver: () => void;
+function Rotulo({ modo, s, secciones, total, principios, vertical, lugar, volver }: {
+  modo: Modo; s: Seccion | null; secciones: number; total: number; principios?: ConfigPrincipios | null; vertical: boolean;
+  /** With an area open on a wide screen: right under the small geometry (cqmin from the stage's centre). */
+  lugar: { x: number; y: number; ancho: number } | null; volver: () => void;
 }) {
   const caja = 'pointer-events-auto max-w-sm rounded-2xl bg-[var(--noche)]/85 px-4 py-3 shadow-[0_0_0_1px_rgb(236_210_130/0.35)] backdrop-blur';
   const atras = (
@@ -507,7 +516,8 @@ function Rotulo({ modo, s, secciones, total, principios, vertical, volver }: {
     </button>
   );
   return (
-    <div className="pointer-events-none absolute inset-x-3 bottom-3 z-40 flex justify-center sm:inset-x-auto sm:bottom-5 sm:left-5 sm:justify-start" aria-live="polite">
+    <div className={cn('pointer-events-none absolute z-40 flex', lugar ? 'justify-start' : 'inset-x-3 bottom-3 justify-center sm:inset-x-auto sm:bottom-5 sm:left-5 sm:justify-start')} aria-live="polite"
+      style={lugar ? { left: `calc(50% + ${r2(lugar.x)}cqmin)`, top: `calc(50% + ${r2(lugar.y)}cqmin)`, width: `min(24rem, ${r2(lugar.ancho)}cqmin)` } : undefined}>
       {modo === 'area' && s ? (
         <div className={caja} data-rotulo="area">
           <p className="text-lg font-black tracking-tight text-[var(--crema)]">
