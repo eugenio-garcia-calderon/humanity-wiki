@@ -14020,3 +14020,7 @@ Instagram y Facebook», then WhatsApp, e-mail (Cloudflare) and a CRM of the peop
 - Tested locally against a fake Graph API (27 checks: permissions, OAuth state, encryption, publish to both networks,
   scheduled vs immediate, withdrawal, numbers, community without duplicates, real delete). Not tested against the real
   Meta API: there is no Meta app yet; the screen lists the steps.
+- Same evening: the deploy of PR #1250 failed (run 49007783032, `syntax error near unexpected token ';'`): the Meta keys
+  block used a multi-line `case` inside a `for`, which drone-ssh's `script_stop` breaks — exactly what the comment 50
+  lines below in the same file warns about (2026-08-23), and which was not read before writing. Production kept the
+  previous build; the checkout on the server had moved, no migration ran. Replaced by one `if` per variable.
