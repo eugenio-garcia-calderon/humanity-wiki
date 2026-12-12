@@ -2,12 +2,6 @@
   "reservas": [
     {
       "agente": "prog1",
-      "ruta": "src/components/sitio/disenoUno/diseno.ts",
-      "motivo": "Diseño 4 por defecto",
-      "desde": "2026-12-12T15:49:57.083Z"
-    },
-    {
-      "agente": "prog1",
       "ruta": "src/components/sitio/VideosSitio.tsx",
       "motivo": "vista previa sin el cargando de YouTube",
       "desde": "2026-12-12T16:29:17.380Z"
