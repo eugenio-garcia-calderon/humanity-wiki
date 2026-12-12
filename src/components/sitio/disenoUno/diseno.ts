@@ -15,7 +15,9 @@ import { useEffect, useState } from 'react';
 // THE KEY CHANGED AGAIN (v3): browsers that chose the *old* Diseño 2 on 2026-11-27 still hold '2' under
 // 'luz-diseno-v2'. Read as the new Diseño 2, that copy would open the wheel for people who never asked for it, so it
 // is ignored and removed, like 'luz-diseno' before it.
-export type Diseno = '1' | '2';
+// 2026-12-12, Eugenio: a third one, the flower of the areas (disenoTres/PortadaDisenoTres), «que ocupe toda la
+// pantalla». `?diseno=3` opens it.
+export type Diseno = '1' | '2' | '3';
 const CLAVE = 'luz-diseno-v3';
 const CLAVES_ANTIGUAS = ['luz-diseno', 'luz-diseno-v2'];
 const EVENTO = 'luz-diseno';
@@ -24,8 +26,9 @@ export function leerDiseno(): Diseno {
   try {
     for (const k of CLAVES_ANTIGUAS) window.localStorage.removeItem(k);
     const q = new URLSearchParams(window.location.search).get('diseno');
-    if (q === '1' || q === '2') { window.localStorage.setItem(CLAVE, q); return q; }
-    return window.localStorage.getItem(CLAVE) === '2' ? '2' : '1';
+    if (q === '1' || q === '2' || q === '3') { window.localStorage.setItem(CLAVE, q); return q; }
+    const v = window.localStorage.getItem(CLAVE);
+    return v === '2' || v === '3' ? v : '1';
   } catch { return '1'; }
 }
 
