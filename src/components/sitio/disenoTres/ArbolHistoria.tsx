@@ -102,7 +102,7 @@ export default function ArbolHistoria({ datos, enlace, personas, oscuro = false 
         <p className="text-xs font-black uppercase tracking-[0.2em] text-[var(--suave)]">Nuestra historia</p>
         <h2 id="titulo-historia" className="mx-auto mt-2 max-w-3xl text-3xl font-black tracking-tight text-[var(--tinta)] sm:text-4xl">Cómo ha crecido la asociación Luz &amp; Humanidad</h2>
         <p className="mt-3 text-sm font-semibold text-[var(--suave)]">
-          De una semilla en {capitulos[0].ano} a {total} proyectos{totalPersonas ? ` y ${totalPersonas} personas` : ''} en {capitulos[capitulos.length - 1].ano}
+          De una semilla en {capitulos[0].ano} a {total} proyectos{totalPersonas ? ` y ${totalPersonas} personas` : ''} hoy
         </p>
       </div>
 
@@ -147,6 +147,7 @@ function Capitulo({ c, primero, enlace, oscuro }: { c: Capitulo; primero: boolea
     <article>
       <div className="flex items-center gap-3">
         <span className="rounded-full bg-[rgb(252_228_56)] px-3 py-1 text-sm font-black tabular-nums text-[rgb(46_34_92)]">{c.ano}</span>
+        {c.ano > new Date().getFullYear() && <span className="rounded-full px-2.5 py-0.5 text-xs font-black uppercase tracking-wider text-[var(--tinta)] ring-1 ring-[rgb(252_228_56)]">Lo que viene</span>}
         {c.proyectos.length > 0 && <span className="text-xs font-bold text-[var(--suave)]">{c.proyectos.length} {c.proyectos.length === 1 ? 'proyecto nuevo' : 'proyectos nuevos'}</span>}
       </div>
       {foto && p && (
@@ -154,7 +155,7 @@ function Capitulo({ c, primero, enlace, oscuro }: { c: Capitulo; primero: boolea
           <img src={miniatura(foto, 1200)} alt={p.titulo} loading="lazy" decoding="async" className="aspect-[16/10] w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]" />
         </Link>
       )}
-      <h3 className="mt-4 text-xl font-black leading-tight tracking-tight text-[var(--tinta)] sm:text-2xl">{titular}</h3>
+      <h3 className="mt-4 line-clamp-3 text-xl font-black leading-tight tracking-tight text-[var(--tinta)] sm:text-2xl" title={titular}>{titular}</h3>
       {hito?.fuente?.url && <a href={hito.fuente.url} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 text-xs font-bold text-[var(--suave)] hover:underline">{hito.fuente.nombre} <ArrowUpRight className="h-3 w-3" /></a>}
       {linea && <p className="mt-2 line-clamp-2 text-[15px] leading-relaxed text-[var(--suave)]">{linea}</p>}
       {(c.areasNuevas.length > 0 || c.personasNuevas.length > 0) && (
@@ -220,8 +221,16 @@ function Escena({ capitulos, activo, total, tronco, oscuro }: { capitulos: Capit
   return (
     <svg viewBox="0 0 400 320" preserveAspectRatio="xMidYMax slice" className="block h-[25vh] max-h-[220px] w-full sm:h-auto sm:max-h-none" role="img"
       aria-label={`En ${ano}: ${acum} proyectos, ${forma.ramas.filter(r => r.ano <= ano).length} áreas`}>
-      {/* A soft sun behind the tree */}
-      <circle cx={200} cy={120} r={95} fill={oscuro ? 'rgb(252 228 56 / 0.14)' : 'rgb(252 228 56 / 0.28)'} style={{ transform: `scale(${0.6 + 0.4 * crec})`, transformOrigin: '200px 120px', transition: transicion }} />
+      {/* A soft sun behind the tree: a glow that fades out, not a flat disc (a flat translucent yellow reads grey on
+          the purple, seen in production) */}
+      <defs>
+        <radialGradient id="luz-arbol-sol">
+          <stop offset="0" stopColor="rgb(252 228 56)" stopOpacity={oscuro ? 0.42 : 0.6} />
+          <stop offset="0.55" stopColor="rgb(252 228 56)" stopOpacity={oscuro ? 0.12 : 0.22} />
+          <stop offset="1" stopColor="rgb(252 228 56)" stopOpacity={0} />
+        </radialGradient>
+      </defs>
+      <circle cx={200} cy={120} r={120} fill="url(#luz-arbol-sol)" style={{ transform: `scale(${0.6 + 0.4 * crec})`, transformOrigin: '200px 120px', transition: transicion }} />
       {/* The forest that rises round it */}
       {BOSQUE.map((b, i) => {
         const visible = crec >= (i + 1) / (BOSQUE.length + 1);

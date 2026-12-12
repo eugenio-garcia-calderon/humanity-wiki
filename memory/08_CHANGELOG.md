@@ -14049,3 +14049,6 @@ semilla… se transforma en un bosque, se van sumando personas.»
   project join in the last year).
 - The title changes in Diseño 1 and 2 too (`HistoriaSitio.tsx`).
 - Tested locally with sample data (dark and light, 1440 and 390 px). Not yet seen with production data.
+- Same evening, after seeing it in production with the real data (11 chapters, 2017–2027, 22 faces): the subtitle said
+  «… en 2027» (a future year, the manual's) and now says «hoy»; a future year's chapter carries «Lo que viene»; long
+  milestone headlines are cut at three lines; the sun is a fading glow instead of a translucent disc that read grey.
