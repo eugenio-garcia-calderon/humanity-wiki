@@ -7,7 +7,8 @@
 // traducirlo funcione bien… los colores acordes a los colores del logo… menos colores… morado y amarillo… el verde
 // en algún momento, de forma más simple».
 //
-// So each area is an emblem drawn inside a circle (viewBox −50…50): the word goes in the middle band (y −11…11,
+// So each area is an emblem drawn inside a circle (drawn in −50…50, shown through −41…41 so it fills the head): the
+// word goes in the middle band (y −11…11,
 // written in HTML on top, so the site's translator can change it and it can shrink to fit), the motif rises above
 // it and its ground lies below it. Nothing touches the circle's edge, so nothing is ever cut by the petal. Three
 // inks: the logo's purple and yellow (`--morado`, `--amarillo`, set by PortadaDisenoTres) and one green for plants.
@@ -182,7 +183,7 @@ const EMBLEMAS: Record<string, () => ReactElement> = {
 export function EmblemaArea({ area }: { area: string }) {
   const Dibujo = EMBLEMAS[area] || Informatica;
   return (
-    <svg viewBox="-50 -50 100 100" className="h-full w-full overflow-visible" aria-hidden="true">
+    <svg viewBox="-41 -41 82 82" className="h-full w-full overflow-visible" aria-hidden="true">
       <Dibujo />
     </svg>
   );
