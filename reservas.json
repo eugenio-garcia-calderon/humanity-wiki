@@ -1,3 +1,10 @@
 {
-  "reservas": []
+  "reservas": [
+    {
+      "agente": "prog1",
+      "ruta": "src/components/sitio/VistaProyectosSitio.tsx",
+      "motivo": "Personas: solo el nombre",
+      "desde": "2026-12-12T12:13:12.148Z"
+    }
+  ]
 }
