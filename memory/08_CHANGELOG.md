@@ -14093,3 +14093,6 @@ círculo de la derecha… alineados por el centro.»
   the shared player was born 160 px wide; it now waits card-sized.
 - Media carousel cards bigger (Eugenio, 21:33: «Pon un poco más grande las tarjetas de los medios»): 370 px wide and
   124 px tall (were 300 × 92), picture 150 px, title 15 px.
+- Migration 0270 hid nothing: it searched a title made from Eugenio's description («competición de vehículos solares»)
+  while the real one is «Competición para el desarrollo de un Vehículo Eficiente y Solar de código abierto». Seen in
+  the deploy log («0 fila(s)»). `0271_ocultar_competicion_bis.sql` goes by its row id, read from the live data.
