@@ -2,12 +2,6 @@
   "reservas": [
     {
       "agente": "prog1",
-      "ruta": "src/components/sitio/VistaProyectosSitio.tsx",
-      "motivo": "Diseño 4",
-      "desde": "2026-12-12T14:58:33.359Z"
-    },
-    {
-      "agente": "prog1",
       "ruta": "src/components/sitio/CabeceraSitio.tsx",
       "motivo": "Diseño 4 en el menú del logo",
       "desde": "2026-12-12T14:58:45.162Z"
