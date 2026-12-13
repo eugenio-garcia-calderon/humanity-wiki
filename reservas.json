@@ -1,3 +1,10 @@
 {
-  "reservas": []
+  "reservas": [
+    {
+      "agente": "prog1",
+      "ruta": "src/components/sitio/disenoUno/diseno.ts",
+      "motivo": "Diseño 4 por defecto; el 5 solo dura la sesión",
+      "desde": "2026-12-13T18:05:01.873Z"
+    }
+  ]
 }
