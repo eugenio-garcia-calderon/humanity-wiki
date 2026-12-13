@@ -1,12 +1,12 @@
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement } from 'react';
-import { Canvas, useThree } from '@react-three/fiber';
-import { CameraControls, CameraControlsImpl } from '@react-three/drei';
-import { EffectComposer, Outline, Selection, ToneMapping } from '@react-three/postprocessing';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { CameraControls, CameraControlsImpl, Environment, Lightformer } from '@react-three/drei';
+import { EffectComposer, N8AO, Outline, Selection, ToneMapping } from '@react-three/postprocessing';
 import { ToneMappingMode } from 'postprocessing';
 import * as THREE from 'three';
 import { ArrowLeft, ArrowUp, ArrowUpRight, Check, Clock, Hand, Home as Casa, MapPin, Minus, Plus, Users } from 'lucide-react';
-import { CONTENIDO, ESCALAS, NOMBRE_AREA, areasDePieza, type IdArea, type IdEscala } from './escalas';
-import { ContextoMapa } from './piezas';
+import { CONTENIDO, ESCALAS, NOMBRE_AREA, ORDEN_AREAS, areasDePieza, type IdArea, type IdEscala } from './escalas';
+import { ContextoMapa, type Ancla } from './piezas';
 import { Aldea3D, Pueblo3D } from './Escenas';
 import { Individuo3D, Familia3D, Ciudad3D, Pais3D, Continente3D, Planeta3D } from './Escenas2';
 import { Geometria, ANILLO, radioDe } from '../disenoCuatro/geometria';
@@ -137,14 +137,116 @@ function Mundo({ escala, suave }: { escala: IdEscala; suave: boolean }) {
     <>
       <color attach="background" args={[v.espacio ? ESPACIO : CIELO]} />
       {v.niebla && <fog attach="fog" args={[CIELO, v.niebla[0], v.niebla[1]]} />}
-      <hemisphereLight args={v.espacio ? ['#c9d6ff', '#1a2140', 0.55] : ['#eaf6ff', '#6f8f4a', 0.95]} />
-      <directionalLight position={v.espacio ? [80, 50, 90] : [s * 0.9, s * 1.5, s * 0.7]} intensity={v.espacio ? 2.6 : 2.3} color="#fff3dc" castShadow
-        shadow-mapSize={suave ? [1024, 1024] : [2048, 2048]} shadow-bias={-0.0004}
+      {/* Light from an environment made here (no picture downloaded): a bright sky overhead, a cool horizon, a warm
+          side. It gives every surface soft fill light and glass, water and panels their reflections. */}
+      <Environment resolution={128} frames={1} environmentIntensity={v.espacio ? 0.35 : 0.75}>
+        <Lightformer form="rect" intensity={2.2} color="#ffffff" scale={[60, 60, 1]} position={[0, 40, 0]} rotation-x={Math.PI / 2} />
+        <Lightformer form="rect" intensity={0.9} color="#cfe3f2" scale={[90, 18, 1]} position={[0, 6, -45]} />
+        <Lightformer form="rect" intensity={1.1} color="#ffe2bd" scale={[50, 20, 1]} position={[45, 10, 20]} rotation-y={-Math.PI / 2} />
+        <Lightformer form="rect" intensity={0.5} color="#b9d6a0" scale={[90, 10, 1]} position={[0, -12, 30]} rotation-x={-Math.PI / 6} />
+      </Environment>
+      <hemisphereLight args={v.espacio ? ['#c9d6ff', '#1a2140', 0.35] : ['#eaf4ff', '#5f7a44', 0.45]} />
+      <directionalLight position={v.espacio ? [80, 50, 90] : [s * 1.1, s * 1.25, s * 0.55]} intensity={v.espacio ? 2.6 : 2.6} color="#fff0d6" castShadow
+        shadow-mapSize={suave ? [1024, 1024] : [2048, 2048]} shadow-bias={-0.0004} shadow-radius={suave ? 2 : 5} shadow-blurSamples={12}
         shadow-camera-left={-s} shadow-camera-right={s} shadow-camera-top={s} shadow-camera-bottom={-s} shadow-camera-far={s * 6} />
-      <ambientLight intensity={v.espacio ? 0.15 : 0.25} />
+      <ambientLight intensity={v.espacio ? 0.1 : 0.05} />
       <Escena />
     </>
   );
+}
+
+/** Lays out the areas' labels every frame, in screen pixels: each wants to sit just above its piece, with a short line
+ *  and a dot down to it; where two would overlap, or one would fall under the menu, the scale card or the zoom buttons,
+ *  they are pushed apart along the shorter way out, a few pixels at a time, until nothing overlaps. The camera is still,
+ *  so the result is the same frame after frame and nothing trembles. */
+function ColocarEtiquetas({ anclas, posiciones, etiquetas, lineas, aviso, encima, derecha, obstaculos, caja }: {
+  anclas: Partial<Record<IdArea, string>>;
+  posiciones: React.MutableRefObject<Map<string, Ancla>>;
+  etiquetas: React.MutableRefObject<Partial<Record<IdArea, HTMLButtonElement | null>>>;
+  lineas: React.MutableRefObject<Partial<Record<IdArea, SVGGElement | null>>>;
+  aviso: React.RefObject<HTMLDivElement | null>;
+  encima: string | null; derecha: number;
+  obstaculos: React.MutableRefObject<Array<HTMLElement | null>>;
+  caja: React.RefObject<HTMLElement | null>;
+}) {
+  const { camera, size } = useThree();
+  const v = useMemo(() => new THREE.Vector3(), []);
+  const visto = useMemo(() => new THREE.Vector3(), []);
+  const ocultar = (el: HTMLElement | SVGElement | null | undefined) => { if (el && el.style.visibility !== 'hidden') el.style.visibility = 'hidden'; };
+  useFrame(() => {
+    const W = size.width, H = size.height, margen = 4;
+    const sec = caja.current?.getBoundingClientRect();
+    const fijos = (sec ? obstaculos.current : []).flatMap(o => {
+      if (!o || !sec) return [];
+      const r = o.getBoundingClientRect();
+      return r.width > 0 ? [{ x: r.left - sec.left - 6, y: r.top - sec.top - 6, w: r.width + 12, h: r.height + 12 }] : [];
+    });
+    type Item = { a: IdArea; el: HTMLButtonElement; ax: number; ay: number; x: number; y: number; w: number; h: number };
+    const items: Item[] = [];
+    for (const a of ORDEN_AREAS) {
+      const el = etiquetas.current[a], ln = lineas.current[a], id = anclas[a];
+      const info = id ? posiciones.current.get(id) : undefined;
+      if (!el || !info) { ocultar(el); ocultar(ln); continue; }
+      v.copy(info.pos).project(camera);
+      const ax = (v.x + 1) / 2 * W, ay = (1 - v.y) / 2 * H;
+      const detras = info.normal ? visto.copy(camera.position).sub(info.pos).normalize().dot(info.normal) < 0.1 : false;
+      if (v.z > 1 || detras || ax < -10 || ax > W - derecha + 10 || ay < 40 || ay > H + 10) { ocultar(el); ocultar(ln); continue; }
+      const w = el.offsetWidth, h = el.offsetHeight;
+      items.push({ a, el, ax, ay, x: ax - w / 2, y: ay - h - 10, w, h });
+    }
+    const limitar = (it: Item) => {
+      it.x = Math.max(8, Math.min(W - derecha - it.w - 8, it.x));
+      it.y = Math.max(8, Math.min(H - it.h - 8, it.y));
+    };
+    items.forEach(limitar);
+    for (let vuelta = 0; vuelta < 60; vuelta++) {
+      let movido = false;
+      for (let i = 0; i < items.length; i++) {
+        const p = items[i];
+        for (const f of fijos) {
+          const ox = Math.min(p.x + p.w, f.x + f.w) - Math.max(p.x, f.x) + margen, oy = Math.min(p.y + p.h, f.y + f.h) - Math.max(p.y, f.y) + margen;
+          if (ox > margen && oy > margen) {
+            movido = true;
+            if (oy <= ox) p.y += p.y + p.h / 2 < f.y + f.h / 2 ? -oy : oy; else p.x += p.x + p.w / 2 < f.x + f.w / 2 ? -ox : ox;
+            limitar(p);
+          }
+        }
+        for (let j = i + 1; j < items.length; j++) {
+          const q = items[j];
+          const ox = Math.min(p.x + p.w, q.x + q.w) - Math.max(p.x, q.x) + margen, oy = Math.min(p.y + p.h, q.y + q.h) - Math.max(p.y, q.y) + margen;
+          if (ox <= margen || oy <= margen) continue;
+          movido = true;
+          if (oy <= ox) { const s = p.y + p.h / 2 <= q.y + q.h / 2 ? -1 : 1; p.y += s * oy / 2; q.y -= s * oy / 2; }
+          else { const s = p.x + p.w / 2 <= q.x + q.w / 2 ? -1 : 1; p.x += s * ox / 2; q.x -= s * ox / 2; }
+          limitar(p); limitar(q);
+        }
+      }
+      if (!movido) break;
+    }
+    for (const it of items) {
+      const t = `translate(${it.x.toFixed(1)}px, ${it.y.toFixed(1)}px)`;
+      if (it.el.style.transform !== t) it.el.style.transform = t;
+      if (it.el.style.visibility !== 'visible') it.el.style.visibility = 'visible';
+      const g = lineas.current[it.a];
+      if (g) {
+        const ln = g.firstElementChild as SVGLineElement, pt = g.lastElementChild as SVGCircleElement;
+        const bx = it.x + it.w / 2, by = it.ay < it.y ? it.y : it.y + it.h;
+        ln.setAttribute('x1', it.ax.toFixed(1)); ln.setAttribute('y1', it.ay.toFixed(1)); ln.setAttribute('x2', bx.toFixed(1)); ln.setAttribute('y2', by.toFixed(1));
+        pt.setAttribute('cx', it.ax.toFixed(1)); pt.setAttribute('cy', it.ay.toFixed(1));
+        if (g.style.visibility !== 'visible') g.style.visibility = 'visible';
+      }
+    }
+    // The piece under the pointer: its name just above it.
+    const av = aviso.current, info = encima ? posiciones.current.get(encima) : undefined;
+    if (av && info) {
+      v.copy(info.pos).project(camera);
+      const ax = (v.x + 1) / 2 * W, ay = (1 - v.y) / 2 * H;
+      const t = `translate(${(ax - av.offsetWidth / 2).toFixed(1)}px, ${(ay + 8).toFixed(1)}px)`;
+      if (av.style.transform !== t) av.style.transform = t;
+      if (av.style.visibility !== 'visible') av.style.visibility = 'visible';
+    } else ocultar(av);
+  });
+  return null;
 }
 
 function useEnPantalla(ref: React.RefObject<HTMLElement | null>) {
@@ -198,6 +300,12 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
   const [area, setArea] = useState<IdArea | null>(null);
   const [pieza, setPieza] = useState<string | null>(null);
   const [encima, setEncima] = useState<string | null>(null);
+  const [areaEncima, setAreaEncima] = useState<IdArea | null>(null);
+  const posiciones = useRef(new Map<string, Ancla>());
+  const etiquetas = useRef<Partial<Record<IdArea, HTMLButtonElement | null>>>({});
+  const lineas = useRef<Partial<Record<IdArea, SVGGElement | null>>>({});
+  const aviso = useRef<HTMLDivElement>(null);
+  const obstaculos = useRef<Array<HTMLElement | null>>([]);
   const [tocado, setTocado] = useState(false);
   const caja = useRef<HTMLElement>(null);
   const columna = useRef<HTMLElement>(null);
@@ -227,7 +335,18 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
   const proyectosDe = useCallback((re?: RegExp) => (re ? proyectos.filter(p => re.test(p.titulo)) : []), [proyectos]);
   const enMarcha = useCallback((id: string) => cargando || Object.values(CONTENIDO[escala]).some(a => a.soluciones.some(s => s.pieza === id && proyectosDe(s.proyecto).length > 0)), [cargando, escala, proyectosDe]);
 
-  const registrar = useCallback(() => {}, []);
+  const registrar = useCallback((id: string, a: Ancla) => { posiciones.current.set(id, a); }, []);
+  // One label per area (2026-12-13): it stands on one piece of the area, a different piece for each area when there is
+  // one, so two names are never asked to sit on the same spot.
+  const anclas = useMemo(() => {
+    const usadas = new Set<string>(), out: Partial<Record<IdArea, string>> = {};
+    for (const a of ORDEN_AREAS) {
+      const piezas = CONTENIDO[escala][a].soluciones.map(x => x.pieza).filter(Boolean) as string[];
+      const p = piezas.find(x => !usadas.has(x)) || piezas[0];
+      if (p) { out[a] = p; usadas.add(p); }
+    }
+    return out;
+  }, [escala]);
   const elegir = useCallback((id: string) => {
     setTocado(true);
     setPieza(id);
@@ -235,7 +354,7 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
     setArea(a => (a && suyas.includes(a) ? a : suyas[0] || null));
   }, [escala]);
   const elegirArea = (a: IdArea | null) => { setTocado(true); setArea(a); setPieza(null); };
-  const irA = (e: IdEscala) => { setTocado(true); setEscala(e); setPieza(null); };
+  const irA = (e: IdEscala) => { setTocado(true); if (e !== escala) posiciones.current.clear(); setEscala(e); setPieza(null); setEncima(null); setAreaEncima(null); };
   // On a phone the panel is under the map: bring it into view when something is chosen.
   useEffect(() => {
     if (!area || ancho || !bajo.current) return;
@@ -249,7 +368,9 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
     return () => window.removeEventListener('keydown', esc);
   }, [area]);
 
-  const ctx = useMemo(() => ({ escala, enMarcha, encima, setEncima, area, pieza, elegir, registrar }), [escala, enMarcha, encima, area, pieza, elegir, registrar]);
+  const ctx = useMemo(() => ({ escala, enMarcha, encima, setEncima, areaEncima, area, pieza, elegir, registrar }), [escala, enMarcha, encima, areaEncima, area, pieza, elegir, registrar]);
+  const areasEncima = encima ? areasDePieza(escala, encima) : [];
+  const anclaEncima = encima ? posiciones.current.get(encima) : undefined;
   const idx = ESCALAS.findIndex(x => x.id === escala);
   const def = ESCALAS[idx];
   const siguiente = ESCALAS[idx + 1] || null;
@@ -277,7 +398,7 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
         className="relative ml-[calc(50%-50vw)] h-[calc(100svh-72px)] min-h-[520px] w-screen scroll-mt-[72px] overflow-hidden outline-none"
         style={{ ...deshacer, background: VISTA[escala].espacio ? ESPACIO : CIELO }}>
         {gl ? (
-          <Canvas shadows dpr={[1, tactil ? 1.5 : 2]} frameloop={visible ? 'always' : 'never'}
+          <Canvas shadows="percentage" dpr={[1, tactil ? 1.5 : 2]} frameloop={visible ? 'always' : 'never'}
             camera={{ position: VISTA.aldea.pos, fov: 36, near: 0.5, far: 3000 }}
             gl={{ antialias: false, powerPreference: 'high-performance' }}
             onPointerMissed={() => setPieza(null)}>
@@ -285,6 +406,8 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
               <Suspense fallback={null}>
                 <Selection>
                   <EffectComposer multisampling={tactil ? 0 : 4} autoClear={false}>
+                    {/* Contact shadows where things meet the ground and each other: the step from toy to place. */}
+                    {!tactil ? <N8AO halfRes screenSpaceRadius aoRadius={26} distanceFalloff={0.4} intensity={2.4} quality="medium" color="#1c2433" /> : <></>}
                     <Outline blur visibleEdgeColor={0xfce438} hiddenEdgeColor={0xfce438} edgeStrength={8} width={900} />
                     <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
                   </EffectComposer>
@@ -292,6 +415,8 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
                 </Selection>
               </Suspense>
               <Desplazar px={ancho ? colW : 0} />
+              <ColocarEtiquetas anclas={anclas} posiciones={posiciones} etiquetas={etiquetas} lineas={lineas} aviso={aviso} encima={encima}
+                derecha={ancho ? colW : 0} obstaculos={obstaculos} caja={caja} />
               <Camara escala={escala} mando={mando} />
             </ContextoMapa.Provider>
           </Canvas>
@@ -301,8 +426,38 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
           </div>
         )}
 
+        {/* THE AREAS' NAMES: one label per area, set on its piece by ColocarEtiquetas, never on top of another */}
+        {gl && (
+          <div className="pointer-events-none absolute inset-0 z-30 overflow-hidden" aria-label="Áreas en el mapa">
+            <svg className="absolute inset-0 h-full w-full overflow-visible" aria-hidden>
+              {ORDEN_AREAS.filter(a => anclas[a]).map(a => (
+                <g key={a} ref={el => { lineas.current[a] = el; }} style={{ visibility: 'hidden' }}>
+                  <line stroke="rgb(30 24 60 / 0.75)" strokeWidth={1.5} />
+                  <circle r={3} fill="#fff" stroke="rgb(30 24 60)" strokeWidth={1.5} />
+                </g>
+              ))}
+            </svg>
+            {ORDEN_AREAS.filter(a => anclas[a]).map(a => {
+              const act = area === a || areaEncima === a || areasEncima.includes(a);
+              return (
+                <button key={a} type="button" ref={el => { etiquetas.current[a] = el; }} data-area={a}
+                  onClick={() => elegirArea(area === a ? null : a)} onPointerEnter={() => setAreaEncima(a)} onPointerLeave={() => setAreaEncima(null)}
+                  aria-pressed={area === a}
+                  className={`luz5-marcador pointer-events-auto absolute left-0 top-0 whitespace-nowrap rounded-md px-2 py-1 text-[12px] font-bold leading-none tracking-tight shadow-[0_2px_10px_rgb(0_0_0/0.28)] transition-colors sm:text-[13px] ${act ? 'bg-[rgb(252_228_56)] text-[rgb(30_24_60)]' : 'bg-[rgb(30_24_60/0.86)] text-white hover:bg-[rgb(46_34_92)]'}`}
+                  style={{ visibility: 'hidden' }}>
+                  {NOMBRE_AREA[a]}
+                </button>
+              );
+            })}
+            {/* The piece under the pointer: its own name, for a moment */}
+            <div ref={aviso} className="absolute left-0 top-0 whitespace-nowrap rounded-md bg-white px-2 py-1 text-[12px] font-bold leading-none text-[rgb(30_24_60)] shadow-lg" style={{ visibility: 'hidden' }}>
+              {anclaEncima?.etiqueta}{encima && !enMarcha(encima) ? <span className="ml-1 font-semibold text-slate-500">· pendiente</span> : null}
+            </div>
+          </div>
+        )}
+
         {/* THE SCALES: the menu along the top */}
-        <nav aria-label="Escala" className="absolute inset-x-0 top-0 z-50 flex justify-center px-3 pt-3 sm:px-5 sm:pt-4" style={{ right: ancho ? colW : 0 }}>
+        <nav ref={el => { obstaculos.current[2] = el; }} aria-label="Escala" className="absolute inset-x-0 top-0 z-50 flex justify-center px-3 pt-3 sm:px-5 sm:pt-4" style={{ right: ancho ? colW : 0 }}>
           <ol className="flex max-w-full gap-1 overflow-x-auto rounded-2xl bg-white/90 p-1.5 shadow-lg backdrop-blur [scrollbar-width:none]">
             {ESCALAS.map((e, i) => {
               const act = e.id === escala;
@@ -323,7 +478,7 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
         </nav>
 
         {/* WHAT THIS SCALE IS */}
-        <div className="pointer-events-none absolute bottom-4 left-4 z-40 hidden max-w-sm rounded-2xl bg-white/85 p-4 shadow-lg backdrop-blur sm:block">
+        <div ref={el => { obstaculos.current[0] = el; }} className="pointer-events-none absolute bottom-4 left-4 z-40 hidden max-w-sm rounded-2xl bg-white/85 p-4 shadow-lg backdrop-blur sm:block">
           <p className="text-[11px] font-black uppercase tracking-wider text-emerald-700">Escala {idx + 1} · {def.nombre} · {def.personas}</p>
           <p className="mt-0.5 text-lg font-black leading-snug text-slate-900">{def.titulo}</p>
           <p className="mt-1 text-[13px] leading-snug text-slate-600">{def.texto}</p>
@@ -331,7 +486,7 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
 
         {/* ZOOM AND HOME */}
         {gl && (
-          <div className="absolute bottom-4 z-40 flex flex-col gap-1.5" style={{ right: (ancho ? colW : 0) + 16 }}>
+          <div ref={el => { obstaculos.current[1] = el; }} className="absolute bottom-4 z-40 flex flex-col gap-1.5" style={{ right: (ancho ? colW : 0) + 16 }}>
             {[
               { icono: <Plus className="h-4 w-4" />, txt: 'Acercar', f: () => mando.current?.zoom(1) },
               { icono: <Minus className="h-4 w-4" />, txt: 'Alejar', f: () => mando.current?.zoom(-1) },
