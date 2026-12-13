@@ -312,7 +312,13 @@ export function Individuo3D() {
         <mesh position={[0, 0.15, 0]} castShadow material={mat('#5a46a0')}><cylinderGeometry args={[1.05, 1.1, 0.3, 24]} /></mesh>
         <group scale={1.5}>
           {/* crossed legs */}
-          {[-1, 1].map(k => <mesh key={k} position={[k * 0.12, 0.33, 0.16]} rotation={[0, k * 0.55, Math.PI / 2]} castShadow material={mat('#ece6da')}><capsuleGeometry args={[0.1, 0.62, 4, 10]} /></mesh>)}
+          {[-1, 1].map(k => (
+            <group key={k}>
+              <mesh position={[k * 0.2, 0.3, 0.02]} rotation={[0, k * 0.35, Math.PI / 2]} castShadow material={mat('#ece6da')}><capsuleGeometry args={[0.1, 0.28, 4, 10]} /></mesh>
+              <mesh position={[-k * 0.04, 0.27, 0.2]} rotation={[0, -k * 1.15, Math.PI / 2]} castShadow material={mat('#ece6da')}><cylinderGeometry args={[0.06, 0.095, 0.42, 10]} /></mesh>
+              <mesh position={[-k * 0.24, 0.25, 0.3]} castShadow material={mat('#c48c70', { roughness: 0.9 })}><sphereGeometry args={[0.055, 10, 8]} /></mesh>
+            </group>
+          ))}
           {/* torso with shoulders, neck, head with hair */}
           <mesh position={[0, 0.72, 0]} castShadow material={mat('#ece6da')}><capsuleGeometry args={[0.17, 0.4, 4, 14]} /></mesh>
           <mesh position={[0, 0.97, 0]} castShadow material={mat('#ece6da')}><capsuleGeometry args={[0.09, 0.3, 4, 10]} /></mesh>
@@ -451,8 +457,10 @@ export function Familia3D() {
         <mesh position={[1.6, 0.4, 0.6]} material={mat('#d62828')}><cylinderGeometry args={[0.2, 0.2, 0.8, 10]} /></mesh>
       </Punto>
       <Punto id="antenaFam" en={[-6, 0, -10]} alto={8.6} etiqueta="Conexión y servidor">
+        <Caja en={[0.6, 0, 0.6]} tam={[0.9, 1.2, 0.6]} color="#3a3f45" />
+        <mesh position={[0.6, 0.9, 0.92]} material={mat('#2ecc71', { emissive: '#2ecc71', emissiveIntensity: 1.2 })}><boxGeometry args={[0.5, 0.06, 0.02]} /></mesh>
         <Caja tam={[0.18, 7, 0.18]} color="#9aa3ad" />
-        <mesh position={[0.35, 6.2, 0]} rotation-z={-Math.PI / 2.4} material={mat('#e8ecef', { side: THREE.DoubleSide })}><sphereGeometry args={[0.7, 12, 6, 0, Math.PI * 2, 0, Math.PI / 3.5]} /></mesh>
+        <mesh position={[0.6, 6, 0]} rotation-z={-Math.PI / 2.4} material={mat('#e8ecef', { side: THREE.DoubleSide })}><sphereGeometry args={[1.4, 16, 8, 0, Math.PI * 2, 0, Math.PI / 3.5]} /></mesh>
         <LuzParpadeo en={[0, 7.2, 0]} />
       </Punto>
       <Punto id="velomovilFam" en={[8.5, 0, -6]} alto={3.4} etiqueta="Velomóvil familiar">
@@ -981,10 +989,10 @@ function EnGlobo({ sitio, s = 1, children }: { sitio: ReturnType<typeof lugar>; 
 
 export function Planeta3D() {
   const globo = useMemo(() => {
-    let g: THREE.BufferGeometry = new THREE.IcosahedronGeometry(1, 44);
+    let g: THREE.BufferGeometry = new THREE.IcosahedronGeometry(1, 32);
     if (g.index) g = g.toNonIndexed();
-    const pos = g.attributes.position as THREE.BufferAttribute, colores = new Float32Array(pos.count * 3);
-    const v = new THREE.Vector3(), c = new THREE.Color();
+    const pos = g.attributes.position as THREE.BufferAttribute;
+    const v = new THREE.Vector3();
     const alturas: number[] = [];
     for (let i = 0; i < pos.count; i++) {
       v.fromBufferAttribute(pos, i).normalize();
@@ -992,22 +1000,43 @@ export function Planeta3D() {
       v.multiplyScalar(RP * (1 + (h > 0 ? 0.012 + h * 0.06 : -0.004)));
       pos.setXYZ(i, v.x, v.y, v.z);
     }
-    // Colour per vertex, not per face (round 1: the coasts looked like stairs of pixels): colours blend across each face.
-    for (let f = 0; f < pos.count; f++) {
-      const h = alturas[f];
-      v.fromBufferAttribute(pos, f).normalize();
-      const lat = Math.abs(Math.asin(v.y)) * 57.3;
-      if (lat > 70) c.set(h > -0.15 ? '#f4f6f8' : '#dde9f2');
-      else if (h <= 0) c.set(h < -0.2 ? '#2a5a8e' : '#34689f');
-      else if (h < 0.04) c.set('#e2cea0');
-      else if (h > 0.34) c.set(lat > 40 ? '#f4f6f8' : '#8a7f6e');
-      else if (lat > 14 && lat < 32 && h < 0.2) c.set('#d6be8c');
-      else c.set(lat > 50 ? '#557f4c' : h > 0.18 ? '#6a8f52' : '#96b46e');
-      colores.set([c.r, c.g, c.b], f * 3);
-    }
-    g.setAttribute('color', new THREE.BufferAttribute(colores, 3));
     g.computeVertexNormals();
     return g;
+  }, []);
+  // Round 3: colours per vertex still drew coasts in steps the size of a triangle. Now the land, sea, coast, desert and
+  // snow are decided per pixel in the shader, from the same waves as the relief, so the coast is a smooth line.
+  const materialGlobo = useMemo(() => {
+    const m = new THREE.MeshStandardMaterial({ roughness: 0.82 });
+    m.onBeforeCompile = sh => {
+      sh.uniforms.uDirs = { value: DIRS.map(d => d.v) };
+      sh.uniforms.uF = { value: DIRS.map(d => d.f) };
+      sh.uniforms.uP = { value: DIRS.map(d => d.p) };
+      sh.uniforms.uA = { value: DIRS.map(d => d.a) };
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vDirG;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvDirG = normalize(position);');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', `#include <common>
+varying vec3 vDirG; uniform vec3 uDirs[${DIRS.length}]; uniform float uF[${DIRS.length}]; uniform float uP[${DIRS.length}]; uniform float uA[${DIRS.length}];
+float relieveG(vec3 d) { float s = 0.0, n = 0.0; for (int i = 0; i < ${DIRS.length}; i++) { s += uA[i] * sin(dot(d, uDirs[i]) * uF[i] * 3.0 + uP[i]); n += uA[i]; } return s / n + 0.04; }`)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+{
+  vec3 d = normalize(vDirG); float h = relieveG(d); float lat = abs(asin(clamp(d.y, -1.0, 1.0))) * 57.2958;
+  vec3 mar = mix(vec3(0.165, 0.353, 0.557), vec3(0.204, 0.408, 0.624), smoothstep(-0.25, -0.02, h));
+  vec3 costa = vec3(0.886, 0.808, 0.627);
+  vec3 verde = mix(vec3(0.588, 0.706, 0.431), vec3(0.416, 0.561, 0.322), smoothstep(0.10, 0.25, h));
+  verde = mix(verde, vec3(0.333, 0.498, 0.298), smoothstep(46.0, 54.0, lat));
+  float desierto = smoothstep(12.0, 18.0, lat) * (1.0 - smoothstep(28.0, 34.0, lat)) * (1.0 - smoothstep(0.15, 0.22, h));
+  vec3 tierra = mix(verde, vec3(0.839, 0.745, 0.549), desierto);
+  tierra = mix(tierra, vec3(0.62, 0.57, 0.50), smoothstep(0.30, 0.36, h));
+  tierra = mix(tierra, vec3(0.957, 0.965, 0.973), smoothstep(0.38, 0.44, h) * step(40.0, lat));
+  vec3 col = mix(mar, costa, smoothstep(-0.004, 0.004, h));
+  col = mix(col, tierra, smoothstep(0.025, 0.05, h));
+  col = mix(col, vec3(0.957, 0.965, 0.973), smoothstep(68.0, 71.0, lat));
+  diffuseColor.rgb = pow(col, vec3(2.2));
+}`);
+    };
+    return m;
   }, []);
   const sitios = useMemo(() => ({
     // All on the hemisphere the camera first sees (longitude 20°–160°); the rest of the world is a drag away.
@@ -1030,9 +1059,7 @@ export function Planeta3D() {
   return (
     <group>
       <Stars radius={240} depth={80} count={2600} factor={5} saturation={0} fade speed={0} />
-      <mesh geometry={globo} castShadow receiveShadow>
-        <meshStandardMaterial vertexColors roughness={0.82} />
-      </mesh>
+      <mesh geometry={globo} material={materialGlobo} castShadow receiveShadow />
       <mesh><sphereGeometry args={[RP * 1.09, 48, 32]} /><meshBasicMaterial color="#8fd3ff" transparent opacity={0.12} side={THREE.BackSide} /></mesh>
 
       <Punto id="solarPlaneta" en={s.solar.pos} marcaEn={marca(s.solar)} normal={s.solar.normal} etiqueta="Energía 100 % renovable">
@@ -1096,7 +1123,7 @@ export function Planeta3D() {
       </Punto>
       <Punto id="humanidad" en={[0, 0, 0]} marcaEn={[m0.x, m0.y + 2.4, m0.z]} etiqueta="Una sola humanidad">
         <group rotation-x={inclinacion}>
-          <mesh rotation-x={Math.PI / 2}><torusGeometry args={[anilloR, 0.09, 6, 200]} /><meshBasicMaterial color="#ecd282" transparent opacity={0.6} /></mesh>
+          <mesh rotation-x={Math.PI / 2}><torusGeometry args={[anilloR, 0.09, 6, 200]} /><meshBasicMaterial color="#ecd282" transparent opacity={0.6} toneMapped={false} /></mesh>
         </group>
       </Punto>
       <group ref={astro} position={[26, 22, 30]}>

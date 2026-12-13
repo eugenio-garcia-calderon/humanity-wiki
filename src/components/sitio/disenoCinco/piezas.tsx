@@ -21,10 +21,11 @@ export type Ancla = { pos: THREE.Vector3; normal: THREE.Vector3 | null; etiqueta
 
 /** What the association does not work on yet is drawn as a white architect's model (evaluator, round 1, 2026-12-13:
  *  «lo pendiente no se ve ni en el mapa»): the same shapes, no colour, so the map itself shows the road still to walk. */
-export const MAQUETA = new THREE.MeshStandardMaterial({ color: new THREE.Color('rgb(245,245,243)'), roughness: 0.9, metalness: 0 });
+// A cool base so the warm sun leaves it a neutral white, not cream (round 3).
+export const MAQUETA = new THREE.MeshStandardMaterial({ color: new THREE.Color('rgb(238,240,244)'), roughness: 0.9, metalness: 0 });
 /** Round 2: white alone lost the shapes (a pending car looked like a bar of soap). Each piece of the model gets its own
  *  thin grey edges, like an architect's model; small parts (wheels, glass) a light grey. */
-const ARISTA = new THREE.LineBasicMaterial({ color: new THREE.Color('rgb(150,150,150)'), transparent: true, opacity: 0.6 });
+const ARISTA = new THREE.LineBasicMaterial({ color: new THREE.Color('rgb(120,124,130)') });
 const MAQUETA_GRIS = new THREE.MeshStandardMaterial({ color: new THREE.Color('rgb(190,190,190)'), roughness: 0.6, metalness: 0 });
 type Ctx = {
   escala: IdEscala;
@@ -306,25 +307,22 @@ export function Panel({ en = [0, 0, 0], rot = 0 }: { en?: [number, number, numbe
   );
 }
 /** Smoke puffs rising from a point, forever. */
-export function Humo({ en, cantidad = 5, color = '#e9e6e0' }: { en: [number, number, number]; cantidad?: number; color?: string }) {
-  const refs = useRef<Array<THREE.Mesh | null>>([]);
+/** Smoke: soft puffs that rise, grow and fade (round 3: lit spheres read as soap bubbles in a still picture). */
+export function Humo({ en, cantidad = 4, color = '#e9e6e0' }: { en: [number, number, number]; cantidad?: number; color?: string }) {
+  const n = Math.min(4, cantidad);
+  const refs = useRef<Array<THREE.Sprite | null>>([]);
+  const materiales = useMemo(() => Array.from({ length: n }, () => new THREE.SpriteMaterial({ map: texturaNube(), color, transparent: true, depthWrite: false, opacity: 0.4 })), [n, color]);
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
     refs.current.forEach((m, i) => {
       if (!m) return;
-      const f = ((t * 0.35 + i / cantidad) % 1);
-      m.position.set(en[0] + Math.sin(f * 4 + i) * 0.4, en[1] + f * 4, en[2] + f * 0.8);
-      const s = 0.35 + f * 0.9;
-      m.scale.setScalar(s);
-      (m.material as THREE.MeshStandardMaterial).opacity = 0.75 * (1 - f);
+      const f = ((t * 0.3 + i / n) % 1);
+      m.position.set(en[0] + Math.sin(f * 3 + i) * 0.35, en[1] + f * 3.2, en[2] + f * 0.6);
+      m.scale.setScalar(0.9 + f * 1.8);
+      materiales[i].opacity = 0.42 * (1 - f) * Math.min(1, f * 6);
     });
   });
-  return <>{Array.from({ length: cantidad }, (_, i) => (
-    <mesh key={i} ref={el => { refs.current[i] = el; }}>
-      <sphereGeometry args={[0.6, 10, 8]} />
-      <meshStandardMaterial color={color} transparent opacity={0.5} roughness={1} depthWrite={false} />
-    </mesh>
-  ))}</>;
+  return <>{materiales.map((mt, i) => <sprite key={i} ref={el => { refs.current[i] = el; }} material={mt} />)}</>;
 }
 export function LuzParpadeo({ en, color = '#ff3b30' }: { en: [number, number, number]; color?: string }) {
   const m = useRef<THREE.MeshStandardMaterial>(null);

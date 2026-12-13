@@ -154,13 +154,13 @@ const Mundo = memo(function Mundo({ escala, suave }: { escala: IdEscala; suave: 
       {v.niebla && <fog attach="fog" args={[CIELO, v.niebla[0], v.niebla[1]]} />}
       {/* Light from an environment made here (no picture downloaded): a bright sky overhead, a cool horizon, a warm
           side. It gives every surface soft fill light and glass, water and panels their reflections. */}
-      <Environment resolution={128} frames={1} environmentIntensity={v.espacio ? 0.35 : 0.75}>
+      <Environment resolution={128} frames={1} environmentIntensity={v.espacio ? 0.5 : 0.75}>
         <Lightformer form="rect" intensity={2.2} color="#ffffff" scale={[60, 60, 1]} position={[0, 40, 0]} rotation-x={Math.PI / 2} />
         <Lightformer form="rect" intensity={0.9} color="#cfe3f2" scale={[90, 18, 1]} position={[0, 6, -45]} />
         <Lightformer form="rect" intensity={1.1} color="#ffe2bd" scale={[50, 20, 1]} position={[45, 10, 20]} rotation-y={-Math.PI / 2} />
         <Lightformer form="rect" intensity={0.5} color="#b9d6a0" scale={[90, 10, 1]} position={[0, -12, 30]} rotation-x={-Math.PI / 6} />
       </Environment>
-      <hemisphereLight args={v.espacio ? ['#c9d6ff', '#1a2140', 0.35] : ['#eaf4ff', '#5f7a44', 0.45]} />
+      <hemisphereLight args={v.espacio ? ['#d6e0ff', '#2a3260', 0.6] : ['#eaf4ff', '#5f7a44', 0.45]} />
       <directionalLight position={v.espacio ? [80, 50, 90] : [s * 1.1, s * 1.25, s * 0.55]} intensity={v.espacio ? 2.6 : 2.6} color="#fff0d6" castShadow
         shadow-mapSize={suave ? [1024, 1024] : [2048, 2048]} shadow-bias={-0.0004} shadow-radius={suave ? 2 : 5} shadow-blurSamples={12}
         shadow-camera-left={-s} shadow-camera-right={s} shadow-camera-top={s} shadow-camera-bottom={-s} shadow-camera-far={s * 6} />
@@ -245,7 +245,8 @@ function ColocarEtiquetas({ anclas, posiciones, etiquetas, lineas, aviso, encima
     };
     const etiquetasPuestas: Array<{ x: number; y: number; w: number; h: number }> = [];
     for (const it of orden) {
-      const otrosPuntos = items.filter(q => q !== it).map(q => ({ x: q.ax - 8, y: q.ay - 8, w: 16, h: 16 }));
+      const otrosPuntos = items.map(q => ({ x: q.ax - 8, y: q.ay - 8, w: 16, h: 16 }));
+      const cerca = items.filter(q => q !== it).map(q => ({ x: q.ax - 10, y: q.ay - 10, w: 20, h: 20 }));
       const ocupado = [...puestos, ...otrosPuntos];
       const x0 = it.ax - it.w / 2, y0 = it.ay - it.h - 22;
       let mejor: { x: number; y: number } | null = null;
@@ -257,6 +258,7 @@ function ColocarEtiquetas({ anclas, posiciones, etiquetas, lineas, aviso, encima
           if (!libre(x, y, it.w, it.h, ocupado)) continue;
           const bx = x + it.w / 2, by = it.ay < y ? y : y + it.h;
           if (etiquetasPuestas.some(r => cruza(it.ax, it.ay, bx, by, r))) continue;
+          if (cerca.some(r => cruza(it.ax, it.ay, bx, by, r))) continue;
           const caja = { x, y, w: it.w, h: it.h };
           if (rayas.some(([x1, y1, x2, y2]) => cruza(x1, y1, x2, y2, caja))) continue;
           mejor = { x, y }; break buscar;
@@ -571,8 +573,8 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
         {/* FIRST-TIME HINT */}
         {gl && !tocado && (
           <div className="pointer-events-none absolute left-1/2 top-24 z-30 -translate-x-1/2" style={ancho ? { left: `calc((100% - ${colW}px) / 2)` } : undefined}>
-            <p className="flex max-w-[calc(100vw-32px)] items-center gap-2 rounded-full bg-[var(--morado)]/90 px-4 py-2 text-center text-[13px] font-black text-white shadow-xl sm:whitespace-nowrap sm:text-sm">
-              <Hand className="h-4 w-4 text-[var(--amarillo)]" />
+            <p className="flex max-w-[calc(100vw-32px)] items-center gap-2 rounded-full bg-[var(--morado)]/90 px-4 py-2 text-left text-[13px] font-black text-white shadow-xl sm:whitespace-nowrap sm:text-sm">
+              <Hand className="h-4 w-4 shrink-0 text-[var(--amarillo)]" />
               {tactil ? 'Toca un nombre para ver sus soluciones' : 'Pulsa un nombre o un objeto para ver sus soluciones'}
             </p>
           </div>
@@ -645,8 +647,8 @@ function CirculoAreas({ escala, elegir, logo, marca }: { escala: IdEscala; elegi
 function Casita({ maqueta }: { maqueta?: boolean }) {
   return (
     <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0" aria-hidden>
-      <path d="M2 7.5 8 2.5l6 5" fill={maqueta ? 'rgb(245 245 243)' : 'rgb(200 110 90)'} stroke={maqueta ? 'rgb(150 150 150)' : 'rgb(150 80 64)'} strokeWidth="1" strokeLinejoin="round" />
-      <rect x="3.5" y="7.5" width="9" height="6.5" fill={maqueta ? 'rgb(245 245 243)' : 'rgb(240 230 210)'} stroke={maqueta ? 'rgb(150 150 150)' : 'rgb(170 150 120)'} strokeWidth="1" />
+      <path d="M2 7.5 8 2.5l6 5" fill={maqueta ? 'rgb(245 245 243)' : 'rgb(200 110 90)'} stroke={maqueta ? 'rgb(112 112 118)' : 'rgb(150 80 64)'} strokeWidth="1" strokeLinejoin="round" />
+      <rect x="3.5" y="7.5" width="9" height="6.5" fill={maqueta ? 'rgb(245 245 243)' : 'rgb(240 230 210)'} stroke={maqueta ? 'rgb(112 112 118)' : 'rgb(170 150 120)'} strokeWidth="1" />
       <rect x="7" y="10" width="2.2" height="4" fill={maqueta ? 'rgb(225 225 222)' : 'rgb(120 80 60)'} />
     </svg>
   );
