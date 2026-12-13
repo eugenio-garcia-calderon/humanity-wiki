@@ -5,6 +5,8 @@ Eugenio, 2026-12-13: «Genera un bot que evalúe la experiencia de usuario y la 
 para mejorar el diseño 5.» The bot only sees pictures; this script makes them, the same set every round, so two rounds
 can be compared.
 
+Like luzhumanidad.com, the content sits inside `zoom: 0.9`, so what the map does to undo it is tested too.
+
 It writes a throwaway test page (zz-prueba-d5.html + src/zz-prueba-d5.tsx, never committed) with sample projects, starts
 Vite on port 5181, captures the states below at 1440×900 and 390×844, and removes the page again, even on failure.
 
@@ -28,7 +30,7 @@ TSX = RAIZ / 'src' / 'zz-prueba-d5.tsx'
 PUERTO = 5181
 
 PAGINA = """<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Diseño 5</title></head>
-<body class="bg-white"><div class="h-[72px] border-b bg-white"></div><div id="r" class="mx-auto max-w-[1400px] px-4"></div><div class="h-96"></div>
+<body class="bg-white"><div class="h-[72px] border-b bg-white"></div><div style="zoom:0.9"><div id="r" class="mx-auto max-w-[1400px] px-4"></div></div>
 <script type="module" src="/src/zz-prueba-d5.tsx"></script></body></html>"""
 CODIGO = """import { createRoot } from 'react-dom/client';
 import './index.css';
@@ -46,7 +48,7 @@ const personas = [
   { id: 'x2', nombre: 'Tomás Bensadón', foto: null, areas: ['Energía'], proyectos: [] },
   { id: 'x3', nombre: 'Amparo Ariza', foto: null, areas: ['Salud'], proyectos: ['i'] },
 ];
-createRoot(document.getElementById('r')!).render(<PortadaDisenoCinco portada={portada} personas={personas} enlaceProyecto={p => p.url} enlacePersona={id => '#' + id} logo="/logo-v2.png" marca="Luz & Humanidad" />);
+createRoot(document.getElementById('r')!).render(<PortadaDisenoCinco portada={portada} personas={personas} enlaceProyecto={p => p.url} enlacePersona={id => '#' + id} logo="/logo-v2.png" marca="Luz & Humanidad" participa="#participa" />);
 """
 
 MEDIR = """(() => {

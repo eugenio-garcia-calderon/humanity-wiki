@@ -14200,3 +14200,24 @@ personas… van apareciendo ramas… energía… movilidad… economía… comun
   (a blind UX and visual reviewer that scores and lists measured improvements) and `scripts/diseno5/capturar.py` (the
   same set of desktop and phone screenshots every round, plus a label overlap report, from a throwaway test page that it
   removes afterwards).
+
+### 2026-12-13 (night) — Diseño 5 after two rounds of the design evaluator
+- Round 1 and round 2 of `.claude/agents/evaluador-diseno5.md` on `scripts/diseno5/capturar.py` screenshots (desktop
+  and phone, all scales), scores and lists saved in /tmp only. What changed:
+  - The circle column says what this is: «¿Cómo puede vivir mejor una aldea?» (per scale) and one line on what to do.
+    Aldea's title is now «Lo básico, resuelto entre vecinos».
+  - Pending solutions are drawn as a white architect's model (matte white, thin grey edges, small parts grey), with a
+    legend of two little houses; filler city blocks are a warmer cream so white means only «pendiente».
+  - Every pending solution in the panel has «Quiero ayudar con esto» (the site's Participa link, passed in from
+    `VistaProyectosSitio`).
+  - Labels: one still, visible, unused piece per area (`ancla` in `escalas.ts` overrides when the first piece is a
+    poor spot; `fijo` in `Punto` sets an exact point), greedy placement that never overlaps, never covers another
+    label's dot and never lets a line cross another label.
+  - Phones: a scale card with the legend and «Elegir un área»; choosing an area halves the map's height and puts the
+    panel right under it (a fixed sheet over the canvas made Chrome skip drawing a band of the map); 44 px targets;
+    no hover highlight from touch; a scrolling menu shows an arrow where scales are hidden.
+  - People right under the area's sentence (4 and «Ver todas»), a purple cover with the area's emblem when a project
+    has no picture, brand colours instead of green and violet, the scale card opaque cream.
+  - Look: a lilac-to-cream sky, Khronos neutral tone mapping (ACES greyed it), the outline no longer drawn through
+    what stands in front, an adult figure on a purple cushion for the individual, a finer planet with blended coasts
+    and a plain gold ring.

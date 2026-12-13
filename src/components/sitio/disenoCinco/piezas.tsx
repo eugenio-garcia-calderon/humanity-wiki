@@ -17,7 +17,15 @@ import { areasDePieza, type IdArea, type IdEscala } from './escalas';
 // saturation), surfaces are smooth-shaded unless a piece asks for facets, the ground has a grain, trees are layered,
 // clouds are soft, and the scene is lit by an environment (see `PortadaDisenoCinco`).
 
-export type Ancla = { pos: THREE.Vector3; normal: THREE.Vector3 | null; etiqueta: string };
+export type Ancla = { pos: THREE.Vector3; normal: THREE.Vector3 | null; etiqueta: string; movil: boolean };
+
+/** What the association does not work on yet is drawn as a white architect's model (evaluator, round 1, 2026-12-13:
+ *  «lo pendiente no se ve ni en el mapa»): the same shapes, no colour, so the map itself shows the road still to walk. */
+export const MAQUETA = new THREE.MeshStandardMaterial({ color: new THREE.Color('rgb(245,245,243)'), roughness: 0.9, metalness: 0 });
+/** Round 2: white alone lost the shapes (a pending car looked like a bar of soap). Each piece of the model gets its own
+ *  thin grey edges, like an architect's model; small parts (wheels, glass) a light grey. */
+const ARISTA = new THREE.LineBasicMaterial({ color: new THREE.Color('rgb(150,150,150)'), transparent: true, opacity: 0.6 });
+const MAQUETA_GRIS = new THREE.MeshStandardMaterial({ color: new THREE.Color('rgb(190,190,190)'), roughness: 0.6, metalness: 0 });
 type Ctx = {
   escala: IdEscala;
   /** Is anything on this piece already worked on by the association (a project behind it)? */
@@ -32,12 +40,14 @@ type Ctx = {
 export const ContextoMapa = createContext<Ctx | null>(null);
 
 /** A clickable piece: hover outline, its area on click, and the point where a label may stand (its top). */
-export function Punto({ id, en, alto = 5, marca, marcaEn, normal, etiqueta, children }: {
+export function Punto({ id, en, alto = 5, marca, marcaEn, fijo, normal, etiqueta, children }: {
   id: string; en: [number, number, number]; alto?: number; etiqueta: string; children: ReactNode;
   /** Where the label stands, relative to `en`, for pieces that move (the bus, the velomóviles): default straight above. */
   marca?: [number, number];
   /** The label's whole position relative to `en`, for pieces on a sphere (the planet), where «above» is outwards. */
   marcaEn?: [number, number, number];
+  /** Where the label stands, relative to `en`, for a still piece whose measured top would be a poor spot. */
+  fijo?: [number, number, number];
   /** Outwards, for pieces on a sphere: the label hides while the piece is on the far side. */
   normal?: [number, number, number];
 }) {
@@ -50,19 +60,49 @@ export function Punto({ id, en, alto = 5, marca, marcaEn, normal, etiqueta, chil
     const g = grupo.current; if (!g) return;
     g.updateWorldMatrix(true, true);
     let pos: THREE.Vector3;
-    if (marca || marcaEn) pos = g.localToWorld(new THREE.Vector3(mx, my, mz));
+    if (fijo) pos = g.localToWorld(new THREE.Vector3(...fijo));
+    else if (marca || marcaEn) pos = g.localToWorld(new THREE.Vector3(mx, my, mz));
     else {
       // The label stands on the piece itself: the middle of its top, measured, in world space (so a piece inside a
       // moved group, like the astronaut, is found where it really is).
       const caja = new THREE.Box3().setFromObject(g);
       pos = caja.isEmpty() ? g.localToWorld(new THREE.Vector3(0, my, 0)) : new THREE.Vector3((caja.min.x + caja.max.x) / 2, caja.max.y + 0.15, (caja.min.z + caja.max.z) / 2);
     }
-    c.registrar(id, { pos, normal: normal ? new THREE.Vector3(...normal).normalize() : null, etiqueta });
+    c.registrar(id, { pos, normal: normal ? new THREE.Vector3(...normal).normalize() : null, etiqueta, movil: !!marca });
   }, [id, en[0], en[1], en[2], mx, my, mz, normal?.[0], normal?.[1], normal?.[2], etiqueta]);
+  const pendiente = !c.enMarcha(id);
+  useEffect(() => {
+    const g = grupo.current; if (!g) return;
+    g.traverse(o => {
+      const m = o as THREE.Mesh & { instanceColor?: THREE.InstancedBufferAttribute | null };
+      if (!m.isMesh) return;
+      const instanciada = (m as unknown as THREE.InstancedMesh).isInstancedMesh;
+      if (pendiente) {
+        if (m.userData.material0) return;
+        m.userData.material0 = m.material; m.userData.color0 = m.instanceColor ?? null;
+        // Small parts (wheels, windows, lamps) stay a light grey so a model car still reads as a car.
+        const geo = m.geometry; if (!geo.boundingSphere) geo.computeBoundingSphere();
+        const pequena = (geo.boundingSphere?.radius ?? 1) * Math.max(m.scale.x, m.scale.y, m.scale.z) < 0.5;
+        m.material = pequena ? MAQUETA_GRIS : MAQUETA;
+        if (instanciada) m.instanceColor = null;
+        else if ((geo.attributes.position?.count ?? 0) < 3000) {
+          const aristas = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 35), ARISTA);
+          aristas.raycast = () => {};
+          m.add(aristas); m.userData.aristas = aristas;
+        }
+      } else if (m.userData.material0) {
+        m.material = m.userData.material0;
+        if (m.userData.color0) m.instanceColor = m.userData.color0;
+        const a = m.userData.aristas as THREE.LineSegments | undefined;
+        if (a) { m.remove(a); a.geometry.dispose(); }
+        delete m.userData.material0; delete m.userData.color0; delete m.userData.aristas;
+      }
+    });
+  }, [pendiente]);
   const encendido = c.encima === id || (!!c.area && areas.includes(c.area)) || (!!c.areaEncima && areas.includes(c.areaEncima));
   return (
     <group ref={grupo} position={en}
-      onPointerOver={e => { e.stopPropagation(); c.setEncima(id); document.body.style.cursor = 'pointer'; }}
+      onPointerOver={e => { e.stopPropagation(); if (e.pointerType === 'mouse') c.setEncima(id); document.body.style.cursor = 'pointer'; }}
       onPointerOut={() => { c.setEncima(null); document.body.style.cursor = ''; }}
       onClick={e => { e.stopPropagation(); c.elegir(id); }}>
       <Select enabled={encendido}>{children}</Select>

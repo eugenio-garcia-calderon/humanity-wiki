@@ -7,7 +7,7 @@ import { useEdicionSitio, cambiarConfigPagina } from './edicion/edicionSitio';
 import type { EdicionPortada } from './disenoUno/PortadaDisenoUno';
 import { raizDe } from './CabeceraSitio';
 import { miniatura } from '../../utils/miniatura';
-import PresentacionSitio from './PresentacionSitio';
+import PresentacionSitio, { enlaceColabora } from './PresentacionSitio';
 import TarjetaPortada, { CLASE_TARJETA_PORTADA, type EstadoTarjeta } from '../tablas/TarjetaPortada';
 import MapaProyectosSitio from './MapaProyectosSitio';
 import HistoriaSitio from './HistoriaSitio';
@@ -605,6 +605,7 @@ export default function VistaProyectosSitio({ raizId, edicion }: { raizId: strin
               // The map (2026-12-12, 22:08): no in-place editing either; its words live in `disenoCinco/escalas.ts`.
               ? <PortadaDisenoCinco portada={datos} enlaceProyecto={enlaceProyecto} enlacePersona={id => (sitio ? sitio.enlacePagina(id) : `/p/${id}`)}
                   logo={raiz.config?.icono || null} marca={raiz.titulo || ''}
+                  participa={enlaceColabora(raiz.config?.sitio?.colabora, sitio)?.href || null}
                   personas={gente?.map(p => ({ ...p, areas: p.areas.map(id => modelo.nombreArea(id)).filter(Boolean) })) || null} />
               : diseno === '4'
               // The circles (2026-12-12), like the flower, have no in-place editing.

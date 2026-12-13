@@ -2759,3 +2759,9 @@ Eugenio wants to edit the texts and colours of «La pirámide del amor» and «L
   `Html` with `occlude` (hides labels instead of moving them, and costs a raycast per label per frame).
 - drei `SoftShadows` was tried and dropped: its shader chunk does not compile with three 0.185 (`unpackRGB…`).
   PCF shadows with `shadow.radius` give the soft edge instead.
+
+### 2026-12-13 — Diseño 5 on phones: a shorter map, not a sheet over it
+- A fixed bottom sheet over the canvas made Chrome stop drawing a band of the canvas above it (reproduced with the
+  sheet portalled to <body>, without shadow, with an opaque canvas: the band showed the section's background). The
+  map now shrinks to 52svh while an area is open and the panel follows in the page; the camera re-frames once when the
+  map's shape changes. Alternative: keep the sheet and render the canvas into an offscreen buffer (heavier, untested).

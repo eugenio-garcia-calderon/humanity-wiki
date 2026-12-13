@@ -283,7 +283,7 @@ function Rio({ puntos, ancho = 4, y = 0.06 }: { puntos: Array<[number, number]>;
 /** A city as instanced blocks round a centre, taller in the middle. */
 function ciudadEn(cx: number, cz: number, radio: number, n: number, semilla: number, altura = 10): Bloque[] {
   const r = rng(semilla), out: Bloque[] = [];
-  const colores = ['#efe6d6', '#e9d5b7', '#f3efe6', '#d9cbb3', '#cfd6dc', '#e2c9a6'];
+  const colores = ['#e2d6be', '#dcc7a5', '#e6d6b8', '#d2bfa0', '#c9c2b8', '#d8c09a'];
   for (let i = 0; i < n; i++) {
     const a = r() * Math.PI * 2, d = Math.sqrt(r()) * radio;
     const w = 1.6 + r() * 2.2;
@@ -309,12 +309,22 @@ export function Individuo3D() {
 
       {/* The person, meditating, and the ladder of consciousness rising behind */}
       <Punto id="persona" en={[0, 0, 0]} alto={5.2} etiqueta="La persona: su conciencia">
-        <mesh position={[0, 0.15, 0]} castShadow material={mat('#6a4fb3')}><cylinderGeometry args={[0.95, 1, 0.3, 16]} /></mesh>
-        <mesh position={[0, 0.48, 0.12]} castShadow material={mat('#3d5a80')}><boxGeometry args={[1.4, 0.36, 0.85]} /></mesh>
-        <mesh position={[0, 1.15, 0]} castShadow material={mat('#e07a5f')}><capsuleGeometry args={[0.38, 0.7, 4, 10]} /></mesh>
-        {[-1, 1].map(k => <mesh key={k} position={[k * 0.48, 1, 0.2]} rotation={[0.5, 0, k * 0.45]} material={mat('#e07a5f')}><capsuleGeometry args={[0.12, 0.55, 3, 6]} /></mesh>)}
-        <mesh position={[0, 1.95, 0]} castShadow material={mat('#f1c9a5', { flatShading: false })}><sphereGeometry args={[0.34, 14, 12]} /></mesh>
-        <mesh position={[0, 2.06, -0.04]} material={mat('#3b2a20')}><sphereGeometry args={[0.36, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2.2]} /></mesh>
+        <mesh position={[0, 0.15, 0]} castShadow material={mat('#5a46a0')}><cylinderGeometry args={[1.05, 1.1, 0.3, 24]} /></mesh>
+        <group scale={1.5}>
+          {/* crossed legs */}
+          {[-1, 1].map(k => <mesh key={k} position={[k * 0.12, 0.33, 0.16]} rotation={[0, k * 0.55, Math.PI / 2]} castShadow material={mat('#ece6da')}><capsuleGeometry args={[0.1, 0.62, 4, 10]} /></mesh>)}
+          {/* torso with shoulders, neck, head with hair */}
+          <mesh position={[0, 0.72, 0]} castShadow material={mat('#ece6da')}><capsuleGeometry args={[0.17, 0.4, 4, 14]} /></mesh>
+          <mesh position={[0, 0.97, 0]} castShadow material={mat('#ece6da')}><capsuleGeometry args={[0.09, 0.3, 4, 10]} /></mesh>
+          <mesh position={[0, 1.04, 0]} material={mat('#c48c70', { roughness: 0.9 })}><cylinderGeometry args={[0.05, 0.06, 0.1, 10]} /></mesh>
+          <mesh position={[0, 1.2, 0]} castShadow material={mat('#c48c70', { roughness: 0.9 })}><sphereGeometry args={[0.125, 20, 16]} /></mesh>
+          <mesh position={[0, 1.24, -0.015]} material={mat('#3b2a20')}><sphereGeometry args={[0.13, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2.1]} /></mesh>
+          {/* arms resting on the knees */}
+          {[-1, 1].map(k => <group key={k}>
+            <mesh position={[k * 0.22, 0.78, 0.04]} rotation={[0.3, 0, k * 0.25]} material={mat('#ece6da')}><capsuleGeometry args={[0.05, 0.26, 3, 8]} /></mesh>
+            <mesh position={[k * 0.28, 0.55, 0.16]} rotation={[1.1, 0, k * 0.4]} material={mat('#c48c70', { roughness: 0.9 })}><capsuleGeometry args={[0.04, 0.22, 3, 8]} /></mesh>
+          </group>)}
+        </group>
         <mesh rotation-x={-Math.PI / 2} position={[0, 0.05, 0]} material={mat('#fce438', { emissive: '#fce438', emissiveIntensity: 0.5, transparent: true, opacity: 0.45 })}><ringGeometry args={[1.15, 1.35, 32]} /></mesh>
         {escalones.map((c, i) => <Caja key={i} en={[0, 0, -2.1 - i * 0.62]} tam={[2.1, 0.34 * (i + 1), 0.62]} color={c} />)}
       </Punto>
@@ -435,7 +445,7 @@ export function Familia3D() {
         <Caja tam={[1, 1.8, 0.6]} color="#f2f2ee" />
         <Caja en={[0, 1.3, 0.31]} tam={[1, 0.18, 0.02]} color="#3aa76d" />
       </Punto>
-      <Punto id="deposito" en={[-8.5, 0, -6]} alto={4.6} etiqueta="Agua de lluvia y extintor">
+      <Punto id="deposito" en={[6.5, 0, -10.5]} alto={4.6} etiqueta="Agua de lluvia y extintor">
         <mesh position={[0, 1.4, 0]} castShadow material={mat('#5d7a8c')}><cylinderGeometry args={[1.2, 1.2, 2.8, 14]} /></mesh>
         <mesh position={[0, 2.85, 0]} material={mat('#4b6474')}><coneGeometry args={[1.25, 0.4, 14]} /></mesh>
         <mesh position={[1.6, 0.4, 0.6]} material={mat('#d62828')}><cylinderGeometry args={[0.2, 0.2, 0.8, 10]} /></mesh>
@@ -527,7 +537,8 @@ export function Ciudad3D() {
   ];
   const bloques = useMemo(() => {
     const r = rng(42), out: Bloque[] = [];
-    const colores = ['#efe6d6', '#e9d5b7', '#f3efe6', '#d9cbb3', '#cfd6dc', '#e2c9a6', '#c9b8a3', '#f0e2cf'];
+    // Warmer than the white of a pending model (round 2), with a few roofs of brick and slate.
+    const colores = ['#e2d6be', '#dcc7a5', '#e6d6b8', '#d2bfa0', '#c9c2b8', '#d8c09a', '#c4ad8c', '#e0cdb0'];
     for (let x = -96; x <= 96; x += 12) for (let z = -96; z <= 96; z += 12) {
       const d = Math.hypot(x, z);
       if (d > 94) continue;
@@ -794,7 +805,7 @@ export function Pais3D() {
         <Placas centro={[0, -12]} filas={2} columnas={10} />
         <Caja en={[18, 0, -2]} tam={[2.4, 7, 2.4]} color="#9aa3ad" />
       </Punto>
-      <Punto id="redDatos" en={[58, 0, 2]} alto={22} etiqueta="Fibra y datos abiertos">
+      <Punto id="redDatos" en={[58, 0, 2]} alto={22} fijo={[7, 18.6, 0]} etiqueta="Fibra y datos abiertos">
         <Caja tam={[10, 4, 6]} color="#b8c0c8" />
         <group position={[7, 0, 0]}><Torre alto={18} /></group>
       </Punto>
@@ -970,7 +981,7 @@ function EnGlobo({ sitio, s = 1, children }: { sitio: ReturnType<typeof lugar>; 
 
 export function Planeta3D() {
   const globo = useMemo(() => {
-    let g: THREE.BufferGeometry = new THREE.IcosahedronGeometry(1, 20);
+    let g: THREE.BufferGeometry = new THREE.IcosahedronGeometry(1, 44);
     if (g.index) g = g.toNonIndexed();
     const pos = g.attributes.position as THREE.BufferAttribute, colores = new Float32Array(pos.count * 3);
     const v = new THREE.Vector3(), c = new THREE.Color();
@@ -981,17 +992,18 @@ export function Planeta3D() {
       v.multiplyScalar(RP * (1 + (h > 0 ? 0.012 + h * 0.06 : -0.004)));
       pos.setXYZ(i, v.x, v.y, v.z);
     }
-    for (let f = 0; f < pos.count; f += 3) {
-      const h = (alturas[f] + alturas[f + 1] + alturas[f + 2]) / 3;
+    // Colour per vertex, not per face (round 1: the coasts looked like stairs of pixels): colours blend across each face.
+    for (let f = 0; f < pos.count; f++) {
+      const h = alturas[f];
       v.fromBufferAttribute(pos, f).normalize();
       const lat = Math.abs(Math.asin(v.y)) * 57.3;
       if (lat > 70) c.set(h > -0.15 ? '#f4f6f8' : '#dde9f2');
-      else if (h <= 0) c.set(h < -0.2 ? '#1f5592' : '#2e6fb5');
-      else if (h < 0.04) c.set('#e6d29a');
+      else if (h <= 0) c.set(h < -0.2 ? '#2a5a8e' : '#34689f');
+      else if (h < 0.04) c.set('#e2cea0');
       else if (h > 0.34) c.set(lat > 40 ? '#f4f6f8' : '#8a7f6e');
-      else if (lat > 14 && lat < 32 && h < 0.2) c.set('#d6b56f');
-      else c.set(lat > 50 ? '#4f7f4a' : h > 0.18 ? '#5b8f3e' : '#6aa84f');
-      for (let k = 0; k < 3; k++) colores.set([c.r, c.g, c.b], (f + k) * 3);
+      else if (lat > 14 && lat < 32 && h < 0.2) c.set('#d6be8c');
+      else c.set(lat > 50 ? '#557f4c' : h > 0.18 ? '#6a8f52' : '#96b46e');
+      colores.set([c.r, c.g, c.b], f * 3);
     }
     g.setAttribute('color', new THREE.BufferAttribute(colores, 3));
     g.computeVertexNormals();
@@ -1004,13 +1016,12 @@ export function Planeta3D() {
     ciudades: [lugar(48, 85), lugar(25, 140), lugar(-20, 60), lugar(-30, 150), lugar(55, 30)],
     selvas: [lugar(-5, 75), lugar(0, 120), lugar(-10, 40)],
   }), []);
-  const nubes = useMemo(() => Array.from({ length: 14 }, (_, i) => { const g = rng(300 + i); return sobreTierra(-60 + g() * 120, g() * 360).multiplyScalar(RP + 3.2 + g() * 1.5); }), []);
   const orbita1 = useRef<THREE.Group>(null), orbita2 = useRef<THREE.Group>(null), astro = useRef<THREE.Group>(null);
   useFrame((_, d) => {
     if (orbita1.current) orbita1.current.rotation.y += d * 0.12;
     if (orbita2.current) orbita2.current.rotation.y -= d * 0.09;
   });
-  useFrame(({ clock }) => { if (astro.current) astro.current.position.y = 20 + Math.sin(clock.elapsedTime * 0.8) * 0.6; });
+  useFrame(({ clock }) => { if (astro.current) astro.current.position.y = 22 + Math.sin(clock.elapsedTime * 0.8) * 0.6; });
   const anilloR = 38, inclinacion = 0.38;
   const enAnillo = (a: number) => new THREE.Vector3(Math.cos(a) * anilloR, 0, Math.sin(a) * anilloR).applyAxisAngle(new THREE.Vector3(1, 0, 0), inclinacion);
   const m0 = enAnillo(Math.PI / 2.4);
@@ -1020,10 +1031,9 @@ export function Planeta3D() {
     <group>
       <Stars radius={240} depth={80} count={2600} factor={5} saturation={0} fade speed={0} />
       <mesh geometry={globo} castShadow receiveShadow>
-        <meshStandardMaterial vertexColors flatShading roughness={0.8} />
+        <meshStandardMaterial vertexColors roughness={0.82} />
       </mesh>
       <mesh><sphereGeometry args={[RP * 1.09, 48, 32]} /><meshBasicMaterial color="#8fd3ff" transparent opacity={0.12} side={THREE.BackSide} /></mesh>
-      {nubes.map((p, i) => <mesh key={i} position={p} scale={0.6 + (i % 3) * 0.3} material={mat('#ffffff', { roughness: 1, transparent: true, opacity: 0.92 })}><icosahedronGeometry args={[1.1, 0]} /></mesh>)}
 
       <Punto id="solarPlaneta" en={s.solar.pos} marcaEn={marca(s.solar)} normal={s.solar.normal} etiqueta="Energía 100 % renovable">
         <EnGlobo sitio={s.solar} s={0.35}>{[-1.2, 0, 1.2].map(z => [-1.4, 0, 1.4].map(x => <mesh key={`${x}${z}`} position={[x, 0.5, z]} rotation-x={-0.5} material={mat(COLORES.panel, { metalness: 0.6, roughness: 0.2 })}><boxGeometry args={[1.2, 0.08, 0.9]} /></mesh>))}</EnGlobo>
@@ -1086,20 +1096,10 @@ export function Planeta3D() {
       </Punto>
       <Punto id="humanidad" en={[0, 0, 0]} marcaEn={[m0.x, m0.y + 2.4, m0.z]} etiqueta="Una sola humanidad">
         <group rotation-x={inclinacion}>
-          <mesh rotation-x={Math.PI / 2}><torusGeometry args={[anilloR, 0.35, 6, 120]} /><meshStandardMaterial color="#f2c230" emissive="#f2c230" emissiveIntensity={0.45} metalness={0.4} roughness={0.35} /></mesh>
-          {Array.from({ length: 40 }, (_, i) => {
-            const a = (i / 40) * Math.PI * 2;
-            return (
-              <group key={i} position={[Math.cos(a) * anilloR, 0.3, Math.sin(a) * anilloR]} rotation-y={-a} scale={0.9}>
-                <mesh position={[0, 0.6, 0]} material={mat(['#e07a5f', '#3d405b', '#81b29a', '#f2cc8f', '#6d597a', '#b56576'][i % 6])}><capsuleGeometry args={[0.22, 0.5, 3, 6]} /></mesh>
-                <mesh position={[0, 1.2, 0]} material={mat(['#f1c9a5', '#c68e64', '#8d5524', '#e0ac69'][i % 4])}><sphereGeometry args={[0.22, 8, 6]} /></mesh>
-                <mesh position={[0, 0.85, 0]} material={mat('#f1c9a5')}><boxGeometry args={[0.1, 0.08, 6]} /></mesh>
-              </group>
-            );
-          })}
+          <mesh rotation-x={Math.PI / 2}><torusGeometry args={[anilloR, 0.09, 6, 200]} /><meshBasicMaterial color="#ecd282" transparent opacity={0.6} /></mesh>
         </group>
       </Punto>
-      <group ref={astro} position={[40, 20, 22]}>
+      <group ref={astro} position={[26, 22, 30]}>
         <Punto id="concienciaPlaneta" en={[0, 0, 0]} alto={4.2} etiqueta="Conciencia planetaria">
           <group rotation-y={-2.2} rotation-z={0.25}>
             <mesh position={[0, 0, 0]} material={mat('#f4f4f4', { flatShading: false })}><capsuleGeometry args={[0.9, 1.4, 6, 12]} /></mesh>
