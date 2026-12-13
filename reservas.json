@@ -11,6 +11,12 @@
       "ruta": "src/server/modulos.ts",
       "motivo": "proyecto Alberche (mapa de la finca)",
       "desde": "2026-12-13T19:44:44.651Z"
+    },
+    {
+      "agente": "prog1",
+      "ruta": "src/pages/SubpaginaSitio.tsx",
+      "motivo": "proyecto Alberche (mapa de la finca)",
+      "desde": "2026-12-13T19:44:46.914Z"
     }
   ]
 }
