@@ -1295,3 +1295,10 @@ Each deploy builds an image with only the new `dist/`, so a tab opened before it
   them to a «Soluciones» table with a link column to Proyectos is ≈ half a day today, more once ciudad/país have maps.
 - A project is tied to a solution by a pattern on its title (`/calefacci/i`…): renaming a project to words the pattern
   does not know turns its solution back to «Pendiente de trabajar» with no warning. The link column above fixes it too.
+
+### 2026-12-13 — Alberche page
+- Like the other project pages (CalefaccionRenovable…), it uses bare `<button>` (≈ 25) and Tailwind colour classes,
+  and `components/alberche/colores.ts` holds 18 hex colours for Leaflet. Moving the buttons to `ui/core` is ≈ 40 min.
+- `documentos.ts` quotes figures from `datos.ts` in prose (119,2 ha, 18 ha, 17 ha, 2.495 m², 12 ha, 35 ha). If the data
+  is regenerated, the texts must be read again by hand (≈ 15 min to template them from `datos.ts`).
+- The parcel geometry is a snapshot of 2026-12-13. A cadastral change (segregation, regrouping) is not picked up.
