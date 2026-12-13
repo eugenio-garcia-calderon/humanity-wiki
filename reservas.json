@@ -1,3 +1,10 @@
 {
-  "reservas": []
+  "reservas": [
+    {
+      "agente": "prog1",
+      "ruta": "drizzle/0273_alberche.sql",
+      "motivo": "proyecto Alberche (mapa de la finca)",
+      "desde": "2026-12-13T19:44:42.025Z"
+    }
+  ]
 }
