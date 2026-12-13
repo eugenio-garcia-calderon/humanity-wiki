@@ -14189,3 +14189,14 @@ personas… van apareciendo ramas… energía… movilidad… economía… comun
   broad-leaved crowns with per-tree shade; soft billboard clouds; people with legs and hair; glass and water that reflect;
   light from a generated environment (drei `Environment` + `Lightformer`, nothing downloaded); contact shading
   (N8AO, desktop only) and softer PCF shadows.
+
+### 2026-12-13 (evening) — Diseño 4 by default again; Diseño 5 without the big title; a design evaluator
+- Eugenio (19:03): «quita lo de soluciones para comunidades humanas en grande y el logo… eso ya está en el menú superior»
+  → Diseño 5 starts with the map; the heading stays only as `sr-only` for screen readers and search engines.
+- «Haz que por defecto se enseñe el diseño 4»: the code default was already 4, but a browser that once chose 5 kept it.
+  Diseño 5 (work in progress) is now remembered for the tab's session only (sessionStorage); a '5' left in localStorage
+  is dropped, so every new visit opens Diseño 4. 1–4 are remembered as before.
+- «Genera un bot que evalúe la experiencia de usuario y la facilidad y la belleza»: `.claude/agents/evaluador-diseno5.md`
+  (a blind UX and visual reviewer that scores and lists measured improvements) and `scripts/diseno5/capturar.py` (the
+  same set of desktop and phone screenshots every round, plus a label overlap report, from a throwaway test page that it
+  removes afterwards).

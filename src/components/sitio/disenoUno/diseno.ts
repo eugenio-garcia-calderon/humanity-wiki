@@ -28,6 +28,10 @@ const VALIDOS: string[] = ['1', '2', '3', '4', '5'];
 // 2026-12-12 (16:44), Eugenio: «haz que el diseño 4 sea el de por defecto». A browser that chose another one in the logo
 // menu keeps it.
 const POR_DEFECTO: Diseno = '4';
+// 2026-12-13 (19:03), Eugenio: «haz que por defecto se enseñe el diseño 4». Diseño 5 is a work in progress: choosing it
+// lasts for this tab's session only (sessionStorage), so the next visit opens Diseño 4 again. A '5' remembered in
+// localStorage from before this change is dropped. 1–4 are still remembered as before.
+const SOLO_SESION: string[] = ['5'];
 const CLAVE = 'luz-diseno-v3';
 const CLAVES_ANTIGUAS = ['luz-diseno', 'luz-diseno-v2'];
 const EVENTO = 'luz-diseno';
@@ -36,14 +40,22 @@ export function leerDiseno(): Diseno {
   try {
     for (const k of CLAVES_ANTIGUAS) window.localStorage.removeItem(k);
     const q = new URLSearchParams(window.location.search).get('diseno');
-    if (q && VALIDOS.includes(q)) { window.localStorage.setItem(CLAVE, q); return q as Diseno; }
+    if (q && VALIDOS.includes(q)) { guardar(q as Diseno); return q as Diseno; }
+    const s = window.sessionStorage.getItem(CLAVE);
+    if (s && SOLO_SESION.includes(s)) return s as Diseno;
     const v = window.localStorage.getItem(CLAVE);
+    if (v && SOLO_SESION.includes(v)) { window.localStorage.removeItem(CLAVE); return POR_DEFECTO; }
     return v && VALIDOS.includes(v) ? (v as Diseno) : POR_DEFECTO;
   } catch { return POR_DEFECTO; }
 }
 
+function guardar(d: Diseno) {
+  if (SOLO_SESION.includes(d)) window.sessionStorage.setItem(CLAVE, d);
+  else { window.localStorage.setItem(CLAVE, d); window.sessionStorage.removeItem(CLAVE); }
+}
+
 export function elegirDiseno(d: Diseno) {
-  try { window.localStorage.setItem(CLAVE, d); } catch { /* sin almacenamiento: solo esta vez */ }
+  try { guardar(d); } catch { /* sin almacenamiento: solo esta vez */ }
   window.dispatchEvent(new CustomEvent(EVENTO, { detail: d }));
 }
 

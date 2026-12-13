@@ -384,14 +384,9 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
   return (
     <div data-diseno="5" style={NOCHE}>
       <style>{'.luz-oro .fill-white{fill:rgb(236 210 130 / .1)}'}</style>
-      {/* THE TITLE AND THE LOGO, large */}
-      <header className="mx-auto max-w-4xl px-4 pb-8 pt-4 text-center sm:pb-12 sm:pt-8">
-        <h1 className="text-4xl font-black tracking-tight text-[var(--morado)] sm:text-6xl lg:text-7xl">Soluciones para comunidades humanas</h1>
-        <div className="mt-6 flex flex-col items-center sm:mt-10">
-          {imagenLogo && <img src={imagenLogo} alt={marca || 'Logo'} className="h-40 w-40 rounded-full bg-white object-contain p-2 shadow-[0_20px_60px_-20px_rgb(46_34_92/0.55)] ring-4 ring-[var(--amarillo)] sm:h-60 sm:w-60" />}
-          {marca && <p className="mt-4 text-2xl font-black tracking-tight text-[var(--morado)] sm:text-4xl">{marca}</p>}
-        </div>
-      </header>
+      {/* 2026-12-13 (19:03), Eugenio: «quita lo de soluciones para comunidades humanas en grande y el logo… que eso ya
+          está en el menú superior». The heading stays for screen readers and search engines only. */}
+      <h1 className="sr-only">Soluciones para comunidades humanas</h1>
 
       {/* THE WORLD, filling the screen */}
       <section ref={caja} data-ancla="proyectos" aria-label="Mapa de soluciones por escala"
