@@ -2751,3 +2751,11 @@ Eugenio wants to edit the texts and colours of «La pirámide del amor» and «L
   canvas beside the column (simpler, but the world would stop at the column instead of running under it).
 - The planet is a displaced icosahedron coloured by a fixed sum of waves (no texture to download); its pieces sit on the
   hemisphere the camera first sees, and their markers hide on the far side.
+
+### 2026-12-13 — Diseño 5 labels laid out in screen space, not in 3D
+- One `<Html>` marker per piece could not stop two names from landing on each other. Now the pieces only register
+  where their top is; a single component projects the 11 anchors every frame and separates overlapping rectangles
+  along the shorter axis (≤ 60 rounds, deterministic, so a still camera gives a still layout). Alternative: drei
+  `Html` with `occlude` (hides labels instead of moving them, and costs a raycast per label per frame).
+- drei `SoftShadows` was tried and dropped: its shader chunk does not compile with three 0.185 (`unpackRGB…`).
+  PCF shadows with `shadow.radius` give the soft edge instead.

@@ -14174,3 +14174,18 @@ personas… van apareciendo ramas… energía… movilidad… economía… comun
   `zoom: 0.9` and 100vw there is 0.9 of the screen. The map now sets `zoom: 1/k` on itself (k = its ancestors' zoom),
   so it is full width and its canvas measures and receives the pointer in one unit. Checked in production by setting it
   by hand in the console before shipping: left 0, width 1280 of 1280, height exactly the screen minus the header.
+
+### 2026-12-13 — Diseño 5: one label per area, never covered; a more natural look
+- Eugenio (13:34, with a screenshot of the family map): «aparecen varias veces la palabra energía, movilidad… Tiene que
+  aparecer solo una vez cada área. Y no tiene que haber ningún área que se tape con la otra… Puedes quitar los iconos y
+  poner solo la palabra junto al elemento… integrada en el elemento 3D… mejora la calidad de los gráficos 3D para que
+  sean todavía más realistas y menos muñecos infantiles, más profesional».
+- Pieces no longer draw markers. `PortadaDisenoCinco` lays out one text label per area in screen space every frame:
+  each stands on the measured top of one of its area's pieces (a different piece per area when possible), with a short
+  line and a dot down to it; overlapping labels, and labels under the menu, the scale card or the zoom buttons, are
+  pushed apart. Checked on all eight scales at 1440 px and on the village at 390 px: 11 of 11 visible, 0 overlaps,
+  0 repeated. Hovering a piece shows its own name for a moment.
+- Look: colours toned down in `mat()`; smooth shading; ground with a generated grain; layered conifers and clustered
+  broad-leaved crowns with per-tree shade; soft billboard clouds; people with legs and hair; glass and water that reflect;
+  light from a generated environment (drei `Environment` + `Lightformer`, nothing downloaded); contact shading
+  (N8AO, desktop only) and softer PCF shadows.

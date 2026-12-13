@@ -4,7 +4,7 @@ import { Stars } from '@react-three/drei';
 import * as THREE from 'three';
 import {
   Punto, Isla, Camino, Caja, Tejado2, Ventanas, Casa, Humo, Arbol, Arbusto, Coche, Velomovil, EnRuta, Persona, Nube,
-  LuzParpadeo, mat, COLORES,
+  LuzParpadeo, mat, matGrano, suave, COLORES,
 } from './piezas';
 import { Banco, Torre, Fuego, Cruz, Puesto, Triciclo, Domo } from './Escenas';
 
@@ -32,7 +32,7 @@ function Bloques({ items }: { items: Bloque[] }) {
     const o = new THREE.Object3D(), c = new THREE.Color();
     items.forEach((b, i) => {
       o.position.set(b.x, (b.y ?? 0) + b.h / 2, b.z); o.rotation.set(0, b.rot ?? 0, 0); o.scale.set(b.w, b.h, b.d); o.updateMatrix();
-      m.setMatrixAt(i, o.matrix); m.setColorAt(i, c.set(b.color));
+      m.setMatrixAt(i, o.matrix); m.setColorAt(i, c.copy(suave(b.color)));
     });
     m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true;
     m.computeBoundingSphere();
@@ -44,24 +44,41 @@ function Bloques({ items }: { items: Bloque[] }) {
     </instancedMesh>
   );
 }
-/** Trees by the hundred: a trunk and a crown (cone for pines, ball for the rest). */
+/** Trees by the hundred: a trunk and a two-part crown (layered cones for conifers, clustered balls for the rest), each
+ *  a little different in size and shade. */
 function Arboleda({ puntos, color = COLORES.pino, conos = true, s = 1 }: { puntos: Array<[number, number, number?]>; color?: string; conos?: boolean; s?: number }) {
-  const tronco = useRef<THREE.InstancedMesh>(null), copa = useRef<THREE.InstancedMesh>(null);
+  const tronco = useRef<THREE.InstancedMesh>(null), copa = useRef<THREE.InstancedMesh>(null), copa2 = useRef<THREE.InstancedMesh>(null);
   useLayoutEffect(() => {
-    const o = new THREE.Object3D();
+    const o = new THREE.Object3D(), base = suave(color), c = new THREE.Color(), hsl = { h: 0, s: 0, l: 0 };
+    base.getHSL(hsl);
+    const r = rng(puntos.length * 31 + 7);
     puntos.forEach(([x, z, k = 1], i) => {
-      const e = s * k;
-      o.position.set(x, 0.6 * e, z); o.scale.set(e, e, e); o.rotation.set(0, i, 0); o.updateMatrix(); tronco.current?.setMatrixAt(i, o.matrix);
-      o.position.set(x, (conos ? 2.2 : 1.9) * e, z); o.updateMatrix(); copa.current?.setMatrixAt(i, o.matrix);
+      const e = s * k * (0.85 + r() * 0.3), giro = r() * 6.28;
+      o.rotation.set(0, giro, 0);
+      o.position.set(x, 0.7 * e, z); o.scale.set(e, e, e); o.updateMatrix(); tronco.current?.setMatrixAt(i, o.matrix);
+      if (conos) {
+        o.position.set(x, 1.95 * e, z); o.scale.set(e, e, e); o.updateMatrix(); copa.current?.setMatrixAt(i, o.matrix);
+        o.position.set(x, 3.05 * e, z); o.updateMatrix(); copa2.current?.setMatrixAt(i, o.matrix);
+      } else {
+        o.position.set(x, 1.85 * e, z); o.scale.set(e, e * 0.82, e); o.updateMatrix(); copa.current?.setMatrixAt(i, o.matrix);
+        o.position.set(x + Math.cos(giro) * 0.5 * e, 2.25 * e, z + Math.sin(giro) * 0.5 * e); o.scale.set(e * 0.62, e * 0.55, e * 0.62); o.updateMatrix(); copa2.current?.setMatrixAt(i, o.matrix);
+      }
+      c.setHSL(hsl.h + (r() - 0.5) * 0.03, hsl.s * (0.85 + r() * 0.3), hsl.l * (0.86 + r() * 0.28));
+      copa.current?.setColorAt(i, c);
+      c.offsetHSL(0, 0, 0.03); copa2.current?.setColorAt(i, c);
     });
-    for (const r of [tronco, copa]) if (r.current) { r.current.instanceMatrix.needsUpdate = true; r.current.computeBoundingSphere(); }
-  }, [puntos, s, conos]);
+    for (const m of [tronco, copa, copa2]) if (m.current) { m.current.instanceMatrix.needsUpdate = true; if (m.current.instanceColor) m.current.instanceColor.needsUpdate = true; m.current.computeBoundingSphere(); }
+  }, [puntos, s, conos, color]);
   if (!puntos.length) return null;
+  const hoja = mat('#ffffff', { flatShading: conos, roughness: 0.92 });
   return (
     <group>
-      <instancedMesh ref={tronco} args={[undefined, undefined, puntos.length]} castShadow material={mat(COLORES.madera)}><cylinderGeometry args={[0.16, 0.24, 1.2, 5]} /></instancedMesh>
-      <instancedMesh ref={copa} args={[undefined, undefined, puntos.length]} castShadow material={mat(color)}>
-        {conos ? <coneGeometry args={[1.1, 2.8, 6]} /> : <icosahedronGeometry args={[1.05, 0]} />}
+      <instancedMesh ref={tronco} args={[undefined, undefined, puntos.length]} castShadow material={mat('#5d4532')}><cylinderGeometry args={[0.13, 0.22, 1.4, 6]} /></instancedMesh>
+      <instancedMesh ref={copa} args={[undefined, undefined, puntos.length]} castShadow receiveShadow material={hoja}>
+        {conos ? <coneGeometry args={[1.25, 2.3, 9]} /> : <icosahedronGeometry args={[1.05, 1]} />}
+      </instancedMesh>
+      <instancedMesh ref={copa2} args={[undefined, undefined, puntos.length]} castShadow receiveShadow material={hoja}>
+        {conos ? <coneGeometry args={[0.85, 1.9, 9]} /> : <icosahedronGeometry args={[1.05, 1]} />}
       </instancedMesh>
     </group>
   );
@@ -221,7 +238,7 @@ function Gente({ n, r, cx = 0, cz = 0 }: { n: number; r: number; cx?: number; cz
 function Agua({ radio, y = -1.2 }: { radio: number; y?: number }) {
   return (
     <group>
-      <mesh rotation-x={-Math.PI / 2} position={[0, y, 0]} receiveShadow material={mat('#4f9fd6', { roughness: 0.25, metalness: 0.05 })}><circleGeometry args={[radio, 72]} /></mesh>
+      <mesh rotation-x={-Math.PI / 2} position={[0, y, 0]} receiveShadow material={mat(COLORES.agua, { roughness: 0.1, metalness: 0.15 })}><circleGeometry args={[radio, 96]} /></mesh>
       <mesh position={[0, y - 3, 0]} material={mat('#2f6f9f')}><cylinderGeometry args={[radio, radio * 0.97, 6, 72, 1, true]} /></mesh>
       <mesh position={[0, y - 6.5, 0]} material={mat('#c9b48a')}><cylinderGeometry args={[radio * 0.97, radio * 0.9, 1.2, 72]} /></mesh>
     </group>
@@ -243,7 +260,7 @@ function Tierra({ r, alto = 4 }: { r: Forma; alto?: number }) {
     g.rotateX(-Math.PI / 2); g.translate(0, -alto, 0);
     return g;
   }, [r, alto]);
-  return <mesh geometry={geo} receiveShadow castShadow material={[mat(COLORES.hierba), mat('#c9b48a')]} />;
+  return <mesh geometry={geo} receiveShadow castShadow material={[matGrano(COLORES.hierba, 1 / 14), mat('#b39d78')]} />;
 }
 function Montana({ en, alto, radio, nieve = true }: { en: [number, number, number]; alto: number; radio: number; nieve?: boolean }) {
   return (
@@ -261,7 +278,7 @@ function Rio({ puntos, ancho = 4, y = 0.06 }: { puntos: Array<[number, number]>;
     g.scale(1, 0.02, 1); g.translate(0, y, 0);
     return g;
   }, [puntos, ancho, y]);
-  return <mesh geometry={geo} material={mat('#5aa9e6', { roughness: 0.2, flatShading: false })} />;
+  return <mesh geometry={geo} material={mat(COLORES.agua, { roughness: 0.1, metalness: 0.15 })} />;
 }
 /** A city as instanced blocks round a centre, taller in the middle. */
 function ciudadEn(cx: number, cz: number, radio: number, n: number, semilla: number, altura = 10): Bloque[] {
@@ -998,7 +1015,7 @@ export function Planeta3D() {
   const enAnillo = (a: number) => new THREE.Vector3(Math.cos(a) * anilloR, 0, Math.sin(a) * anilloR).applyAxisAngle(new THREE.Vector3(1, 0, 0), inclinacion);
   const m0 = enAnillo(Math.PI / 2.4);
   const s = sitios;
-  const marca = (st: ReturnType<typeof lugar>, k = 3.5) => st.arriba(k);
+  const marca = (st: ReturnType<typeof lugar>, k = 1.6) => st.arriba(k);
   return (
     <group>
       <Stars radius={240} depth={80} count={2600} factor={5} saturation={0} fade speed={0} />
@@ -1037,7 +1054,7 @@ export function Planeta3D() {
       <Punto id="naciones" en={s.naciones.pos} marcaEn={marca(s.naciones)} normal={s.naciones.normal} etiqueta="Gobernanza global">
         <EnGlobo sitio={s.naciones} s={0.32}><Caja tam={[1.4, 5, 2.6]} color="#cfe3ea" /><Banderas n={8} r={3} /></EnGlobo>
       </Punto>
-      <Punto id="ciudadesPlaneta" en={[0, 0, 0]} marcaEn={s.ciudades[0].pos.map((n, i) => n + s.ciudades[0].normal[i] * 3.5) as [number, number, number]}
+      <Punto id="ciudadesPlaneta" en={[0, 0, 0]} marcaEn={s.ciudades[0].pos.map((n, i) => n + s.ciudades[0].normal[i] * 1.6) as [number, number, number]}
         normal={s.ciudades[0].normal} etiqueta="Ciudades sostenibles">
         {s.ciudades.map((st, i) => (
           <group key={i} position={st.pos}><EnGlobo sitio={st} s={0.35}>
@@ -1045,7 +1062,7 @@ export function Planeta3D() {
           </EnGlobo></group>
         ))}
       </Punto>
-      <Punto id="selvas" en={[0, 0, 0]} marcaEn={s.selvas[1].pos.map((n, i) => n + s.selvas[1].normal[i] * 3.5) as [number, number, number]} normal={s.selvas[1].normal} etiqueta="Reforestar">
+      <Punto id="selvas" en={[0, 0, 0]} marcaEn={s.selvas[1].pos.map((n, i) => n + s.selvas[1].normal[i] * 1.6) as [number, number, number]} normal={s.selvas[1].normal} etiqueta="Reforestar">
         {s.selvas.map((st, i) => (
           <group key={i} position={st.pos}><EnGlobo sitio={st} s={0.3}>
             <Arboleda puntos={anillo(9, 2.2).concat(anillo(5, 0.9)).map(([x, z]) => [x, z, 1.1] as [number, number, number])} conos={false} color="#2f7d3a" />

@@ -1,118 +1,163 @@
 import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react';
-import { useFrame, useThree } from '@react-three/fiber';
-import { Html } from '@react-three/drei';
+import { useFrame } from '@react-three/fiber';
 import { Select } from '@react-three/postprocessing';
 import * as THREE from 'three';
-import { Zap, Car, Home, Sprout, HeartPulse, Shield, Coins, Wifi, Landmark, Sparkles, HeartHandshake, type LucideIcon } from 'lucide-react';
-import { NOMBRE_AREA, areasDePieza, type IdArea, type IdEscala } from './escalas';
+import { areasDePieza, type IdArea, type IdEscala } from './escalas';
 
 // ============================================================================
-// DISEÑO 5 — THE PIECES OF THE MAP (2026-12-12)
+// DISEÑO 5 — THE PIECES OF THE MAP (2026-12-12; made more natural on 2026-12-13)
 // ============================================================================
-// Low-poly, flat colours, a diorama on a floating island, so it reads like a game board. Everything is drawn here in
-// code (no model files to download): houses, trees, panels, vehicles, people. `Punto` is what makes a piece
-// clickable: the yellow outline on hover, the floating marker with its area's icon, and the jump to its area.
+// A diorama on a floating island. Everything is drawn here in code (no model files to download): houses, trees,
+// panels, vehicles, people. `Punto` is what makes a piece clickable: the yellow outline on hover and the jump to its
+// area on click. It no longer draws a marker of its own: since 2026-12-13 (13:34, Eugenio: «tiene que aparecer solo
+// una vez cada área… ninguna área que se tape con la otra… solo la palabra junto al elemento») one label per area is
+// laid out by `PortadaDisenoCinco` in screen space, so labels never overlap; a piece only tells it where it stands.
+//
+// 2026-12-13, «más realistas y menos muñecos infantiles, más profesional»: colours are toned down in `mat()` (less
+// saturation), surfaces are smooth-shaded unless a piece asks for facets, the ground has a grain, trees are layered,
+// clouds are soft, and the scene is lit by an environment (see `PortadaDisenoCinco`).
 
-export const ICONO_AREA: Record<IdArea, LucideIcon> = {
-  energia: Zap, movilidad: Car, vivienda: Home, agricultura: Sprout, salud: HeartPulse, seguridad: Shield,
-  economia: Coins, informatica: Wifi, politica: Landmark, conciencia: Sparkles, relaciones: HeartHandshake,
-};
-
+export type Ancla = { pos: THREE.Vector3; normal: THREE.Vector3 | null; etiqueta: string };
 type Ctx = {
   escala: IdEscala;
   /** Is anything on this piece already worked on by the association (a project behind it)? */
   enMarcha: (pieza: string) => boolean;
   encima: string | null; setEncima: (id: string | null) => void;
+  /** The area whose label the pointer is on: all its pieces light up. */
+  areaEncima: IdArea | null;
   area: IdArea | null; pieza: string | null;
   elegir: (pieza: string) => void;
-  registrar: (id: string, p: THREE.Vector3) => void;
+  registrar: (id: string, a: Ancla) => void;
 };
 export const ContextoMapa = createContext<Ctx | null>(null);
 
-/** A clickable piece: hover outline, a marker floating over it, and its area on click. */
+/** A clickable piece: hover outline, its area on click, and the point where a label may stand (its top). */
 export function Punto({ id, en, alto = 5, marca, marcaEn, normal, etiqueta, children }: {
   id: string; en: [number, number, number]; alto?: number; etiqueta: string; children: ReactNode;
-  /** Where the marker stands, relative to `en`, for pieces that move (the bus, the velomóviles): default straight above. */
+  /** Where the label stands, relative to `en`, for pieces that move (the bus, the velomóviles): default straight above. */
   marca?: [number, number];
-  /** The marker's whole position relative to `en`, for pieces on a sphere (the planet), where «above» is outwards. */
+  /** The label's whole position relative to `en`, for pieces on a sphere (the planet), where «above» is outwards. */
   marcaEn?: [number, number, number];
-  /** Outwards, for pieces on a sphere: the marker hides while the piece is on the far side. */
+  /** Outwards, for pieces on a sphere: the label hides while the piece is on the far side. */
   normal?: [number, number, number];
 }) {
   const c = useContext(ContextoMapa)!;
   const areas = areasDePieza(c.escala, id);
-  const area = c.area && areas.includes(c.area) ? c.area : areas[0] || null;
   const grupo = useRef<THREE.Group>(null);
   const mx = marcaEn ? marcaEn[0] : marca?.[0] ?? 0, mz = marcaEn ? marcaEn[2] : marca?.[1] ?? 0;
-  const my = marcaEn ? marcaEn[1] : alto;
-  useEffect(() => { c.registrar(id, new THREE.Vector3(en[0] + mx, en[1] + (marcaEn ? my : 0), en[2] + mz)); }, [id, en[0], en[1], en[2], mx, my, mz]);
-  const encendido = c.encima === id || (!!c.area && areas.includes(c.area));
-  const Icono = area ? ICONO_AREA[area] : Sparkles;
-  const elegido = c.pieza === id;
-  const enMarcha = c.enMarcha(id);
-  const marcador = useRef<HTMLDivElement>(null);
-  const { camera } = useThree();
-  const n = useMemo(() => (normal ? new THREE.Vector3(...normal).normalize() : null), [normal?.[0], normal?.[1], normal?.[2]]);
-  const tmp = useMemo(() => new THREE.Vector3(), []);
-  useFrame(() => {
-    if (!n || !marcador.current) return;
-    tmp.set(en[0], en[1], en[2]);
-    const visto = camera.position.clone().sub(tmp).normalize().dot(n) > 0.12;
-    const v = visto ? 'visible' : 'hidden';
-    if (marcador.current.style.visibility !== v) marcador.current.style.visibility = v;
-  });
+  const my = marcaEn ? marcaEn[1] : alto * 0.8;
+  useEffect(() => {
+    const g = grupo.current; if (!g) return;
+    g.updateWorldMatrix(true, true);
+    let pos: THREE.Vector3;
+    if (marca || marcaEn) pos = g.localToWorld(new THREE.Vector3(mx, my, mz));
+    else {
+      // The label stands on the piece itself: the middle of its top, measured, in world space (so a piece inside a
+      // moved group, like the astronaut, is found where it really is).
+      const caja = new THREE.Box3().setFromObject(g);
+      pos = caja.isEmpty() ? g.localToWorld(new THREE.Vector3(0, my, 0)) : new THREE.Vector3((caja.min.x + caja.max.x) / 2, caja.max.y + 0.15, (caja.min.z + caja.max.z) / 2);
+    }
+    c.registrar(id, { pos, normal: normal ? new THREE.Vector3(...normal).normalize() : null, etiqueta });
+  }, [id, en[0], en[1], en[2], mx, my, mz, normal?.[0], normal?.[1], normal?.[2], etiqueta]);
+  const encendido = c.encima === id || (!!c.area && areas.includes(c.area)) || (!!c.areaEncima && areas.includes(c.areaEncima));
   return (
     <group ref={grupo} position={en}
       onPointerOver={e => { e.stopPropagation(); c.setEncima(id); document.body.style.cursor = 'pointer'; }}
       onPointerOut={() => { c.setEncima(null); document.body.style.cursor = ''; }}
       onClick={e => { e.stopPropagation(); c.elegir(id); }}>
       <Select enabled={encendido}>{children}</Select>
-      <Html position={[mx, my, mz]} center zIndexRange={[30, 0]} style={{ pointerEvents: 'none' }}>
-        {/* 2026-12-12 (22:49), Eugenio: «pon en el mapa el nombre, no solo el icono de cada área». Always the area's
-            name; the piece's own name joins it on hover or when chosen. */}
-        <div ref={marcador} className="flex select-none flex-col items-center" style={{ transform: 'translateY(-50%)' }}>
-          <button type="button" onClick={() => c.elegir(id)} aria-label={`${etiqueta}${area ? ` · ${NOMBRE_AREA[area]}` : ''}${enMarcha ? '' : ' · pendiente de trabajar'}`}
-            onPointerEnter={() => c.setEncima(id)} onPointerLeave={() => c.setEncima(null)}
-            className={`luz5-marcador pointer-events-auto flex items-center gap-1 whitespace-nowrap rounded-full border-2 py-0.5 pl-0.5 pr-2 text-[11px] font-black leading-none shadow-[0_3px_10px_rgb(0_0_0/0.3)] transition-[transform,background-color] duration-200 ${enMarcha ? 'border-white' : 'border-dashed border-white/90'} ${encendido || elegido ? 'z-10 scale-110 bg-[rgb(252_228_56)] text-[rgb(46_34_92)]' : enMarcha ? 'bg-[rgb(46_34_92)] text-white' : 'bg-slate-500/95 text-white'}`}>
-            <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full ${encendido || elegido ? 'bg-[rgb(46_34_92)] text-[rgb(252_228_56)]' : enMarcha ? 'bg-[rgb(252_228_56)] text-[rgb(46_34_92)]' : 'bg-white/90 text-slate-600'}`}>
-              <Icono className="h-3 w-3" strokeWidth={2.75} />
-            </span>
-            {area ? NOMBRE_AREA[area] : etiqueta}
-          </button>
-          <span aria-hidden className={`mt-1 whitespace-nowrap rounded-full bg-white/95 px-2 py-0.5 text-[11px] font-black text-[rgb(46_34_92)] shadow transition-opacity duration-200 ${c.encima === id || elegido ? 'opacity-100' : 'opacity-0'}`}>
-            {etiqueta}{!enMarcha && <span className="ml-1 font-bold text-slate-500">· pendiente</span>}
-          </span>
-        </div>
-      </Html>
     </group>
   );
 }
 
 // ── Materials ──
 const mats = new Map<string, THREE.MeshStandardMaterial>();
+/** A colour toned down: 22 % less saturation, so a scene of bright primaries reads as a place, not a toy. */
+export function suave(color: string) {
+  const c = new THREE.Color(color), hsl = { h: 0, s: 0, l: 0 };
+  c.getHSL(hsl);
+  return c.setHSL(hsl.h, hsl.s * 0.78, Math.min(0.94, hsl.l * 0.97 + 0.01));
+}
 export function mat(color: string, extra: Partial<THREE.MeshStandardMaterialParameters> = {}) {
   const k = color + JSON.stringify(extra);
   let m = mats.get(k);
-  if (!m) { m = new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0, flatShading: true, ...extra }); mats.set(k, m); }
+  if (!m) { m = new THREE.MeshStandardMaterial({ roughness: 0.82, metalness: 0, flatShading: false, ...extra, color: suave(color) }); mats.set(k, m); }
   return m;
 }
 export const COLORES = {
-  hierba: '#86b85a', hierba2: '#78a94e', tierra: '#a37b52', tierraOscura: '#7a5a3a', camino: '#d8c19a', blanco: '#f3efe6', tejado: '#8b8f94',
-  madera: '#9c6b43', pino: '#3f7a4a', pino2: '#4f8d55', olivo: '#8aa37a', panel: '#22355e', marco: '#c9ced6', amarillo: '#f2c230', rojo: '#d94b3d',
+  hierba: '#7f9f58', hierba2: '#71914d', tierra: '#8f6c4c', tierraOscura: '#6a5038', camino: '#cdb896', blanco: '#efe9dd', tejado: '#7f858c',
+  madera: '#8a6244', pino: '#2f5a3a', pino2: '#3c6b45', olivo: '#8a9c78', panel: '#1d2f52', marco: '#c9ced6', amarillo: '#e6b93a', rojo: '#c4483c',
+  agua: '#4a86a8',
 };
+
+// ── Textures made here, not downloaded: the grain of grass and soil, a soft cloud ──
+const texturas = new Map<string, THREE.Texture>();
+function lienzo(n: number, pintar: (g: CanvasRenderingContext2D, n: number) => void) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = n;
+  pintar(cv.getContext('2d')!, n);
+  return cv;
+}
+const azar = (semilla: number) => { let s = semilla; return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; };
+/** Grass, soil or field: a base colour with soft blotches and fine speckles, tiling. */
+export function grano(base: string, repetir: number, semilla = 7) {
+  const k = `${base}|${repetir}|${semilla}`;
+  let t = texturas.get(k);
+  if (t) return t;
+  const r = azar(semilla), c = suave(base);
+  const cv = lienzo(256, (g, n) => {
+    g.fillStyle = `#${c.getHexString()}`; g.fillRect(0, 0, n, n);
+    for (let i = 0; i < 46; i++) {
+      const x = r() * n, y = r() * n, rad = 12 + r() * 46, claro = r() > 0.5;
+      for (const [dx, dy] of [[0, 0], [n, 0], [-n, 0], [0, n], [0, -n]]) {
+        const gr = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, rad);
+        gr.addColorStop(0, claro ? 'rgba(255,255,230,0.10)' : 'rgba(20,30,10,0.12)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = gr; g.fillRect(x + dx - rad, y + dy - rad, rad * 2, rad * 2);
+      }
+    }
+    for (let i = 0; i < 5200; i++) {
+      const v = r();
+      g.fillStyle = v > 0.5 ? `rgba(255,255,220,${0.05 + r() * 0.12})` : `rgba(10,20,5,${0.06 + r() * 0.14})`;
+      g.fillRect(Math.floor(r() * n), Math.floor(r() * n), 1 + Math.floor(r() * 2), 1 + Math.floor(r() * 2));
+    }
+  });
+  t = new THREE.CanvasTexture(cv);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repetir, repetir); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  texturas.set(k, t);
+  return t;
+}
+const matsTex = new Map<string, THREE.MeshStandardMaterial>();
+/** A material with a grain: the ground of every map. `repetir` tiles per UV unit. */
+export function matGrano(base: string, repetir: number, semilla = 7) {
+  const k = `${base}|${repetir}|${semilla}`;
+  let m = matsTex.get(k);
+  if (!m) { m = new THREE.MeshStandardMaterial({ map: grano(base, repetir, semilla), roughness: 0.95 }); matsTex.set(k, m); }
+  return m;
+}
+function texturaNube() {
+  let t = texturas.get('nube');
+  if (t) return t;
+  const cv = lienzo(128, (g, n) => {
+    const gr = g.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2);
+    gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.45, 'rgba(255,255,255,0.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, n, n);
+  });
+  t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+  texturas.set('nube', t);
+  return t;
+}
 
 // ── Ground ──
 export function Isla({ radio, alto = 5 }: { radio: number; alto?: number }) {
   return (
     <group>
-      <mesh position={[0, -alto / 2 - 0.01, 0]} receiveShadow castShadow material={mat(COLORES.tierra)}>
-        <cylinderGeometry args={[radio, radio * 0.86, alto, 48, 1]} />
+      <mesh position={[0, -alto / 2 - 0.01, 0]} receiveShadow castShadow material={matGrano(COLORES.tierra, 3, 11)}>
+        <cylinderGeometry args={[radio, radio * 0.86, alto, 72, 1]} />
       </mesh>
       <mesh position={[0, -alto - 1.2, 0]} material={mat(COLORES.tierraOscura)}>
-        <coneGeometry args={[radio * 0.86, 4, 48]} />
+        <coneGeometry args={[radio * 0.86, 4, 72]} />
       </mesh>
-      <mesh rotation-x={-Math.PI / 2} position={[0, 0.01, 0]} receiveShadow material={mat(COLORES.hierba)}>
-        <circleGeometry args={[radio, 64]} />
+      <mesh rotation-x={-Math.PI / 2} position={[0, 0.01, 0]} receiveShadow material={matGrano(COLORES.hierba, Math.max(2, radio / 7))}>
+        <circleGeometry args={[radio, 96]} />
       </mesh>
     </group>
   );
@@ -179,13 +224,13 @@ export function Tejado2({ ancho, fondo, alto, color = COLORES.tejado, y }: { anc
   }, [ancho, fondo, alto]);
   return <mesh geometry={forma} position={[0, y, 0]} castShadow material={mat(color)} />;
 }
-export function Ventanas({ ancho, fondo, pisos, alto, color = '#3d5a80' }: { ancho: number; fondo: number; pisos: number; alto: number; color?: string }) {
+export function Ventanas({ ancho, fondo, pisos, alto, color = '#2f4255' }: { ancho: number; fondo: number; pisos: number; alto: number; color?: string }) {
   const out: ReactNode[] = [];
   const porPiso = Math.max(1, Math.floor(ancho / 2.4));
   for (let p = 0; p < pisos; p++) for (let k = 0; k < porPiso; k++) {
     const x = -ancho / 2 + (k + 0.5) * (ancho / porPiso), y = (p + 0.55) * (alto / pisos);
-    out.push(<mesh key={`f${p}${k}`} position={[x, y, fondo / 2 + 0.03]} material={mat(color, { roughness: 0.3, metalness: 0.2 })}><boxGeometry args={[0.9, 1.05, 0.06]} /></mesh>);
-    out.push(<mesh key={`b${p}${k}`} position={[x, y, -fondo / 2 - 0.03]} material={mat(color, { roughness: 0.3, metalness: 0.2 })}><boxGeometry args={[0.9, 1.05, 0.06]} /></mesh>);
+    out.push(<mesh key={`f${p}${k}`} position={[x, y, fondo / 2 + 0.03]} material={mat(color, { roughness: 0.12, metalness: 0.45 })}><boxGeometry args={[0.9, 1.05, 0.06]} /></mesh>);
+    out.push(<mesh key={`b${p}${k}`} position={[x, y, -fondo / 2 - 0.03]} material={mat(color, { roughness: 0.12, metalness: 0.45 })}><boxGeometry args={[0.9, 1.05, 0.06]} /></mesh>);
   }
   return <>{out}</>;
 }
@@ -236,8 +281,8 @@ export function Humo({ en, cantidad = 5, color = '#e9e6e0' }: { en: [number, num
   });
   return <>{Array.from({ length: cantidad }, (_, i) => (
     <mesh key={i} ref={el => { refs.current[i] = el; }}>
-      <icosahedronGeometry args={[0.6, 0]} />
-      <meshStandardMaterial color={color} transparent opacity={0.6} flatShading depthWrite={false} />
+      <sphereGeometry args={[0.6, 10, 8]} />
+      <meshStandardMaterial color={color} transparent opacity={0.5} roughness={1} depthWrite={false} />
     </mesh>
   ))}</>;
 }
@@ -248,29 +293,46 @@ export function LuzParpadeo({ en, color = '#ff3b30' }: { en: [number, number, nu
 }
 
 // ── Plants ──
+/** A conifer: a trunk and four layered, faceted tiers, slightly irregular. */
 export function Pino({ en, s = 1 }: { en: [number, number, number]; s?: number }) {
+  const k = Math.abs(Math.sin(en[0] * 12.9898 + en[2] * 78.233));
+  const verdes = ['#2b5236', '#335d3c', '#2f5a3a', '#3a6844'];
   return (
-    <group position={en} scale={s}>
-      <mesh position={[0, 0.7, 0]} castShadow material={mat(COLORES.madera)}><cylinderGeometry args={[0.18, 0.25, 1.4, 6]} /></mesh>
-      <mesh position={[0, 2.4, 0]} castShadow material={mat(COLORES.pino)}><coneGeometry args={[1.5, 2.6, 7]} /></mesh>
-      <mesh position={[0, 3.6, 0]} castShadow material={mat(COLORES.pino2)}><coneGeometry args={[1.1, 2, 7]} /></mesh>
+    <group position={en} scale={s} rotation-y={k * 6.28}>
+      <mesh position={[0, 0.8, 0]} castShadow material={mat('#5d4532')}><cylinderGeometry args={[0.13, 0.22, 1.6, 8]} /></mesh>
+      {[[1.55, 1.7, 1.9], [1.25, 1.55, 2.75], [0.95, 1.35, 3.5], [0.6, 1.1, 4.15]].map(([r, h, y], i) => (
+        <mesh key={i} position={[0, y, 0]} rotation-y={i * 0.6} castShadow receiveShadow material={mat(verdes[(i + Math.floor(k * 4)) % 4], { flatShading: true, roughness: 0.9 })}>
+          <coneGeometry args={[r * (0.92 + k * 0.16), h, 9]} />
+        </mesh>
+      ))}
     </group>
   );
 }
-/** A round-crowned tree: olive (grey-green), almond, fruit (with dots of fruit). */
+/** A broad-leaved tree: olive (grey-green), almond, fruit. A clustered crown, not a ball. */
 export function Arbol({ en, s = 1, color = COLORES.olivo, fruta }: { en: [number, number, number]; s?: number; color?: string; fruta?: string }) {
+  const k = Math.abs(Math.sin(en[0] * 4.1 + en[2] * 9.7));
   return (
-    <group position={en} scale={s}>
-      <mesh position={[0, 0.6, 0]} castShadow material={mat('#7d5b3e')}><cylinderGeometry args={[0.16, 0.24, 1.2, 6]} /></mesh>
-      <mesh position={[0, 1.75, 0]} castShadow material={mat(color)}><icosahedronGeometry args={[1.1, 0]} /></mesh>
-      {fruta && [[0.7, 1.9, 0.6], [-0.6, 2.1, 0.5], [0.2, 1.5, -0.9], [-0.4, 2.4, -0.5]].map((p, i) => (
-        <mesh key={i} position={p as [number, number, number]} material={mat(fruta, { flatShading: false })}><sphereGeometry args={[0.16, 8, 6]} /></mesh>
+    <group position={en} scale={s} rotation-y={k * 6.28}>
+      <mesh position={[0, 0.65, 0]} rotation-z={0.06} castShadow material={mat('#6b5240')}><cylinderGeometry args={[0.11, 0.2, 1.3, 7]} /></mesh>
+      <mesh position={[0.18, 1.3, 0]} rotation-z={-0.5} material={mat('#6b5240')}><cylinderGeometry args={[0.05, 0.08, 0.8, 5]} /></mesh>
+      {[[0, 1.9, 0, 0.82], [0.55, 1.65, 0.25, 0.6], [-0.5, 1.7, -0.2, 0.62], [0.1, 2.35, -0.35, 0.55], [-0.15, 1.55, 0.55, 0.5]].map(([x, y, z, r], i) => (
+        <mesh key={i} position={[x, y, z]} castShadow receiveShadow material={mat(color, { roughness: 0.95 })}>
+          <icosahedronGeometry args={[r * (0.9 + k * 0.2), 1]} />
+        </mesh>
+      ))}
+      {fruta && [[0.7, 1.8, 0.55], [-0.6, 2, 0.45], [0.25, 1.45, -0.85], [-0.35, 2.35, -0.5]].map((p, i) => (
+        <mesh key={i} position={p as [number, number, number]} material={mat(fruta)}><sphereGeometry args={[0.12, 8, 6]} /></mesh>
       ))}
     </group>
   );
 }
 export function Arbusto({ en, s = 1 }: { en: [number, number, number]; s?: number }) {
-  return <mesh position={[en[0], en[1] + 0.45 * s, en[2]]} scale={s} castShadow material={mat('#5f9a4f')}><icosahedronGeometry args={[0.7, 0]} /></mesh>;
+  return (
+    <group position={en} scale={s}>
+      <mesh position={[0, 0.4, 0]} castShadow material={mat('#557f45', { roughness: 0.95 })}><icosahedronGeometry args={[0.62, 1]} /></mesh>
+      <mesh position={[0.45, 0.3, 0.15]} castShadow material={mat('#62894d', { roughness: 0.95 })}><icosahedronGeometry args={[0.42, 1]} /></mesh>
+    </group>
+  );
 }
 
 // ── Vehicles ──
@@ -313,26 +375,30 @@ export function EnRuta({ puntos, velocidad = 4, desfase = 0, y = 0, children }: 
   });
   return <group ref={g}>{children}</group>;
 }
-/** A little person: body, head, a bob as they walk. */
-export function Persona({ color = '#e07a5f', piel = '#f1c9a5' }: { color?: string; piel?: string }) {
+/** A person: legs, torso, head and hair, in muted clothes; a slight step as they walk. */
+export function Persona({ color = '#e07a5f', piel = '#e8bf9c' }: { color?: string; piel?: string }) {
   const g = useRef<THREE.Group>(null);
-  useFrame(({ clock }) => { if (g.current) g.current.position.y = Math.abs(Math.sin(clock.elapsedTime * 7 + color.length)) * 0.12; });
+  useFrame(({ clock }) => { if (g.current) g.current.position.y = Math.abs(Math.sin(clock.elapsedTime * 6 + color.length)) * 0.05; });
   return (
-    <group ref={g}>
-      <mesh position={[0, 0.65, 0]} castShadow material={mat(color)}><capsuleGeometry args={[0.28, 0.6, 4, 8]} /></mesh>
-      <mesh position={[0, 1.35, 0]} castShadow material={mat(piel, { flatShading: false })}><sphereGeometry args={[0.26, 12, 10]} /></mesh>
+    <group ref={g} scale={0.92}>
+      {[-0.11, 0.11].map(z => <mesh key={z} position={[0, 0.38, z]} castShadow material={mat('#3b3f4a')}><cylinderGeometry args={[0.08, 0.07, 0.76, 6]} /></mesh>)}
+      <mesh position={[0, 0.98, 0]} castShadow material={mat(color)}><capsuleGeometry args={[0.2, 0.42, 4, 10]} /></mesh>
+      <mesh position={[0, 1.5, 0]} castShadow material={mat(piel)}><sphereGeometry args={[0.15, 14, 12]} /></mesh>
+      <mesh position={[-0.02, 1.56, 0]} material={mat('#4a3426')}><sphereGeometry args={[0.155, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2.3]} /></mesh>
     </group>
   );
 }
 
 // ── Sky ──
+/** A cloud: soft billboards, drifting slowly. */
 export function Nube({ en, s = 1, velocidad = 0.6, radio = 60 }: { en: [number, number, number]; s?: number; velocidad?: number; radio?: number }) {
   const g = useRef<THREE.Group>(null);
+  const material = useMemo(() => new THREE.SpriteMaterial({ map: texturaNube(), transparent: true, depthWrite: false, opacity: 0.9, fog: false }), []);
   useFrame(({ clock }) => { if (g.current) g.current.position.x = ((en[0] + clock.elapsedTime * velocidad + radio) % (radio * 2)) - radio; });
   return (
     <group ref={g} position={en} scale={s}>
-      {[[0, 0, 0, 2.2], [2, -0.3, 0.4, 1.6], [-2, -0.4, -0.2, 1.5], [0.8, 0.8, -0.3, 1.4]].map(([x, y, z, r], i) => (
-        <mesh key={i} position={[x, y, z]} material={mat('#ffffff', { roughness: 1 })}><icosahedronGeometry args={[r, 1]} /></mesh>
+      {[[0, 0, 0, 6], [3.4, -0.4, 0.5, 4.6], [-3.2, -0.5, -0.3, 4.4], [1.2, 1, -0.4, 4.2], [-1.4, 0.8, 0.6, 3.8], [5.6, -0.7, 0, 3.2]].map(([x, y, z, r], i) => (
+        <sprite key={i} position={[x, y, z]} scale={[r, r * 0.62, 1]} material={material} />
       ))}
     </group>
   );
