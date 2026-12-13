@@ -14221,3 +14221,9 @@ personas… van apareciendo ramas… energía… movilidad… economía… comun
   - Look: a lilac-to-cream sky, Khronos neutral tone mapping (ACES greyed it), the outline no longer drawn through
     what stands in front, an adult figure on a purple cushion for the individual, a finer planet with blended coasts
     and a plain gold ring.
+- Round 3 of the evaluator (scores 7–8 of 10, from 4–7 in round 1), applied: the planet's land, sea, coast, desert and
+  snow are now decided per pixel in a shader from the same waves as the relief (smooth coasts instead of steps the
+  size of a triangle); smoke as soft fading puffs, not lit spheres; the white model on a cool base with darker edges;
+  labels never on their own dot and no line within 10 px of another label's dot; the phone hint's hand keeps its size;
+  the legend's «pendiente» outline at 4.6:1; the individual's legs tapered with feet; the family's router and dish
+  visible. The capture script taps on phones: a mouse click there produced a hover highlight phones never get.

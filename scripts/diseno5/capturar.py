@@ -76,14 +76,16 @@ def capturar(destino: pathlib.Path):
                 pg.screenshot(path=str(destino / f'{tag}-{nombre}.png'))
                 informe.append(f'{tag}-{nombre}: {pg.evaluate(MEDIR)}')
             foto('01-aldea')
-            pg.locator('.luz5-marcador[data-area=energia]').click(); pg.wait_for_timeout(2500)
+            energia = pg.locator('.luz5-marcador[data-area=energia]')
+            (energia.tap() if movil else energia.click()); pg.wait_for_timeout(2500)
             foto('02-aldea-energia')
             if movil:
                 pg.screenshot(path=str(destino / f'{tag}-03-panel-completo.png'), full_page=True)
             pg.keyboard.press('Escape'); pg.wait_for_timeout(800)
             pg.evaluate("document.querySelector('[data-ancla=proyectos]').scrollIntoView()"); pg.wait_for_timeout(800)
             for i, e in enumerate(['Individuo', 'Pueblo', 'Ciudad', 'Planeta'] if movil else ['Individuo', 'Familia', 'Pueblo', 'Ciudad', 'País', 'Continente', 'Planeta']):
-                pg.locator('nav[aria-label=Escala] button', has_text=e).click(); pg.wait_for_timeout(6000)
+                boton = pg.locator('nav[aria-label=Escala] button', has_text=e)
+                (boton.tap() if movil else boton.click()); pg.wait_for_timeout(6000)
                 foto(f'{10 + i:02d}-{e.lower().replace("í", "i")}')
             pg.close()
         b.close()
