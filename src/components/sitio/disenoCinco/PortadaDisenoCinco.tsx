@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement } from 'react';
+import { memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { CameraControls, CameraControlsImpl, Environment, Lightformer } from '@react-three/drei';
 import { EffectComposer, N8AO, Outline, Selection, ToneMapping } from '@react-three/postprocessing';
@@ -75,7 +75,19 @@ const VISTA: Record<IdEscala, Vista> = {
   continente: { pos: [276, 252, 328], cerca: 90, lejos: 820, sombra: 230, niebla: [800, 1500] },
   planeta: { pos: [0, 36, 150], cerca: 55, lejos: 320, sombra: 45, espacio: true },
 };
-const CIELO = '#cfe7f6', ESPACIO = '#0b1026';
+// Round 1 of the evaluator (2026-12-13): the cold grey-blue sky had nothing to do with the purple and gold column.
+// A soft lilac at the top fading to cream at the horizon ties the two halves together.
+const CIELO = '#f1ebf2', ESPACIO = '#0b1026';
+let cieloTextura: THREE.Texture | null = null;
+function cielo() {
+  if (cieloTextura) return cieloTextura;
+  const cv = document.createElement('canvas'); cv.width = 4; cv.height = 256;
+  const g = cv.getContext('2d')!, gr = g.createLinearGradient(0, 0, 0, 256);
+  gr.addColorStop(0, '#e4dcf4'); gr.addColorStop(0.55, '#f1ebf2'); gr.addColorStop(1, '#fbf5e8');
+  g.fillStyle = gr; g.fillRect(0, 0, 4, 256);
+  cieloTextura = new THREE.CanvasTexture(cv); cieloTextura.colorSpace = THREE.SRGBColorSpace;
+  return cieloTextura;
+}
 
 type Mando = { inicio: () => void; zoom: (k: number) => void };
 
@@ -83,9 +95,10 @@ type Mando = { inicio: () => void; zoom: (k: number) => void };
 function Camara({ escala, mando }: { escala: IdEscala; mando: React.MutableRefObject<Mando | null> }) {
   const ref = useRef<CameraControls>(null);
   const { gl, size } = useThree();
-  // A portrait screen sees less sideways: start farther, so the whole world fits across.
+  // A portrait screen sees less sideways: start farther, so the whole world fits across. When the map's shape changes
+  // (on a phone, choosing an area halves its height) the world is framed again, once, without travelling.
   const aspecto = size.width / Math.max(1, size.height);
-  const lejos = aspecto < 1 ? Math.min(1.8, 0.8 / aspecto) : 1;
+  const lejos = Math.round((aspecto < 1 ? Math.min(1.8, Math.max(1, 0.8 / aspecto)) : 1) * 20) / 20;
   const v = VISTA[escala];
   const pos = v.pos.map(n => n * lejos) as [number, number, number];
   useEffect(() => {
@@ -131,11 +144,13 @@ function Desplazar({ px }: { px: number }) {
 const ESCENA: Record<IdEscala, () => ReactElement> = {
   individuo: Individuo3D, familia: Familia3D, aldea: Aldea3D, pueblo: Pueblo3D, ciudad: Ciudad3D, pais: Pais3D, continente: Continente3D, planeta: Planeta3D,
 };
-function Mundo({ escala, suave }: { escala: IdEscala; suave: boolean }) {
+/** Memoised: the world must not re-render when an area is chosen. A re-render re-ran the environment's one-off cube
+ *  render, which left a transparent band across the map on the next frame (seen 2026-12-13 on a phone-sized screen). */
+const Mundo = memo(function Mundo({ escala, suave }: { escala: IdEscala; suave: boolean }) {
   const v = VISTA[escala], s = v.sombra, Escena = ESCENA[escala];
   return (
     <>
-      <color attach="background" args={[v.espacio ? ESPACIO : CIELO]} />
+      {v.espacio ? <color attach="background" args={[ESPACIO]} /> : <primitive attach="background" object={cielo()} />}
       {v.niebla && <fog attach="fog" args={[CIELO, v.niebla[0], v.niebla[1]]} />}
       {/* Light from an environment made here (no picture downloaded): a bright sky overhead, a cool horizon, a warm
           side. It gives every surface soft fill light and glass, water and panels their reflections. */}
@@ -153,14 +168,14 @@ function Mundo({ escala, suave }: { escala: IdEscala; suave: boolean }) {
       <Escena />
     </>
   );
-}
+});
 
-/** Lays out the areas' labels every frame, in screen pixels: each wants to sit just above its piece, with a short line
- *  and a dot down to it; where two would overlap, or one would fall under the menu, the scale card or the zoom buttons,
- *  they are pushed apart along the shorter way out, a few pixels at a time, until nothing overlaps. The camera is still,
- *  so the result is the same frame after frame and nothing trembles. */
+/** Lays out the areas' labels every frame, in screen pixels: each stands on one visible, still piece of its area, with
+ *  a short line and a dot down to it. Labels are placed one by one (the chosen area first, then top to bottom) in the
+ *  nearest free spot, never on another label, on a control or on another label's dot. The camera is still, so the
+ *  layout is the same frame after frame and nothing trembles. */
 function ColocarEtiquetas({ anclas, posiciones, etiquetas, lineas, aviso, encima, derecha, obstaculos, caja }: {
-  anclas: Partial<Record<IdArea, string>>;
+  anclas: Partial<Record<IdArea, string[]>>;
   posiciones: React.MutableRefObject<Map<string, Ancla>>;
   etiquetas: React.MutableRefObject<Partial<Record<IdArea, HTMLButtonElement | null>>>;
   lineas: React.MutableRefObject<Partial<Record<IdArea, SVGGElement | null>>>;
@@ -183,45 +198,75 @@ function ColocarEtiquetas({ anclas, posiciones, etiquetas, lineas, aviso, encima
     });
     type Item = { a: IdArea; el: HTMLButtonElement; ax: number; ay: number; x: number; y: number; w: number; h: number };
     const items: Item[] = [];
-    for (const a of ORDEN_AREAS) {
-      const el = etiquetas.current[a], ln = lineas.current[a], id = anclas[a];
-      const info = id ? posiciones.current.get(id) : undefined;
-      if (!el || !info) { ocultar(el); ocultar(ln); continue; }
+    // Which piece each label stands on: the first of its area's pieces that stands still (a moving bus or velomóvil
+    // makes a poor anchor: round 1 found «Movilidad» pointing at a roof), and not already taken by another area.
+    // Where each candidate piece falls on screen (or null when it is behind the globe, off the map or under the column).
+    const proyectar = (id: string) => {
+      const info = posiciones.current.get(id);
+      if (!info) return null;
       v.copy(info.pos).project(camera);
       const ax = (v.x + 1) / 2 * W, ay = (1 - v.y) / 2 * H;
       const detras = info.normal ? visto.copy(camera.position).sub(info.pos).normalize().dot(info.normal) < 0.1 : false;
-      if (v.z > 1 || detras || ax < -10 || ax > W - derecha + 10 || ay < 40 || ay > H + 10) { ocultar(el); ocultar(ln); continue; }
-      const w = el.offsetWidth, h = el.offsetHeight;
-      items.push({ a, el, ax, ay, x: ax - w / 2, y: ay - h - 10, w, h });
-    }
-    const limitar = (it: Item) => {
-      it.x = Math.max(8, Math.min(W - derecha - it.w - 8, it.x));
-      it.y = Math.max(8, Math.min(H - it.h - 8, it.y));
+      if (v.z > 1 || detras || ax < 12 || ax > W - derecha - 12 || ay < 70 || ay > H - 12) return null;
+      return { ax, ay, movil: info.movil };
     };
-    items.forEach(limitar);
-    for (let vuelta = 0; vuelta < 60; vuelta++) {
-      let movido = false;
-      for (let i = 0; i < items.length; i++) {
-        const p = items[i];
-        for (const f of fijos) {
-          const ox = Math.min(p.x + p.w, f.x + f.w) - Math.max(p.x, f.x) + margen, oy = Math.min(p.y + p.h, f.y + f.h) - Math.max(p.y, f.y) + margen;
-          if (ox > margen && oy > margen) {
-            movido = true;
-            if (oy <= ox) p.y += p.y + p.h / 2 < f.y + f.h / 2 ? -oy : oy; else p.x += p.x + p.w / 2 < f.x + f.w / 2 ? -ox : ox;
-            limitar(p);
-          }
-        }
-        for (let j = i + 1; j < items.length; j++) {
-          const q = items[j];
-          const ox = Math.min(p.x + p.w, q.x + q.w) - Math.max(p.x, q.x) + margen, oy = Math.min(p.y + p.h, q.y + q.h) - Math.max(p.y, q.y) + margen;
-          if (ox <= margen || oy <= margen) continue;
-          movido = true;
-          if (oy <= ox) { const s = p.y + p.h / 2 <= q.y + q.h / 2 ? -1 : 1; p.y += s * oy / 2; q.y -= s * oy / 2; }
-          else { const s = p.x + p.w / 2 <= q.x + q.w / 2 ? -1 : 1; p.x += s * ox / 2; q.x -= s * ox / 2; }
-          limitar(p); limitar(q);
+    // Which piece each label stands on: one that is on screen, stands still (round 1 found «Movilidad» pointing at a
+    // roof because its bus had driven on) and is not taken by another area; failing that, any one on screen.
+    const usadas = new Set<string>();
+    for (const a of ORDEN_AREAS) {
+      const el = etiquetas.current[a], ln = lineas.current[a];
+      const cand = (anclas[a] || []).map(id => ({ id, p: proyectar(id) })).filter(c => c.p) as Array<{ id: string; p: { ax: number; ay: number; movil: boolean } }>;
+      const c = cand.find(x => !usadas.has(x.id) && !x.p.movil) || cand.find(x => !usadas.has(x.id)) || cand[0];
+      if (!el || !c) { ocultar(el); ocultar(ln); continue; }
+      usadas.add(c.id);
+      items.push({ a, el, ax: c.p.ax, ay: c.p.ay, x: 0, y: 0, w: el.offsetWidth, h: el.offsetHeight });
+    }
+    // Greedy placement, the chosen area first and then top to bottom: each label takes the free spot nearest to «just
+    // above its piece», trying a ring of positions further and further out. A spot is free when it is inside the map,
+    // touches no label already placed, no control (menu, card, buttons) and no other label's dot. Deterministic, so a
+    // still camera gives a still layout, and with any free room left nothing overlaps.
+    const libre = (x: number, y: number, w: number, h: number, puestos: Array<{ x: number; y: number; w: number; h: number }>) => {
+      if (x < 8 || y < 8 || x + w > W - derecha - 8 || y + h > H - 8) return false;
+      for (const r of puestos) if (x < r.x + r.w + margen && r.x < x + w + margen && y < r.y + r.h + margen && r.y < y + h + margen) return false;
+      return true;
+    };
+    const orden = [...items].sort((p, q) => (Number(q.el.getAttribute('aria-pressed') === 'true') - Number(p.el.getAttribute('aria-pressed') === 'true')) || p.ay - q.ay);
+    const puestos: Array<{ x: number; y: number; w: number; h: number }> = [...fijos];
+    const rayas: Array<[number, number, number, number]> = [];
+    // Does the segment a→b cross the rectangle r (shrunk by 1 px)? Liang–Barsky clipping.
+    const cruza = (x1: number, y1: number, x2: number, y2: number, r: { x: number; y: number; w: number; h: number }) => {
+      let t0 = 0, t1 = 1; const dx = x2 - x1, dy = y2 - y1;
+      for (const [p, q] of [[-dx, x1 - (r.x + 1)], [dx, r.x + r.w - 1 - x1], [-dy, y1 - (r.y + 1)], [dy, r.y + r.h - 1 - y1]] as Array<[number, number]>) {
+        if (p === 0) { if (q < 0) return false; continue; }
+        const t = q / p;
+        if (p < 0) { if (t > t1) return false; if (t > t0) t0 = t; } else { if (t < t0) return false; if (t < t1) t1 = t; }
+      }
+      return t0 < t1;
+    };
+    const etiquetasPuestas: Array<{ x: number; y: number; w: number; h: number }> = [];
+    for (const it of orden) {
+      const otrosPuntos = items.filter(q => q !== it).map(q => ({ x: q.ax - 8, y: q.ay - 8, w: 16, h: 16 }));
+      const ocupado = [...puestos, ...otrosPuntos];
+      const x0 = it.ax - it.w / 2, y0 = it.ay - it.h - 22;
+      let mejor: { x: number; y: number } | null = null;
+      buscar: for (let paso = 0; paso <= 14; paso++) {
+        const d = paso * 14;
+        const intentos: Array<[number, number]> = paso === 0 ? [[0, 0]] : [[0, -d], [0, d + it.h + 22], [-d - it.w / 2, -it.h / 2], [d + it.w / 2, -it.h / 2], [-d, -d], [d, -d], [-d, d], [d, d]];
+        for (const [dx, dy] of intentos) {
+          const x = Math.round(x0 + dx), y = Math.round(y0 + dy);
+          if (!libre(x, y, it.w, it.h, ocupado)) continue;
+          const bx = x + it.w / 2, by = it.ay < y ? y : y + it.h;
+          if (etiquetasPuestas.some(r => cruza(it.ax, it.ay, bx, by, r))) continue;
+          const caja = { x, y, w: it.w, h: it.h };
+          if (rayas.some(([x1, y1, x2, y2]) => cruza(x1, y1, x2, y2, caja))) continue;
+          mejor = { x, y }; break buscar;
         }
       }
-      if (!movido) break;
+      if (!mejor) mejor = { x: Math.max(8, Math.min(W - derecha - it.w - 8, x0)), y: Math.max(8, Math.min(H - it.h - 8, y0)) };
+      it.x = mejor.x; it.y = mejor.y;
+      puestos.push({ x: it.x, y: it.y, w: it.w, h: it.h });
+      etiquetasPuestas.push({ x: it.x, y: it.y, w: it.w, h: it.h });
+      rayas.push([it.ax, it.ay, it.x + it.w / 2, it.ay < it.y ? it.y : it.y + it.h]);
     }
     for (const it of items) {
       const t = `translate(${it.x.toFixed(1)}px, ${it.y.toFixed(1)}px)`;
@@ -288,19 +333,23 @@ function hayWebGL() {
   try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; }
 }
 
-export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, enlacePersona, logo, marca }: {
+export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, enlacePersona, logo, marca, participa }: {
   portada?: DatosPortada | null;
   personas?: PersonaMapa[] | null;
   enlaceProyecto: (p: ProyectoPortada) => string;
   enlacePersona: (id: string) => string;
   logo?: string | null;
   marca?: string;
+  /** Where «Participa» leads (the site's own setting), for «Quiero ayudar con esto» under each pending solution. */
+  participa?: string | null;
 }) {
   const [escala, setEscala] = useState<IdEscala>('aldea');
   const [area, setArea] = useState<IdArea | null>(null);
   const [pieza, setPieza] = useState<string | null>(null);
   const [encima, setEncima] = useState<string | null>(null);
   const [areaEncima, setAreaEncima] = useState<IdArea | null>(null);
+  const menu = useRef<HTMLOListElement>(null);
+  const [masMenu, setMasMenu] = useState({ izq: false, der: false });
   const posiciones = useRef(new Map<string, Ancla>());
   const etiquetas = useRef<Partial<Record<IdArea, HTMLButtonElement | null>>>({});
   const lineas = useRef<Partial<Record<IdArea, SVGGElement | null>>>({});
@@ -339,11 +388,10 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
   // One label per area (2026-12-13): it stands on one piece of the area, a different piece for each area when there is
   // one, so two names are never asked to sit on the same spot.
   const anclas = useMemo(() => {
-    const usadas = new Set<string>(), out: Partial<Record<IdArea, string>> = {};
+    const out: Partial<Record<IdArea, string[]>> = {};
     for (const a of ORDEN_AREAS) {
-      const piezas = CONTENIDO[escala][a].soluciones.map(x => x.pieza).filter(Boolean) as string[];
-      const p = piezas.find(x => !usadas.has(x)) || piezas[0];
-      if (p) { out[a] = p; usadas.add(p); }
+      const d = CONTENIDO[escala][a];
+      out[a] = [...new Set([d.ancla, ...d.soluciones.map(x => x.pieza)].filter(Boolean) as string[])];
     }
     return out;
   }, [escala]);
@@ -353,14 +401,13 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
     const suyas = areasDePieza(escala, id);
     setArea(a => (a && suyas.includes(a) ? a : suyas[0] || null));
   }, [escala]);
-  const elegirArea = (a: IdArea | null) => { setTocado(true); setArea(a); setPieza(null); };
+  const elegirArea = (a: IdArea | null) => {
+    setTocado(true); setArea(a); setPieza(null); setEncima(null); setAreaEncima(null);
+    // On a phone the circle is under the map: when an area is chosen there, the map comes back into view so the lit
+    // pieces are seen above the sheet.
+    if (a && !ancho && caja.current && caja.current.getBoundingClientRect().top < -40) caja.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
   const irA = (e: IdEscala) => { setTocado(true); if (e !== escala) posiciones.current.clear(); setEscala(e); setPieza(null); setEncima(null); setAreaEncima(null); };
-  // On a phone the panel is under the map: bring it into view when something is chosen.
-  useEffect(() => {
-    if (!area || ancho || !bajo.current) return;
-    const r = bajo.current.getBoundingClientRect();
-    if (r.top > window.innerHeight * 0.6) bajo.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }, [area, pieza]);
   useEffect(() => {
     if (!area) return;
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { setArea(null); setPieza(null); } };
@@ -372,12 +419,25 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
   const areasEncima = encima ? areasDePieza(escala, encima) : [];
   const anclaEncima = encima ? posiciones.current.get(encima) : undefined;
   const idx = ESCALAS.findIndex(x => x.id === escala);
+  const medirMenu = useCallback(() => {
+    const m = menu.current; if (!m) return;
+    const izq = m.scrollLeft > 2, der = m.scrollLeft < m.scrollWidth - m.clientWidth - 2;
+    setMasMenu(v => (v.izq === izq && v.der === der ? v : { izq, der }));
+  }, []);
+  useEffect(() => {
+    const m = menu.current; if (!m) return;
+    const b = m.querySelector('[aria-current="page"]') as HTMLElement | null;
+    if (b && m.scrollWidth > m.clientWidth) m.scrollTo({ left: b.offsetLeft - m.clientWidth / 2 + b.offsetWidth / 2, behavior: 'smooth' });
+    medirMenu();
+    window.addEventListener('resize', medirMenu);
+    return () => window.removeEventListener('resize', medirMenu);
+  }, [escala, medirMenu]);
   const def = ESCALAS[idx];
   const siguiente = ESCALAS[idx + 1] || null;
   const imagenLogo = logo && /^(https?:|\/)/.test(logo) ? miniatura(logo, 400) : null;
 
   const columnaContenido = area
-    ? <Panel {...{ escala, area, pieza, cargando, proyectosDe, enlaceProyecto, enlacePersona, personas }}
+    ? <Panel {...{ escala, area, pieza, cargando, proyectosDe, enlaceProyecto, enlacePersona, personas }} participa={participa || null}
         volver={() => elegirArea(null)} elegir={elegir} subir={siguiente ? () => irA(siguiente.id) : null} siguiente={siguiente?.nombre || null} />
     : <CirculoAreas escala={escala} elegir={a => elegirArea(a)} logo={imagenLogo} marca={marca || ''} />;
 
@@ -390,7 +450,7 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
 
       {/* THE WORLD, filling the screen */}
       <section ref={caja} data-ancla="proyectos" aria-label="Mapa de soluciones por escala"
-        className="relative ml-[calc(50%-50vw)] h-[calc(100svh-72px)] min-h-[520px] w-screen scroll-mt-[72px] overflow-hidden outline-none"
+        className={`relative ml-[calc(50%-50vw)] w-screen scroll-mt-[72px] overflow-hidden outline-none ${!ancho && area ? 'h-[52svh] min-h-[320px]' : 'h-[calc(100svh-72px)] min-h-[520px]'}`}
         style={{ ...deshacer, background: VISTA[escala].espacio ? ESPACIO : CIELO }}>
         {gl ? (
           <Canvas shadows="percentage" dpr={[1, tactil ? 1.5 : 2]} frameloop={visible ? 'always' : 'never'}
@@ -403,8 +463,9 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
                   <EffectComposer multisampling={tactil ? 0 : 4} autoClear={false}>
                     {/* Contact shadows where things meet the ground and each other: the step from toy to place. */}
                     {!tactil ? <N8AO halfRes screenSpaceRadius aoRadius={26} distanceFalloff={0.4} intensity={2.4} quality="medium" color="#1c2433" /> : <></>}
-                    <Outline blur visibleEdgeColor={0xfce438} hiddenEdgeColor={0xfce438} edgeStrength={8} width={900} />
-                    <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
+                    <Outline blur xRay={false} visibleEdgeColor={0xfce438} hiddenEdgeColor={0xfce438} edgeStrength={8} />
+                    {/* Neutral (Khronos) keeps light colours light; ACES had turned the lilac sky grey (round 2). */}
+                    <ToneMapping mode={ToneMappingMode.NEUTRAL} />
                   </EffectComposer>
                   <Mundo key={escala} escala={escala} suave={tactil} />
                 </Selection>
@@ -436,9 +497,9 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
               const act = area === a || areaEncima === a || areasEncima.includes(a);
               return (
                 <button key={a} type="button" ref={el => { etiquetas.current[a] = el; }} data-area={a}
-                  onClick={() => elegirArea(area === a ? null : a)} onPointerEnter={() => setAreaEncima(a)} onPointerLeave={() => setAreaEncima(null)}
+                  onClick={() => elegirArea(area === a ? null : a)} onPointerEnter={e => { if (e.pointerType === 'mouse') setAreaEncima(a); }} onPointerLeave={() => setAreaEncima(null)}
                   aria-pressed={area === a}
-                  className={`luz5-marcador pointer-events-auto absolute left-0 top-0 whitespace-nowrap rounded-md px-2 py-1 text-[12px] font-bold leading-none tracking-tight shadow-[0_2px_10px_rgb(0_0_0/0.28)] transition-colors sm:text-[13px] ${act ? 'bg-[rgb(252_228_56)] text-[rgb(30_24_60)]' : 'bg-[rgb(30_24_60/0.86)] text-white hover:bg-[rgb(46_34_92)]'}`}
+                  className={`luz5-marcador pointer-events-auto absolute left-0 top-0 whitespace-nowrap rounded-md px-2 py-1 text-[12px] font-bold before:absolute before:-inset-x-1 before:-inset-y-3 before:content-[''] leading-none tracking-tight shadow-[0_2px_10px_rgb(0_0_0/0.28)] transition-colors sm:text-[13px] ${act ? 'bg-[rgb(252_228_56)] text-[rgb(30_24_60)]' : 'bg-[rgb(30_24_60/0.86)] text-white hover:bg-[rgb(46_34_92)]'}`}
                   style={{ visibility: 'hidden' }}>
                   {NOMBRE_AREA[a]}
                 </button>
@@ -453,13 +514,14 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
 
         {/* THE SCALES: the menu along the top */}
         <nav ref={el => { obstaculos.current[2] = el; }} aria-label="Escala" className="absolute inset-x-0 top-0 z-50 flex justify-center px-3 pt-3 sm:px-5 sm:pt-4" style={{ right: ancho ? colW : 0 }}>
-          <ol className="flex max-w-full gap-1 overflow-x-auto rounded-2xl bg-white/90 p-1.5 shadow-lg backdrop-blur [scrollbar-width:none]">
+          <div className="relative max-w-full">
+          <ol ref={menu} onScroll={medirMenu} className="flex max-w-full gap-1 overflow-x-auto rounded-2xl bg-[rgb(252_251_252)] p-1.5 shadow-lg [scrollbar-width:none]">
             {ESCALAS.map((e, i) => {
               const act = e.id === escala;
               return (
                 <li key={e.id} className="shrink-0">
                   <button type="button" onClick={() => irA(e.id)} aria-current={act ? 'page' : undefined}
-                    className={`flex flex-col items-center rounded-xl px-2.5 py-1.5 leading-tight transition-colors 2xl:px-3.5 ${act ? 'bg-[var(--morado)] text-white' : 'text-slate-700 hover:bg-slate-100'}`}>
+                    className={`flex min-h-[44px] flex-col items-center justify-center rounded-xl px-2.5 py-1.5 leading-tight transition-colors lg:min-h-0 2xl:px-3.5 ${act ? 'bg-[var(--morado)] text-white' : 'text-slate-700 hover:bg-slate-100'}`}>
                     <span className="flex items-center gap-1.5 text-[13px] font-black sm:text-sm">
                       <span className={`hidden h-5 w-5 place-items-center rounded-full text-[10px] font-black 2xl:grid ${act ? 'bg-[var(--amarillo)] text-[var(--morado)]' : 'bg-slate-100 text-slate-500'}`}>{i + 1}</span>
                       {e.nombre}
@@ -470,25 +532,38 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
               );
             })}
           </ol>
+          {masMenu.izq && <span aria-hidden className="pointer-events-none absolute inset-y-0 left-0 flex w-[52px] items-center rounded-l-2xl bg-[linear-gradient(to_right,rgb(252_251_252)_28px,rgb(252_251_252/0))] pl-2 text-lg font-black text-[rgb(49_65_88)]">‹</span>}
+          {masMenu.der && <span aria-hidden className="pointer-events-none absolute inset-y-0 right-0 flex w-[52px] items-center justify-end rounded-r-2xl bg-[linear-gradient(to_left,rgb(252_251_252)_28px,rgb(252_251_252/0))] pr-2 text-lg font-black text-[rgb(49_65_88)]">›</span>}
+          </div>
         </nav>
 
         {/* WHAT THIS SCALE IS */}
-        <div ref={el => { obstaculos.current[0] = el; }} className="pointer-events-none absolute bottom-4 left-4 z-40 hidden max-w-sm rounded-2xl bg-white/85 p-4 shadow-lg backdrop-blur sm:block">
-          <p className="text-[11px] font-black uppercase tracking-wider text-emerald-700">Escala {idx + 1} · {def.nombre} · {def.personas}</p>
+        <div ref={el => { obstaculos.current[0] = el; }} className="pointer-events-none absolute bottom-4 left-4 z-40 hidden max-w-sm rounded-2xl bg-[rgb(250_246_236)] p-4 shadow-lg lg:block">
+          <p className="text-[11px] font-black uppercase tracking-wider text-[var(--morado)]">Escala {idx + 1} · {def.nombre} · {def.personas}</p>
           <p className="mt-0.5 text-lg font-black leading-snug text-slate-900">{def.titulo}</p>
           <p className="mt-1 text-[13px] leading-snug text-slate-600">{def.texto}</p>
+          <Leyenda />
         </div>
+        {!ancho && !area && (
+          <div ref={el => { obstaculos.current[3] = el; }} className="absolute bottom-3 left-3 right-[68px] z-40 rounded-2xl bg-[rgb(250_246_236)]/[0.97] p-3 shadow-lg">
+            <p className="text-[11px] font-black uppercase tracking-wider text-[var(--morado)]">Escala {idx + 1} · {def.nombre}</p>
+            <p className="mt-0.5 text-[17px] font-black leading-snug text-slate-900">{def.titulo}</p>
+            <Leyenda corta />
+            <button type="button" onClick={() => bajo.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+              className="mt-2 flex h-11 w-full items-center justify-center rounded-xl bg-[var(--morado)] text-[15px] font-black text-[var(--crema)]">Elegir un área</button>
+          </div>
+        )}
 
         {/* ZOOM AND HOME */}
-        {gl && (
-          <div ref={el => { obstaculos.current[1] = el; }} className="absolute bottom-4 z-40 flex flex-col gap-1.5" style={{ right: (ancho ? colW : 0) + 16 }}>
+        {gl && (ancho || !area) && (
+          <div ref={el => { obstaculos.current[1] = el; }} className="absolute bottom-3 z-40 flex flex-col gap-1.5 lg:bottom-4" style={{ right: (ancho ? colW : 0) + 12 }}>
             {[
               { icono: <Plus className="h-4 w-4" />, txt: 'Acercar', f: () => mando.current?.zoom(1) },
               { icono: <Minus className="h-4 w-4" />, txt: 'Alejar', f: () => mando.current?.zoom(-1) },
               { icono: <Casa className="h-4 w-4" />, txt: 'Ver todo', f: () => { setPieza(null); mando.current?.inicio(); } },
             ].map(b => (
               <button key={b.txt} type="button" onClick={b.f} aria-label={b.txt} title={b.txt}
-                className="grid h-10 w-10 place-items-center rounded-full bg-white/90 text-slate-800 shadow-md backdrop-blur transition-colors hover:bg-white">{b.icono}</button>
+                className="grid h-11 w-11 place-items-center rounded-full bg-white/95 text-slate-800 shadow-md transition-colors hover:bg-white">{b.icono}</button>
             ))}
           </div>
         )}
@@ -496,9 +571,9 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
         {/* FIRST-TIME HINT */}
         {gl && !tocado && (
           <div className="pointer-events-none absolute left-1/2 top-24 z-30 -translate-x-1/2" style={ancho ? { left: `calc((100% - ${colW}px) / 2)` } : undefined}>
-            <p className="flex items-center gap-2 whitespace-nowrap rounded-full bg-[var(--morado)]/90 px-4 py-2 text-sm font-black text-white shadow-xl">
+            <p className="flex max-w-[calc(100vw-32px)] items-center gap-2 rounded-full bg-[var(--morado)]/90 px-4 py-2 text-center text-[13px] font-black text-white shadow-xl sm:whitespace-nowrap sm:text-sm">
               <Hand className="h-4 w-4 text-[var(--amarillo)]" />
-              {tactil ? 'Toca un nombre del mapa' : 'Pulsa en un nombre o en cualquier cosa del mapa'}
+              {tactil ? 'Toca un nombre para ver sus soluciones' : 'Pulsa un nombre o un objeto para ver sus soluciones'}
             </p>
           </div>
         )}
@@ -512,12 +587,15 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
         )}
       </section>
 
-      {/* On phones and tablets the column goes under the map */}
+      {/* On phones and tablets the circle goes under the map. Choosing an area shortens the map to half the screen and
+          puts the area right under it, so its lit pieces stay in sight (round 1 of the evaluator: the page used to jump
+          away from the map). Not a fixed sheet over the map: in Chrome that punched a blank band into the canvas. */}
       {!ancho && (
         <div ref={bajo} style={deshacer} className={`ml-[calc(50%-50vw)] w-screen scroll-mt-[72px] ${area ? 'bg-white' : 'bg-[var(--noche)]'}`}>
           <div className="mx-auto max-w-xl">{columnaContenido}</div>
         </div>
       )}
+
     </div>
   );
 }
@@ -531,8 +609,10 @@ function CirculoAreas({ escala, elegir, logo, marca }: { escala: IdEscala; elegi
   return (
     <div className="relative flex min-h-full flex-col justify-center px-4 py-6 sm:px-6">
       <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(ellipse at 50% 45%, rgb(82 64 150 / 0.75) 0%, rgb(46 34 92 / 0) 65%)' }} />
-      <p className="relative text-center text-[11px] font-black uppercase tracking-[0.2em] text-[var(--oro)]">Áreas de innovación · {def.nombre}</p>
-      <div className="relative mx-auto mt-3 aspect-square w-full max-w-[560px]">
+      <p className="relative text-center text-[11px] font-black uppercase tracking-[0.2em] text-[var(--oro)]">Áreas de innovación</p>
+      <h2 className="relative mt-2 text-center text-[22px] font-black leading-tight text-[rgb(250_246_236)]">¿Cómo puede vivir mejor {def.de}?</h2>
+      <p className="relative mx-auto mt-2 max-w-md text-center text-[15px] leading-snug text-[rgb(214_208_230)]">Elige un área para ver sus soluciones: las que ya están en marcha y las que nos quedan por trabajar.</p>
+      <div className="relative mx-auto mt-4 aspect-square w-full max-w-[560px]">
         <Geometria angulos={angulos} />
         {ORDEN_CIRCULO.map((a, i) => {
           const g = (angulos[i] * Math.PI) / 180;
@@ -557,8 +637,26 @@ function CirculoAreas({ escala, elegir, logo, marca }: { escala: IdEscala; elegi
           </div>
         </div>
       </div>
-      <p className="relative mx-auto mt-4 max-w-sm text-center text-sm font-semibold text-[var(--crema)]/80">Elige un área, o pulsa un nombre en el mapa.</p>
     </div>
+  );
+}
+
+/** «En marcha» in colour, «Pendiente» as a white architect's model: two little houses, like the map (round 2). */
+function Casita({ maqueta }: { maqueta?: boolean }) {
+  return (
+    <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0" aria-hidden>
+      <path d="M2 7.5 8 2.5l6 5" fill={maqueta ? 'rgb(245 245 243)' : 'rgb(200 110 90)'} stroke={maqueta ? 'rgb(150 150 150)' : 'rgb(150 80 64)'} strokeWidth="1" strokeLinejoin="round" />
+      <rect x="3.5" y="7.5" width="9" height="6.5" fill={maqueta ? 'rgb(245 245 243)' : 'rgb(240 230 210)'} stroke={maqueta ? 'rgb(150 150 150)' : 'rgb(170 150 120)'} strokeWidth="1" />
+      <rect x="7" y="10" width="2.2" height="4" fill={maqueta ? 'rgb(225 225 222)' : 'rgb(120 80 60)'} />
+    </svg>
+  );
+}
+function Leyenda({ corta }: { corta?: boolean }) {
+  return (
+    <p className={`flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] font-semibold text-[rgb(69_85_108)] ${corta ? 'mt-1.5' : 'mt-2.5'}`}>
+      <span className="flex items-center gap-1.5"><Casita />En marcha</span>
+      <span className="flex items-center gap-1.5"><Casita maqueta />{corta ? 'Pendiente' : 'Pendiente: el camino que nos queda'}</span>
+    </p>
   );
 }
 
@@ -570,12 +668,13 @@ function Insignia({ si, cargando }: { si: boolean; cargando: boolean }) {
 }
 
 // ── The chosen area, large ──
-function Panel({ escala, area, pieza, cargando, proyectosDe, enlaceProyecto, enlacePersona, personas, volver, elegir, subir, siguiente }: {
+function Panel({ escala, area, pieza, cargando, proyectosDe, enlaceProyecto, enlacePersona, personas, volver, elegir, subir, siguiente, participa }: {
   escala: IdEscala; area: IdArea; pieza: string | null; cargando: boolean;
   proyectosDe: (re?: RegExp) => ProyectoPortada[];
   enlaceProyecto: (p: ProyectoPortada) => string; enlacePersona: (id: string) => string;
   personas?: PersonaMapa[] | null;
   volver: () => void; elegir: (id: string) => void; subir: (() => void) | null; siguiente: string | null;
+  participa: string | null;
 }) {
   const datos = CONTENIDO[escala][area];
   const def = ESCALAS.find(e => e.id === escala)!;
@@ -584,10 +683,11 @@ function Panel({ escala, area, pieza, cargando, proyectosDe, enlaceProyecto, enl
   const gente = (personas || []).filter(p => p.areas.some(nm => areaDeNombre(nm) === area) || p.proyectos.some(x => filas.has(x)));
   // The same project can serve two solutions of the area: its large card goes with the first one only.
   const vistos = new Set<string>();
+  const [todas, setTodas] = useState(false);
   return (
     <div>
       <div className="sticky top-0 z-10 flex items-center gap-3 bg-[var(--noche)] px-5 py-4 text-white sm:px-6">
-        <button type="button" onClick={volver} aria-label="Volver a las áreas" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/10 transition-colors hover:bg-white/20"><ArrowLeft className="h-5 w-5" /></button>
+        <button type="button" onClick={volver} aria-label="Volver a las áreas" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/10 transition-colors hover:bg-white/20"><ArrowLeft className="h-5 w-5" /></button>
         <span className="luz-oro h-12 w-12 shrink-0 rounded-full p-1 shadow-[0_0_0_1.5px_rgb(236_210_130/0.75)]" style={TINTAS_ORO}><EmblemaArea area={area} /></span>
         <div className="min-w-0">
           <p className="text-[11px] font-black uppercase tracking-wider text-[var(--oro)]">{NOMBRE_AREA[area]} en {def.de}</p>
@@ -596,6 +696,28 @@ function Panel({ escala, area, pieza, cargando, proyectosDe, enlaceProyecto, enl
       </div>
       <div className="px-5 pb-8 pt-5 sm:px-6">
         <p className="text-xl font-black leading-snug text-slate-900 sm:text-2xl">{datos.lema}</p>
+
+        {/* The people come first (round 1: they were 2,000 px down, after every card) */}
+        {gente.length > 0 && (
+          <div className="mt-4">
+            <p className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-[var(--morado)]"><Users className="h-4 w-4" />Personas de {NOMBRE_AREA[area]}</p>
+            <ul className="-mx-1 mt-2 flex items-center gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible">
+              {(todas ? gente : gente.slice(0, 4)).map(p => (
+                <li key={p.id}>
+                  <a href={enlacePersona(p.id)} className="flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-slate-200 py-1 pl-1 pr-3.5 transition-colors hover:border-[var(--morado)] hover:bg-[rgb(250_246_236)]">
+                    {p.foto
+                      ? <img src={miniatura(p.foto, 96)} alt="" loading="lazy" className="h-8 w-8 rounded-full object-cover sm:h-10 sm:w-10" />
+                      : <span className="grid h-8 w-8 place-items-center rounded-full bg-[rgb(236_232_245)] text-sm font-black text-[var(--morado)] sm:h-10 sm:w-10">{p.nombre.slice(0, 1)}</span>}
+                    <span className="text-sm font-bold text-slate-800">{p.nombre}</span>
+                  </a>
+                </li>
+              ))}
+              {gente.length > 4 && !todas && (
+                <li><button type="button" onClick={() => setTodas(true)} className="min-h-[44px] px-2 text-sm font-black text-[var(--morado)] underline-offset-2 hover:underline">Ver todas ({gente.length})</button></li>
+              )}
+            </ul>
+          </div>
+        )}
 
         <ul className="mt-5 space-y-4">
           {datos.soluciones.map(s => {
@@ -617,7 +739,12 @@ function Panel({ escala, area, pieza, cargando, proyectosDe, enlaceProyecto, enl
                         <a href={enlaceProyecto(p)} className="group block overflow-hidden rounded-2xl border border-slate-200 bg-white transition-shadow hover:shadow-lg">
                           {p.portada
                             ? <img src={miniatura(p.portada, 800)} alt="" loading="lazy" className="aspect-[16/9] w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
-                            : <span className="block aspect-[16/9] w-full bg-gradient-to-br from-violet-100 to-amber-50" />}
+                            : (
+                              <span className="relative grid h-[120px] w-full place-items-center overflow-hidden bg-[var(--noche)]">
+                                <span aria-hidden className="absolute inset-0 opacity-[0.15]"><Geometria angulos={ORDEN_CIRCULO.map((_, i) => -90 + (i * 360) / ORDEN_CIRCULO.length)} /></span>
+                                <span className="luz-oro relative h-14 w-14" style={TINTAS_ORO}><EmblemaArea area={area} /></span>
+                              </span>
+                            )}
                           <span className="flex items-center gap-2 p-3">
                             <span className="min-w-0 flex-1">
                               <span className="block text-base font-black leading-snug text-[var(--morado)]">{p.titulo}</span>
@@ -630,8 +757,13 @@ function Panel({ escala, area, pieza, cargando, proyectosDe, enlaceProyecto, enl
                     ))}
                   </ul>
                 )}
+                {!si && !cargando && participa && (
+                  <a href={participa} className="mt-3 flex min-h-[44px] items-center justify-center rounded-xl border-[1.5px] border-[var(--morado)] px-4 text-[15px] font-black text-[var(--morado)] transition-colors hover:bg-[rgb(250_246_236)]">
+                    Quiero ayudar con esto
+                  </a>
+                )}
                 {s.pieza && !aqui && (
-                  <button type="button" onClick={() => elegir(s.pieza!)} className="mt-3 inline-flex items-center gap-1 text-[13px] font-black text-emerald-700 hover:underline">
+                  <button type="button" onClick={() => elegir(s.pieza!)} className="mt-2 inline-flex min-h-[40px] items-center gap-1 text-[13px] font-black text-[var(--morado)] hover:underline">
                     <MapPin className="h-4 w-4" />Señalar en el mapa
                   </button>
                 )}
@@ -641,32 +773,16 @@ function Panel({ escala, area, pieza, cargando, proyectosDe, enlaceProyecto, enl
         </ul>
 
         {datos.subir && subir && (
-          <div className="mt-5 rounded-3xl bg-violet-50 p-4 sm:p-5">
-            <p className="text-[11px] font-black uppercase tracking-wider text-violet-700">Cuando hace falta más</p>
+          <div className="mt-5 rounded-3xl border border-[rgb(236_210_130)] bg-[rgb(250_246_234)] p-4 sm:p-5">
+            <p className="text-[11px] font-black uppercase tracking-wider text-[var(--morado)]">Cuando hace falta más</p>
             <p className="mt-1 text-[15px] leading-snug text-slate-700">{datos.subir}</p>
-            <button type="button" onClick={subir} className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[var(--morado)] px-4 py-2 text-sm font-black text-white hover:bg-[rgb(60_45_120)]">
+            <button type="button" onClick={subir} className="mt-3 inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[var(--morado)] px-5 py-2 text-sm font-black text-white hover:bg-[rgb(60_45_120)]">
               <ArrowUp className="h-4 w-4" />Subir a {siguiente}
             </button>
           </div>
         )}
 
-        {gente.length > 0 && (
-          <div className="mt-6">
-            <p className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-slate-500"><Users className="h-4 w-4" />Personas de {NOMBRE_AREA[area]}</p>
-            <ul className="mt-3 flex flex-wrap gap-2.5">
-              {gente.map(p => (
-                <li key={p.id}>
-                  <a href={enlacePersona(p.id)} className="flex items-center gap-2.5 rounded-full border border-slate-200 py-1 pl-1 pr-4 transition-colors hover:border-[var(--morado)] hover:bg-violet-50">
-                    {p.foto
-                      ? <img src={miniatura(p.foto, 96)} alt="" loading="lazy" className="h-10 w-10 rounded-full object-cover" />
-                      : <span className="grid h-10 w-10 place-items-center rounded-full bg-slate-200 text-sm font-black text-slate-600">{p.nombre.slice(0, 1)}</span>}
-                    <span className="text-sm font-bold text-slate-800">{p.nombre}</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
+
       </div>
     </div>
   );

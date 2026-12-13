@@ -26,7 +26,8 @@
 export type IdArea = 'energia' | 'movilidad' | 'vivienda' | 'agricultura' | 'salud' | 'seguridad' | 'economia' | 'informatica' | 'politica' | 'conciencia' | 'relaciones';
 export type IdEscala = 'individuo' | 'familia' | 'aldea' | 'pueblo' | 'ciudad' | 'pais' | 'continente' | 'planeta';
 export type Solucion = { titulo: string; texto: string; pieza?: string; proyecto?: RegExp };
-export type AreaEnEscala = { lema: string; soluciones: Solucion[]; subir?: string };
+/** `ancla`: the piece the area's name stands on, when the first solution's piece is a poor spot (hidden, crowded). */
+export type AreaEnEscala = { lema: string; soluciones: Solucion[]; subir?: string; ancla?: string };
 
 export const ESCALAS: Array<{ id: IdEscala; nombre: string; personas: string; de: string; titulo: string; texto: string }> = [
   { id: 'individuo', nombre: 'Individuo', personas: '1 persona', de: 'una persona',
@@ -34,7 +35,7 @@ export const ESCALAS: Array<{ id: IdEscala; nombre: string; personas: string; de
   { id: 'familia', nombre: 'Familia', personas: '2 – 10 personas', de: 'una familia',
     titulo: 'El nido', texto: 'La casa, su energía, su huerto y los cuidados de cada día.' },
   { id: 'aldea', nombre: 'Aldea', personas: '5 – 100 personas', de: 'una aldea',
-    titulo: 'Lo básico de cada área, en casa', texto: 'Personas que producen su energía, su comida y sus cuidados, y solo suben a la escala siguiente cuando de verdad lo necesitan.' },
+    titulo: 'Lo básico, resuelto entre vecinos', texto: 'Personas que producen su energía, su comida y sus cuidados, y solo suben a la escala siguiente cuando de verdad lo necesitan.' },
   { id: 'pueblo', nombre: 'Pueblo', personas: '700 – 5.000 personas', de: 'un pueblo',
     titulo: 'Lo que comparte un pueblo', texto: 'Diez aldeas forman un pueblo: aquí está lo que una aldea sola no resuelve.' },
   { id: 'ciudad', nombre: 'Ciudad', personas: 'Miles a millones', de: 'una ciudad',
@@ -151,6 +152,7 @@ export const CONTENIDO: Record<IdEscala, Record<IdArea, AreaEnEscala>> = {
   },
   familia: {
     energia: {
+      ancla: 'pergolaSolar',
       lema: 'Una casa que se calienta y se ilumina con el sol y la leña.',
       soluciones: [
         { titulo: 'Calefacción: sol y leña', texto: 'Aerotermia con el sol del día y leña para el invierno, diseñada con su herramienta.', pieza: 'estufa', proyecto: P.calefaccion },
