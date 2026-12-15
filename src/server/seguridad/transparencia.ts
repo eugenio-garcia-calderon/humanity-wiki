@@ -74,6 +74,10 @@ export const NO_SE_ASOMAN = new Map<string, string>([
   ['sitio_suscriptores', 'los correos de quien se apunta al boletín de un sitio'],
   // Las figuras del test de geometría (2026-11-19): quien la publica puede dejar su correo para recibir
   // sus resultados. Cerrada igual que los formularios: nadie la lee de golpe por el navegador genérico.
+// La contabilidad (2026-12-15, 0281): tiene su propia puerta (cuenta autorizada y código). Sin esto, el navegador de base
+  // de datos sería la ventana de al lado: las mismas filas, sin el código.
+  ...['ajustes', 'accesos', 'registro', 'contactos', 'asientos', 'apuntes', 'facturas', 'bancos', 'movimientos', 'cobros', 'prestamos', 'prestamo_pagos', 'nominas', 'presentaciones', 'pasos', 'cuentas']
+    .map((t): [string, string] => [`conta_${t}`, 'es la contabilidad de la asociación: se ve en /contabilidad, con su código']),
   ['figuras_geometria', 'el correo de quien publicó una figura y quiere recibir sus resultados'],
 ]);
 

@@ -130,3 +130,11 @@ Todas con clave primaria compuesta (`primaryKey({ columns: [...] })`), sin colum
 - **Objetivo real por territorio**: cuando se disponga de datos reales de objetivo (no mock), crear `objective_observations` siguiendo el patrón de `indicator_observations`.
 - **Nuevos dominios de contaminantes/estaciones**: replicar el patrón Marcador→Métrica→Estación→Observación usado en Agua/Pureza para cualquier otro indicador que lo necesite (no es exclusivo del agua).
 - **Semillas**: los 7 scripts en `src/db/seed-*.ts` son idempotentes (`DELETE ... WHERE id IN (...)` antes de `INSERT`) pero se ejecutan manualmente uno a uno; si el número de seeds sigue creciendo, valorar consolidarlos en un único `npm run seed`.
+
+## Contabilidad (0281, 2026-12-15)
+
+`conta_ajustes` (one row: settings, code hash, encrypted secrets), `conta_accesos`, `conta_registro`, `conta_contactos`,
+`conta_cuentas`, `conta_asientos` + `conta_apuntes` (append-only, balance checked by a deferred trigger), `conta_facturas`
+(issued ones frozen by trigger), `conta_bancos`, `conta_movimientos`, `conta_cobros`, `conta_prestamos`,
+`conta_prestamo_pagos`, `conta_nominas`, `conta_presentaciones`, `conta_pasos`. Amounts in cents (`bigint`). Only raw SQL: not in
+`schema.ts`.

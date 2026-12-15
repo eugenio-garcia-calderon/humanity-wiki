@@ -1338,3 +1338,14 @@ el 3 de enero»: after that date they should be reread and the past-tense ones r
 The Comunidad Solar logo and the Torrontera / Fuente Álamo photos load from comunidadsolar.es: the sandbox could not
 reach that host to copy them into `/uploads`. If that site renames a file, the card shows a grey box. Copying the three
 files is 10 minutes from a browser session. The «más de 7 millones» figure is an estimate, see `TOTALES_CERRADOS`.
+
+### 2026-12-15 — Contabilidad
+- `xlsx` 0.18.5 is the last version on npm and has two published advisories (prototype pollution, ReDoS) when opening a
+  hostile file. It runs only in the browser, on files the person chooses. The fixed versions are only on SheetJS's own
+  server. Replacing it means a reader for the old binary `.xls` CaixaBank sends: ≈ 1 day.
+- The holidays of the filing calendar are not computed, only weekends (≈ 1 h with a yearly list).
+- Form 347 does not include rents, grants received nor cash over 6.000 €; 390 is shown with the boxes of the 303.
+- The estimate of the 200 puts interest, bank fees and anything without an invoice on the exempt side, which overstates the
+  taxable base. An adviser files the real one.
+- The new write routes are not declared in `seguridad/politica.ts` (like the other ≈ 175 the audit already lists). All of them
+  sit behind one gate in `contabilidad/index.ts`. Declaring them is ≈ 20 min.
