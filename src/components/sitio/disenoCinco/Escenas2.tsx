@@ -250,7 +250,7 @@ function Agua({ radio, y = -1.2 }: { radio: number; y?: number }) {
 }
 type Forma = (t: number) => number;
 const forma = (base: number, armonicos: Array<[number, number, number]>): Forma => t => base * (1 + armonicos.reduce((s, [k, a, f]) => s + a * Math.sin(k * t + f), 0));
-const dentro = (r: Forma, x: number, z: number, margen = 0) => Math.hypot(x, z) < r(Math.atan2(z, x)) - margen;
+export const dentro = (r: Forma, x: number, z: number, margen = 0) => Math.hypot(x, z) < r(Math.atan2(z, x)) - margen;
 /** A landmass: a flat-topped extruded shape, top at y = 0, standing in the sea. */
 function Tierra({ r: forma0, alto = 4 }: { r: Forma; alto?: number }) {
   const mini = useContext(EnMiniatura), extra = useContext(Ampliar);
@@ -574,6 +574,10 @@ function distSegmento(px: number, pz: number, a: [number, number], b: [number, n
 const cercaDe = (linea: Array<[number, number]>, x: number, z: number, d: number) => linea.some((a, i) => i < linea.length - 1 && distSegmento(x, z, a, linea[i + 1]) < d);
 
 export function Ciudad3D() {
+  // The Russian doll (2026-12-15, 13:34): on the city's own map its towns stand round it at their real size as its
+  // neighbourhoods (`munecas.tsx`), so the residential blocks and «Barrios verdes» are drawn only when the city is
+  // itself a copy inside a country; the downtown, the institutions and the rings stay.
+  const mini = useContext(EnMiniatura);
   const R = 110;
   const zonas: Array<[number, number, number]> = [
     [0, 0, 16], [26, -26, 11], [48, 12, 14], [-34, 44, 16], [20, 26, 10], [-28, -18, 19], [-8, 26, 9], [-56, -4, 9], [58, -44, 12],
@@ -615,7 +619,7 @@ export function Ciudad3D() {
       {[[-30, -2], [50, 22]].map(([x, z], i) => <Caja key={i} en={[x, 0, z]} tam={[5, 0.6, 12]} rot={0.3} color="#c9c2b6" />)}
       <Camino puntos={[[-100, 0], [100, 0]]} ancho={6} color="#bdb6aa" />
       <Camino puntos={[[0, -100], [0, 100]]} ancho={6} color="#bdb6aa" />
-      <Bloques items={bloques} />
+      <Bloques items={mini ? bloques : bloques.filter(b => Math.hypot(b.x, b.z) < 46)} />
       <Arboleda puntos={arboles} conos={false} color="#5f9a4f" />
 
       <mesh rotation-x={-Math.PI / 2} position={[0, 0.05, 0]} material={mat('#e3d8c4')}><circleGeometry args={[15, 40]} /></mesh>
@@ -688,7 +692,7 @@ export function Ciudad3D() {
         <mesh position={[0, 4.5, 0]} castShadow material={mat('#cfe3ea', { transparent: true, opacity: 0.8 })}><boxGeometry args={[26, 0.2, 5]} /></mesh>
       </Punto>
       <EnRuta puntos={via} velocidad={14} desfase={0.2}><Tren coches={5} /></EnRuta>
-      <Punto id="barrios" en={[-58, 0, 34]} alto={12} etiqueta="Barrios verdes">
+      {mini && <Punto id="barrios" en={[-58, 0, 34]} alto={12} etiqueta="Barrios verdes">
         {[[-15, -7], [0, -7], [15, -7], [-15, 8], [0, 8], [15, 8]].map(([x, z], i) => (
           <group key={i} position={[x, 0, z]}>
             {[[0, -4.6, 12, 2.8], [0, 4.6, 12, 2.8], [-4.6, 0, 2.8, 6.4], [4.6, 0, 2.8, 6.4]].map(([bx, bz, w, d], k) => (
@@ -698,7 +702,7 @@ export function Ciudad3D() {
             <Arbol en={[0, 0, 0]} s={1.3} color="#6fae5a" />
           </group>
         ))}
-      </Punto>
+      </Punto>}
       <Punto id="rehabilitacion" en={[44, 0, 48]} alto={34} etiqueta="Rehabilitar edificios">
         {[[-6, 0], [2, -4], [7, 5]].map(([x, z], i) => (
           <group key={i} position={[x, 0, z]}>
@@ -746,6 +750,7 @@ export function Ciudad3D() {
 // ============================================================================
 export const PAIS = forma(150, [[2, 0.08, 0.3], [3, 0.1, 1.2], [5, 0.05, 2], [7, 0.035, 0.7], [11, 0.02, 1.9]]);
 export function Pais3D() {
+  const mini = useContext(EnMiniatura);
   const r = PAIS;
   const montes = useMemo(() => {
     const g = rng(3), out: Array<{ x: number; z: number; h: number; r: number }> = [];
@@ -789,9 +794,13 @@ export function Pais3D() {
       <Bloques items={campos} />
       <Arboleda puntos={bosque} s={1.6} />
 
-      <Punto id="capital" en={[0, 0, 0]} alto={20} etiqueta="Ciudades vivas">
-        <Bloques items={ciudades} />
-      </Punto>
+      {/* The Russian doll: on the country's own map its cities are copies of the city (`munecas.tsx`), standing where
+          these clusters stood; the clusters are drawn only when the country is itself a copy inside a continent. */}
+      {mini && (
+        <Punto id="capital" en={[0, 0, 0]} alto={20} etiqueta="Ciudades vivas">
+          <Bloques items={ciudades} />
+        </Punto>
+      )}
       <Punto id="parlamento" en={[20, 0, -8]} alto={16} etiqueta="Parlamento">
         <group scale={0.8}><Palacio ancho={14} fondo={9} alto={7} cupula={3.5} color="#f3efe6" tejado="#7d8f9a" /></group>
       </Punto>
@@ -844,7 +853,7 @@ export function Pais3D() {
         <group position={[-4, 0, -6]}>{['#e76f51', '#2a9d8f', '#e9c46a', '#457b9d'].map((c, i) => <Caja key={c} en={[(i % 2) * 2.2, Math.floor(i / 2) * 1, 0]} tam={[2, 1, 4.4]} color={c} />)}</group>
       </Punto>
       <group position={[0, -1.2, 0]}>
-        <EnRuta puntos={costa.concat([...costa].reverse().map(([x, z]) => [x + 8, z] as [number, number]))} velocidad={6}><group scale={1.4}><Barco contenedores={false} /></group></EnRuta>
+        {!mini && <EnRuta puntos={costa.concat([...costa].reverse().map(([x, z]) => [x + 8, z] as [number, number]))} velocidad={6}><group scale={1.4}><Barco contenedores={false} /></group></EnRuta>}
       </group>
       <Punto id="baseMilitar" en={[86, 0, 62]} alto={10} etiqueta="Base militar a desmantelar">
         <mesh rotation-x={-Math.PI / 2} position={[0, 0.06, 8]} material={mat('#6b6f75')}><planeGeometry args={[46, 5]} /></mesh>
@@ -878,8 +887,9 @@ export function Pais3D() {
 // 7 · THE CONTINENT
 // ============================================================================
 export const CONTINENTE = forma(185, [[2, 0.06, 0.5], [3, 0.12, 2.2], [4, 0.08, 0.4], [6, 0.07, 1.1], [9, 0.05, 2.7], [13, 0.03, 0.2]]);
-const CAPITALES: Array<[number, number]> = [[0, 0], [-92, -40], [-70, 72], [72, 62], [104, -40], [10, -108], [-132, 12], [40, 120]];
+export const CAPITALES: Array<[number, number]> = [[0, 0], [-92, -40], [-70, 72], [72, 62], [104, -40], [10, -108], [-132, 12], [40, 120]];
 export function Continente3D() {
+  const mini = useContext(EnMiniatura);
   const r = CONTINENTE;
   const capitales = useMemo(() => CAPITALES.filter(([x, z]) => dentro(r, x, z, 18)), [r]);
   const ciudades = useMemo(() => capitales.flatMap(([x, z], i) => ciudadEn(x, z, i === 0 ? 9 : 6, i === 0 ? 22 : 12, 30 + i, i === 0 ? 10 : 7)), [capitales]);
@@ -926,14 +936,16 @@ export function Continente3D() {
     <group>
       <Agua radio={330} />
       <Tierra r={r} alto={3} />
-      {fronteras.map((pts, i) => <Camino key={i} puntos={pts} ancho={0.9} color="#f4efe0" />)}
+      {/* The Russian doll: the continent's countries are copies of the country (`munecas.tsx`) standing on its
+          capitals, with their own mountains, forests and fields; the continent keeps its core. */}
+      {mini && fronteras.map((pts, i) => <Camino key={i} puntos={pts} ancho={0.9} color="#f4efe0" />)}
       <Camino puntos={[...anillo(14, 36), anillo(14, 36)[0]]} ancho={0.9} color="#f4efe0" />
-      {montes.map(([x, z, h, rr], i) => <Montana key={i} en={[x, 0, z]} alto={h} radio={rr} />)}
-      <Arboleda puntos={bosque} s={1.7} />
-      <Bloques items={campos} />
+      {mini && montes.map(([x, z, h, rr], i) => <Montana key={i} en={[x, 0, z]} alto={h} radio={rr} />)}
+      {mini && <Arboleda puntos={bosque} s={1.7} />}
+      {mini && <Bloques items={campos} />}
 
       <Punto id="capitales" en={[0, 0, 0]} alto={20} etiqueta="Capitales verdes">
-        <Bloques items={ciudades} />
+        <Bloques items={mini ? ciudades : ciudades.filter(b => Math.hypot(b.x, b.z) < 14)} />
         {capitales.map(([x, z], i) => <mesh key={i} position={[x, 14, z]} material={mat('#fce438', { emissive: '#fce438', emissiveIntensity: 1.2 })}><octahedronGeometry args={[1.4, 0]} /></mesh>)}
       </Punto>
       <Punto id="superred" en={[0, 0, 0]} alto={8} marca={red[0] ? [(red[0][0][0] + red[0][1][0]) / 2, (red[0][0][1] + red[0][1][1]) / 2] : [30, 30]} etiqueta="Superred eléctrica">

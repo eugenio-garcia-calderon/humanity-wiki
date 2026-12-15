@@ -1,9 +1,9 @@
-import { useMemo, useRef } from 'react';
+import { useContext, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import {
   Punto, Isla, Parche, Camino, Caja, Tejado4, Tejado2, Ventanas, Casa, Panel, Humo, LuzParpadeo, Pino, Arbol, Arbusto,
-  Coche, Velomovil, EnRuta, Persona, Nube, mat, COLORES,
+  Coche, Velomovil, EnRuta, Persona, Nube, mat, COLORES, EnMiniatura,
 } from './piezas';
 
 // ============================================================================
@@ -197,6 +197,10 @@ export function Triciclo() {
 
 // ── THE ALDEA (called «comunidad» until 2026-12-12, 22:49) ──
 export function Aldea3D() {
+  // The Russian doll at one scale (2026-12-15, 13:34): «siete hogares forman la aldea», and on the aldea's own map they
+  // stand round it at their real size (`munecas.tsx`), so its homes («los nidos») are drawn only when the aldea is
+  // itself a copy inside a town, where its hogares are not.
+  const mini = useContext(EnMiniatura);
   const pinos = useMemo(() => {
     const r = rng(11), out: Array<{ x: number; z: number; s: number }> = [];
     for (let i = 0; i < 70; i++) {
@@ -289,14 +293,14 @@ export function Aldea3D() {
       </Punto>
 
       {/* SOUTH, life and care: the nests, the school, the clinic, the dome, the fire */}
-      <Punto id="nidos" en={[-10, 0, 19]} alto={6} etiqueta="Los nidos">
+      {mini && <Punto id="nidos" en={[-10, 0, 19]} alto={6} etiqueta="Los nidos">
         {nidos.map(([x, z, r], i) => (
           <group key={i} position={[x + 10, 0, z - 19]} rotation-y={r}>
             <Casa ancho={3.6} fondo={3} alto={2.6} color={['#f3efe6', '#efe3cf', '#f6eadb'][i % 3]} tejado={['#b5523b', '#9c6b43', '#7a8b5a'][i % 3]} placas={i % 2 === 0} />
             <Arbol en={[2.6, 0, 1.4]} s={0.6} color="#7fae5c" fruta="#f4a261" />
           </group>
         ))}
-      </Punto>
+      </Punto>}
       <Punto id="escuela" en={[8, 0, 19]} alto={6.5} etiqueta="Escuela">
         <Casa ancho={6} fondo={4} alto={3} color="#f6d36b" tejado="#e07a5f" />
         <group position={[4.2, 0, 1.5]}>
@@ -382,6 +386,10 @@ export function Aldea3D() {
 
 // ── THE TOWN ──
 export function Pueblo3D() {
+  // «Diez aldeas forman el pueblo» (escalas.ts): on the town's own map its aldeas stand round it at their real size
+  // (`munecas.tsx`), so its houses are drawn only when the town is itself a copy inside a city; the square, the town
+  // hall and the services are the town's own and always stay.
+  const mini = useContext(EnMiniatura);
   const casas = useMemo(() => {
     const r = rng(23), out: Array<{ x: number; z: number; rot: number; color: string; tejado: string; placas: boolean; pisos: number; zona: string }> = [];
     const colores = ['#f3efe6', '#f2e2c4', '#e9d5b7', '#f6eadb', '#efe0d0'];
@@ -483,13 +491,17 @@ export function Pueblo3D() {
       <Parche en={[44, 0, -46]} ancho={16} largo={12} color="#c49a6c" rot={-0.4} rayas={10} />
 
       {/* The houses: an energy community's solar roofs to the north-east, the organic quarter to the south-west */}
-      <Punto id="tejados" en={[tc.x, 0, tc.z]} alto={9} etiqueta="Comunidad energética">
-        {enTejados.map((c, i) => casa(c, i, tc.x, tc.z))}
-      </Punto>
-      <Punto id="barrio" en={[-26, 0, -14]} alto={9} etiqueta="Barrio orgánico">
-        {enBarrio.map((c, i) => casa(c, i, -26, -14))}
-      </Punto>
-      {resto.map((c, i) => casa(c, i))}
+      {mini && (
+        <>
+          <Punto id="tejados" en={[tc.x, 0, tc.z]} alto={9} etiqueta="Comunidad energética">
+            {enTejados.map((c, i) => casa(c, i, tc.x, tc.z))}
+          </Punto>
+          <Punto id="barrio" en={[-26, 0, -14]} alto={9} etiqueta="Barrio orgánico">
+            {enBarrio.map((c, i) => casa(c, i, -26, -14))}
+          </Punto>
+          {resto.map((c, i) => casa(c, i))}
+        </>
+      )}
 
       {/* Moving: the electric bus round the ring, the cargo trike round the square, people */}
       <Punto id="autobus" en={[0, 0, 0]} alto={5} marca={[15, -15]} etiqueta="Autobús eléctrico">

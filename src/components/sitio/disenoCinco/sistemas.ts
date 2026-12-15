@@ -27,14 +27,16 @@ export type Sistema = {
   enfoque: { mirar: [number, number, number]; desde: [number, number, number] };
   /** The names on the map, one per piece: what you need to have. */
   componentes: Array<{ pieza: string; nombre: string }>;
-  flujos: Array<{ de: [number, number]; a: [number, number]; tipo: TipoFlujo }>;
+  /** From a point to a point, or to every copy of the previous scale round the map (`'hogares'`: since 2026-12-15 at
+   *  13:34 the aldea's homes are its hogares, standing round it at their real size, `munecas.tsx`). */
+  flujos: Array<{ de: [number, number]; a: [number, number] | 'hogares'; tipo: TipoFlujo }>;
   /** Suppliers of the Red de Intercambio (`src/data/redIntercambio.ts`, `PROVEEDORES`) for this system. */
   proveedores: string[];
 };
 
 const ALDEA = {
   fotovoltaica: [-17, -6], baterias: [-8.5, -8], generador: [-20, 4], biomasa: [-13, 5], calefaccion: [6.6, -1.5],
-  bosque: [14, -18], casa: [0, 0], nidos: [-10, 19],
+  bosque: [14, -18], casa: [0, 0],
 } as const satisfies Record<string, [number, number]>;
 const p = (k: keyof typeof ALDEA) => ALDEA[k] as unknown as [number, number];
 
@@ -54,10 +56,10 @@ export const SISTEMAS: Partial<Record<IdEscala, Partial<Record<IdArea, Sistema>>
       flujos: [
         { de: p('fotovoltaica'), a: p('baterias'), tipo: 'electricidad' },
         { de: p('baterias'), a: p('casa'), tipo: 'electricidad' },
-        { de: p('baterias'), a: p('nidos'), tipo: 'electricidad' },
+        { de: p('baterias'), a: 'hogares', tipo: 'electricidad' },
         { de: p('generador'), a: p('baterias'), tipo: 'respaldo' },
         { de: p('bosque'), a: p('biomasa'), tipo: 'lena' },
-        { de: p('biomasa'), a: p('nidos'), tipo: 'calor' },
+        { de: p('biomasa'), a: 'hogares', tipo: 'calor' },
         { de: p('biomasa'), a: p('casa'), tipo: 'calor' },
         { de: p('calefaccion'), a: p('casa'), tipo: 'calor' },
       ],
