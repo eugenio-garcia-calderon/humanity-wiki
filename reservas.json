@@ -5,6 +5,12 @@
       "ruta": "src/components/sitio/CabeceraSitio.tsx",
       "motivo": "Logo left, small Buscar by Participa, scale menu slot in the bar",
       "desde": "2026-12-15T12:58:41.262Z"
+    },
+    {
+      "agente": "prog1",
+      "ruta": "src/components/sitio/BuscarBarra.tsx",
+      "motivo": "Compact «Buscar» pill",
+      "desde": "2026-12-15T12:58:44.470Z"
     }
   ]
 }
