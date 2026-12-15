@@ -2936,6 +2936,16 @@ Replaces the 12:13 layout (copies shrunk to fit a ring). `munecas.tsx`:
 - Bank by statement file, not by API: PSD2 access goes through licensed aggregators; the free tiers exclude continued
   business use.
 
+### 2026-12-15 (17:17) — Every area as a system: derived by default, hand-drawn where it matters
+- `derivarSistema(escala, area, donde)` builds a system from the area's solutions that have a piece registered on the
+  map (`posiciones`): no flows, the solution's title and text, suppliers only for Energía. `SISTEMAS` entries win.
+  Cost: the derived system is computed when the area is chosen, from anchors already registered; an area chosen
+  before the map has drawn (none today: the area is not in the URL) would get none.
+- The camera's framing for a derived system: the mean of its pieces, distance `0.3·d0 + 1.6·r` clamped to
+  0.45–0.9 of the map's own distance, along the map's own direction (no turn, so nobody loses their bearings).
+- Grey-out: a grey twin per material, cached (`gris`), swapped in an effect whose cleanup restores it, so it composes
+  with the pending-model swap (cleanups run before the effects run again).
+
 ## 2026-12-15 · Contabilidad: the code alone opens it
 
 - Eugenio, hours after the first version: «haz que no tenga que entrar con la cuenta, solo con el código». His call. The list

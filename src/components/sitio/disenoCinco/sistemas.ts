@@ -12,7 +12,7 @@
 // its components instead of the other areas, its flows run between them, and the panel becomes a circular diagram
 // (`PanelSistema`). Ground positions are those of the pieces in `Escenas.tsx` (x, z).
 
-import type { IdArea, IdEscala } from './escalas';
+import { CONTENIDO, ESCALAS, type IdArea, type IdEscala } from './escalas';
 
 export type TipoFlujo = 'electricidad' | 'calor' | 'lena' | 'respaldo';
 export const FLUJOS: Record<TipoFlujo, { nombre: string; color: string; texto: string }> = {
@@ -23,8 +23,11 @@ export const FLUJOS: Record<TipoFlujo, { nombre: string; color: string; texto: s
 };
 
 export type Sistema = {
-  /** Where the camera looks and where it stands (before the portrait correction). */
-  enfoque: { mirar: [number, number, number]; desde: [number, number, number] };
+  /** Where the camera looks and where it stands (before the portrait correction); without it, the map frames the
+   *  components itself. */
+  enfoque?: { mirar: [number, number, number]; desde: [number, number, number] };
+  /** The middle of the circle: what receives («La aldea · 7 hogares y centro social»). */
+  centro: { titulo: string; sub: string[] };
   /** What you need to have, one per piece of the map, with what it is (shown when it is chosen, 2026-12-15, 13:39:
    *  «si pincho en leña del bosque, me tiene que aparecer en la ventana lateral información sobre la leña del
    *  bosque»). The texts repeat no figure that the site does not already give in the area's solutions. */
@@ -44,6 +47,7 @@ export const SISTEMAS: Partial<Record<IdEscala, Partial<Record<IdArea, Sistema>>
     energia: {
       // From the south-west, a little closer: the solar field, the batteries, the biomass and the generator in front.
       enfoque: { mirar: [-6, 1, -3], desde: [-70, 62, 78] },
+      centro: { titulo: 'La aldea', sub: ['7 hogares', 'y centro social'] },
       componentes: [
         { pieza: 'fotovoltaica', nombre: 'Paneles solares', corto: 'Paneles',
           texto: 'Placas en la cubierta del almacén y en el suelo: unos 120 kWp para 70 personas. De día dan la electricidad de la aldea, y lo que sobra carga las baterías.' },
@@ -80,3 +84,24 @@ export const SISTEMAS: Partial<Record<IdEscala, Partial<Record<IdArea, Sistema>>
 };
 
 export const sistemaDe = (escala: IdEscala, area: IdArea | null) => (area ? SISTEMAS[escala]?.[area] || null : null);
+
+/** Any area at any scale as a system (2026-12-15, 17:17, Eugenio: «haz lo mismo que has hecho con energía… para el
+ *  resto de áreas»): its components are its solutions that stand on the map, with their own title and text; no flows
+ *  until someone draws them in `SISTEMAS`. `donde` reads where a piece stands on the map (x, z), or null. */
+export function derivarSistema(escala: IdEscala, area: IdArea, donde: (pieza: string) => [number, number] | null): Sistema | null {
+  const def = ESCALAS.find(e => e.id === escala)!;
+  const vistas = new Set<string>();
+  const componentes = CONTENIDO[escala][area].soluciones.flatMap(s => {
+    if (!s.pieza || vistas.has(s.pieza) || !donde(s.pieza)) return [];
+    vistas.add(s.pieza);
+    return [{ pieza: s.pieza, nombre: s.titulo, corto: s.titulo, texto: s.texto }];
+  });
+  if (!componentes.length) return null;
+  return {
+    centro: { titulo: def.nombre, sub: [def.personas] },
+    componentes,
+    lugares: Object.fromEntries(componentes.map(c => [c.pieza, { en: donde(c.pieza)!, nombre: c.nombre }])),
+    flujos: [],
+    proveedores: area === 'energia' ? ['comunidad-solar'] : [],
+  };
+}

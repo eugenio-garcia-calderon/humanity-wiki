@@ -1,6 +1,6 @@
 import { cloneElement, isValidElement, useEffect, useState, type ComponentType, type ReactElement, type ReactNode } from 'react';
 import {
-  ArrowRight, ArrowUpRight, Axe, BatteryCharging, BookOpen, Clapperboard, Flame, FolderKanban, Fuel, Heater, Newspaper, Store, Sun, Users, X,
+  ArrowRight, ArrowUpRight, Axe, BatteryCharging, BookOpen, Clapperboard, Flame, FolderKanban, Fuel, Heater, ListChecks, MapPin, Newspaper, Store, Sun, Users, X,
 } from 'lucide-react';
 import { FLUJOS, type Sistema } from './sistemas';
 import { PROVEEDOR } from '../../../data/redIntercambio';
@@ -40,7 +40,7 @@ function useNoticias(raizId: string | null) {
   return datos;
 }
 
-type IdNodo = 'aprender' | 'proveedores' | 'personas' | 'proyectos' | 'videos' | 'contenido';
+type IdNodo = 'soluciones' | 'aprender' | 'proveedores' | 'personas' | 'proyectos' | 'videos' | 'contenido';
 type Icono = ComponentType<{ className?: string; x?: number; y?: number; width?: number; height?: number; strokeWidth?: number }>;
 const ICONO_PIEZA: Record<string, Icono> = { fotovoltaica: Sun, baterias: BatteryCharging, generador: Fuel, biomasa: Flame, calefaccion: Heater, bosque: Axe };
 
@@ -48,8 +48,23 @@ const ICONO_PIEZA: Record<string, Icono> = { fotovoltaica: Sun, baterias: Batter
 const T = 480, C = T / 2, R_NUCLEO = 54, R_SIS = 122, R_FUERA = 192, N_SIS = 26, N_FUERA = 23;
 const punto = (r: number, g: number) => [C + r * Math.cos((g * Math.PI) / 180), C + r * Math.sin((g * Math.PI) / 180)] as const;
 
-export function PanelSistema({ sistema, nombre, aprender, personas, proyectos, enlaceProyecto, raizId, pieza, elegirPieza, soluciones }: {
+/** A name in at most two lines of about `n` letters, for the circle. */
+function lineas(t: string, n = 15): string[] {
+  const palabras = t.split(' '), out: string[] = [];
+  for (const p of palabras) {
+    const u = out[out.length - 1];
+    if (u !== undefined && (u + ' ' + p).length <= n) out[out.length - 1] = u + ' ' + p;
+    else out.push(p);
+  }
+  return out.length > 2 ? [out[0], out.slice(1).join(' ').slice(0, n - 1) + '…'] : out;
+}
+
+export function PanelSistema({ sistema, nombre, area, aprender, personas, proyectos, enlaceProyecto, raizId, pieza, elegirPieza, soluciones, todas }: {
   sistema: Sistema;
+  /** The area's name, for the circle's description («Energía»). */
+  area: string;
+  /** Every solution of the area at this scale, those without a piece on the map too. */
+  todas: ReactNode;
   /** Where: «una aldea» (the scale's own words). */
   nombre: string;
   aprender: ReactNode;
@@ -81,6 +96,7 @@ export function PanelSistema({ sistema, nombre, aprender, personas, proyectos, e
   // One arrow per pair and kind: «to the hogares» and «to the social centre» both run to the middle.
   const flechas = [...new Map(sistema.flujos.map(f => [`${f.de}>${alCentro(f.a) ? 'centro' : f.a}>${f.tipo}`, f])).values()];
   const FUERA: Array<{ id: IdNodo; nombre: string; icono: Icono; dato: string }> = [
+    { id: 'soluciones', nombre: 'Soluciones', icono: ListChecks, dato: '' },
     { id: 'aprender', nombre: 'Aprendizajes', icono: BookOpen, dato: '3 niveles' },
     { id: 'proveedores', nombre: 'Proveedores', icono: Store, dato: String(proveedores.length) },
     { id: 'personas', nombre: 'Personas', icono: Users, dato: '' },
@@ -92,7 +108,7 @@ export function PanelSistema({ sistema, nombre, aprender, personas, proyectos, e
 
   return (
     <div className="mt-2">
-      <svg viewBox={`0 0 ${T} ${T}`} className="mx-auto block w-full max-w-[520px]" role="group" aria-label={`Cómo funciona la energía en ${nombre}`}>
+      <svg viewBox={`0 0 ${T} ${T}`} className="mx-auto block w-full max-w-[520px]" role="group" aria-label={`Cómo funciona ${area.toLowerCase()} en ${nombre}`}>
         <defs>
           {Object.entries(FLUJOS).map(([k, f]) => (
             <marker key={k} id={`flecha-${k}`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
@@ -129,13 +145,15 @@ export function PanelSistema({ sistema, nombre, aprender, personas, proyectos, e
 
         {/* What receives: the aldea */}
         <circle cx={C} cy={C} r={R_NUCLEO} fill="var(--noche)" />
-        <text x={C} y={C - 8} textAnchor="middle" className="fill-white text-[17px] font-black">La aldea</text>
-        <text x={C} y={C + 9} textAnchor="middle" className="fill-[rgb(236_210_130)] text-[10.5px] font-bold">7 hogares</text>
-        <text x={C} y={C + 22} textAnchor="middle" className="fill-[rgb(236_210_130)] text-[10.5px] font-bold">y centro social</text>
+        <text x={C} y={C - 8 + (2 - Math.min(2, sistema.centro.sub.flatMap(t => lineas(t, 13)).length)) * 6} textAnchor="middle" className="fill-white text-[17px] font-black">{sistema.centro.titulo}</text>
+        {/* The lines under the title, each wrapped to the circle's width («700 – 5.000 personas» spilled out) */}
+        {sistema.centro.sub.flatMap(t => lineas(t, 13)).slice(0, 2).map((t, i, todas) => (
+          <text key={i} x={C} y={C + 9 + (2 - todas.length) * 6 + i * 13} textAnchor="middle" className="fill-[rgb(236_210_130)] text-[10.5px] font-bold">{t}</text>
+        ))}
 
         {/* The components */}
         {sistema.componentes.map(c => {
-          const [x, y] = pos[c.pieza], I = ICONO_PIEZA[c.pieza] || Sun, act = comp?.pieza === c.pieza;
+          const [x, y] = pos[c.pieza], I = ICONO_PIEZA[c.pieza] || MapPin, act = comp?.pieza === c.pieza;
           const elegir = () => { setNodo(null); elegirPieza(act ? null : c.pieza); };
           return (
             <g key={c.pieza} role="button" tabIndex={0} aria-pressed={act} aria-label={c.nombre} data-nodo-componente={c.pieza} className="cursor-pointer outline-none"
@@ -143,14 +161,16 @@ export function PanelSistema({ sistema, nombre, aprender, personas, proyectos, e
               <circle cx={x} cy={y} r={N_SIS + 6} fill="transparent" />
               <circle cx={x} cy={y} r={N_SIS} fill={act ? 'rgb(252 228 56)' : '#fff'} stroke={act ? 'var(--noche)' : 'rgb(245 196 0)'} strokeWidth={act ? 2.5 : 2} />
               <I x={x - 11} y={y - 11} width={22} height={22} strokeWidth={1.8} className="text-[rgb(30_24_60)]" />
-              <text x={x} y={y + N_SIS + 15} textAnchor="middle" className="fill-[rgb(30_24_60)] text-[12.5px] font-black">{c.corto}</text>
+              <text x={x} y={y + N_SIS + 15} textAnchor="middle" className="fill-[rgb(30_24_60)] text-[12px] font-black">
+                {lineas(c.corto).map((l, i) => <tspan key={i} x={x} dy={i ? 13 : 0}>{l}</tspan>)}
+              </text>
             </g>
           );
         })}
 
         {/* The ways in */}
         {FUERA.map((n, i) => {
-          const [x, y] = punto(R_FUERA, -60 + i * 60), I = n.icono, act = nodo === n.id;
+          const [x, y] = punto(R_FUERA, -90 + (i * 360) / FUERA.length), I = n.icono, act = nodo === n.id;
           return (
             <g key={n.id} role="button" tabIndex={0} aria-pressed={act} aria-label={n.nombre} data-nodo={n.id} className="cursor-pointer outline-none"
               onClick={() => elegirNodo(n.id)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); elegirNodo(n.id); } }}>
@@ -165,13 +185,13 @@ export function PanelSistema({ sistema, nombre, aprender, personas, proyectos, e
       </svg>
 
       {/* What runs, by colour */}
-      <ul className="mt-1 flex flex-wrap justify-center gap-x-3.5 gap-y-1" aria-label="Flujos">
+      {sistema.flujos.length > 0 && <ul className="mt-1 flex flex-wrap justify-center gap-x-3.5 gap-y-1" aria-label="Flujos">
         {Object.entries(FLUJOS).filter(([k]) => sistema.flujos.some(f => f.tipo === k)).map(([k, f]) => (
           <li key={k} className="flex items-center gap-1.5 text-[12px] font-semibold text-slate-600" title={f.texto}>
             <span aria-hidden className="h-1 w-4 rounded-full" style={{ background: f.color }} />{f.nombre}
           </li>
         ))}
-      </ul>
+      </ul>}
 
       {/* The chosen element */}
       <div className="mt-3">
@@ -179,6 +199,7 @@ export function PanelSistema({ sistema, nombre, aprender, personas, proyectos, e
           : nodo === 'aprender' ? (isValidElement(aprender) ? cloneElement(aprender as ReactElement<{ abierto?: boolean }>, { abierto: true }) : aprender)
           : nodo ? (
             <Tarjeta titulo={FUERA.find(f => f.id === nodo)!.nombre} cerrar={() => setNodo(null)}>
+              {nodo === 'soluciones' && <div className="bg-white p-2.5">{todas}</div>}
               {nodo === 'proveedores' && <ListaProveedores proveedores={proveedores} />}
               {nodo === 'personas' && <div className="bg-white p-3">{personas || <p className="text-[13px] text-slate-600">Todavía no hay nadie en esta área. ¿Te sumas?</p>}</div>}
               {nodo === 'proyectos' && (proyectos.length ? (
@@ -276,7 +297,7 @@ function FichaComponente({ c, sistema, soluciones, proveedores, cerrar }: {
   c: Sistema['componentes'][number]; sistema: Sistema; soluciones: ReactNode;
   proveedores: Array<(typeof PROVEEDOR)[string]>; cerrar: () => void;
 }) {
-  const I = ICONO_PIEZA[c.pieza] || Sun;
+  const I = ICONO_PIEZA[c.pieza] || MapPin;
   const nombreDe = (id: string) => sistema.lugares[id]?.nombre || id;
   const recibe = sistema.flujos.filter(f => f.a === c.pieza), da = sistema.flujos.filter(f => f.de === c.pieza);
   const Flujo = ({ f, de }: { f: Sistema['flujos'][number]; de: boolean }) => (

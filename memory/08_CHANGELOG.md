@@ -14570,6 +14570,18 @@ de facturas… un gestor de préstamos, nuestro balance de acreedores».
 - Not verified when written: sending to the AEAT (needs the certificate), the Drive script in a real Google account, the AI
   reading (no key here), the e-mail, and the installed app.
 
+## 2026-12-15 (17:17) · Diseño 5: every area, at every scale, opens as a system
+Eugenio: «haz lo mismo que has hecho con energía para la aldea… para el resto de áreas»; «cuando pincho en un área de
+innovación… quiero que se haga un zoom… y se tienen que sombrear… más grises y apagados el resto de sistemas… focalizar
+la atención en los componentes del sistema».
+- Choosing any area (wheel, label or piece) turns the camera to frame its pieces, a little closer, from the map's usual
+  side (not on the globe). Every piece that is not part of it turns a pale grey (`apagar`, piezas.tsx), the copies of
+  the previous scale too; leaving the area gives them back their colours.
+- The map names the area's pieces instead of the twelve areas, and the panel shows the circle: the scale in the
+  middle, the area's solutions that stand on the map round it, and outside Soluciones (all of them, also those with no
+  piece), Aprendizajes, Proveedores, Personas, Proyectos, Vídeos, Contenido. Derived from `CONTENIDO`
+  (`derivarSistema`); an area with hand-drawn flows (`SISTEMAS`, Energía en la aldea) keeps them.
+
 ## 2026-12-15 (18:30) · humanity.wiki/contabilidad — opens with the code alone, no account
 
 - The door asks only for the code. Creating it the first time, changing it, and everything in Ajustes still need an

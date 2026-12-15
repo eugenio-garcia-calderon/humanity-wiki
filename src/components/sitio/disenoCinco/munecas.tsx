@@ -1,8 +1,8 @@
-import { useContext, useEffect, useMemo, useRef, type ReactElement } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Select } from '@react-three/postprocessing';
-import { Ampliar, ContextoMapa, EnMiniatura, Recorte } from './piezas';
+import { Ampliar, ContextoMapa, EnMiniatura, Recorte, apagar } from './piezas';
 import { areasDePieza } from './escalas';
 import { Aldea3D, Pueblo3D } from './Escenas';
 import { CAPITALES, CONTINENTE, Ciudad3D, Hogar3D, Individuo3D, Pais3D, dentro } from './Escenas2';
@@ -144,6 +144,7 @@ function Anillo({ m, escala }: { m: Muneca; escala: IdEscala }) {
   // cost up to 15,000 draw calls a frame in the city (against 250 for a plain map); repeated, a few hundred. The price:
   // the copies are still (no smoke rising, no bus moving), which at their size nobody sees.
   const molde = useRef<THREE.Group>(null), salida = useRef<THREE.Group>(null);
+  const [hechasVersion, setHechasVersion] = useState(0);
   useEffect(() => {
     let vivo = true, hechas: THREE.InstancedMesh[] = [];
     let f2 = 0;
@@ -152,6 +153,7 @@ function Anillo({ m, escala }: { m: Muneca; escala: IdEscala }) {
         if (!vivo || !molde.current || !salida.current) return;
         hechas = repetir(molde.current, sitios.map(p => p.matriz), m.recorte);
         for (const o of hechas) salida.current.add(o);
+        setHechasVersion(v => v + 1);
       });
     });
     return () => {
@@ -159,6 +161,14 @@ function Anillo({ m, escala }: { m: Muneca; escala: IdEscala }) {
       for (const o of hechas) { o.removeFromParent(); if (o.userData.propia) o.geometry.dispose(); o.dispose(); }
     };
   }, [sitios, ctxMini]);
+
+  // With an area chosen that the copies are not part of, they go grey like the other pieces (`apagar`, piezas.tsx).
+  const apagadas = !!c.area && !encendido;
+  useEffect(() => {
+    const g = salida.current; if (!g || !apagadas) return;
+    apagar(g, true);
+    return () => apagar(g, false);
+  }, [apagadas, hechasVersion]);
 
   return (
     <>
