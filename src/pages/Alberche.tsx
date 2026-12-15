@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
-import { Check, FileText, Layers, Map as MapaIcono, MapPin, Pencil, Plus, Table2, Trash2, X } from 'lucide-react';
+import { Check, FileText, Gauge, Highlighter, Layers, Map as MapaIcono, MapPin, Pencil, Plus, Table2, Trash2, X } from 'lucide-react';
 import Mapa, { CAPAS, leyendaWms, type CapaId, type Fondo } from '../components/alberche/Mapa';
 import Ficha, { Barra, ha, miles } from '../components/alberche/Ficha';
 import Documentacion from '../components/alberche/Documentacion';
+import Normativa, { VisorNorma } from '../components/alberche/Normativa';
+import Situacion from '../components/alberche/Situacion';
 import { PARCELAS } from '../components/alberche/datos';
 import { COLOR_PUNTO, COLOR_ZONA, FORESTAL } from '../components/alberche/colores';
 import { DOCUMENTOS, NOTION_RAIZ } from '../components/alberche/documentos';
@@ -21,8 +23,8 @@ import { cn } from '../utils/cn';
 // documentación podemos ir recopilando.»
 //
 // The page of the project (`config.aplicacion` = 'alberche', migration 0276, luzhumanidad.com/alberche),
-// under the site bar (SubpaginaSitio, CON_BARRA). Three tabs: the map with a panel per parcel, the table of
-// the nine parcels, and the checklist of documents. What the public maps say about each parcel is fixed data
+// under the site bar (SubpaginaSitio, CON_BARRA). Five tabs (2026-12-15): the situation dashboard, the map with a
+// panel per parcel, the table of the nine parcels, the documents as phased cards, and the underlined regulations. What the public maps say about each parcel is fixed data
 // (components/alberche/datos.ts, with its sources); what the team writes (points on the map, a note per
 // parcel, the state of each document) is `config.alberche`, saved by whoever can edit the page.
 //
@@ -30,12 +32,16 @@ import { cn } from '../utils/cn';
 //   datos.ts          the nine parcels and the Red Natura zones, with sources · documentos.ts the checklist
 //   notas.ts          the shape of the shared notes and their cleaning · useNotas.ts permission, draft, saving
 //   Mapa.tsx          Leaflet map · Ficha.tsx a parcel's panel · Documentacion.tsx the checklist · colores.ts
+//   normativa.ts      the underlined regulations (public/alberche/normativa/*.jpg) · Normativa.tsx gallery and viewer
+//   Situacion.tsx     the dashboard
 
-type Pestana = 'mapa' | 'parcelas' | 'documentos';
+type Pestana = 'situacion' | 'mapa' | 'parcelas' | 'documentos' | 'normativa';
 const PESTANAS: { id: Pestana; nombre: string; Icono: typeof Layers }[] = [
+  { id: 'situacion', nombre: 'Situación', Icono: Gauge },
   { id: 'mapa', nombre: 'Mapa', Icono: MapaIcono },
   { id: 'parcelas', nombre: 'Las 9 parcelas', Icono: Table2 },
   { id: 'documentos', nombre: 'Documentación', Icono: FileText },
+  { id: 'normativa', nombre: 'Normativa subrayada', Icono: Highlighter },
 ];
 
 const sumaHa = (f: (p: (typeof PARCELAS)[number]) => number) => PARCELAS.reduce((s, p) => s + p.superficie * f(p) / 100, 0);
@@ -44,7 +50,7 @@ export default function Alberche({ pagina }: { pagina?: { id: string; config?: a
   const n = useNotas(pagina);
   const [pestana, setPestana] = useState<Pestana>(() => {
     const q = typeof window === 'undefined' ? '' : new URLSearchParams(window.location.search).get('pestana') || '';
-    return (PESTANAS.some(x => x.id === q) ? q : 'mapa') as Pestana;
+    return (PESTANAS.some(x => x.id === q) ? q : 'situacion') as Pestana;
   });
   const [fondo, setFondo] = useState<Fondo>('ortofoto');
   const [capas, setCapas] = useState<Set<CapaId>>(() => new Set(['zonas']));
@@ -52,6 +58,7 @@ export default function Alberche({ pagina }: { pagina?: { id: string; config?: a
   const [puntoElegido, setPuntoElegido] = useState<string | null>(null);
   const [anadiendo, setAnadiendo] = useState(false);
   const [verCapas, setVerCapas] = useState(false);
+  const [verNorma, setVerNorma] = useState<string | null>(null);
 
   const total = useMemo(() => PARCELAS.reduce((s, p) => s + p.superficie, 0), []);
   const resumen = useMemo(() => ({
@@ -60,8 +67,8 @@ export default function Alberche({ pagina }: { pagina?: { id: string; config?: a
     cultivo: sumaHa(p => p.forestal.no_forestal || 0),
     construido: PARCELAS.reduce((s, p) => s + p.construcciones.reduce((t, c) => t + c.m2, 0), 0),
   }), []);
-  const hechos = DOCUMENTOS.filter(d => ['recibido', 'revisado'].includes(n.notas.documentos[d.id]?.estado)).length
-    + n.notas.extra.filter(x => ['recibido', 'revisado'].includes(x.estado)).length;
+  const hechos = DOCUMENTOS.filter(d => ['revisado', 'no_aplica'].includes(n.notas.documentos[d.id]?.estado)).length
+    + n.notas.extra.filter(x => ['revisado', 'no_aplica'].includes(x.estado)).length;
   const totalDocs = DOCUMENTOS.length + n.notas.extra.length;
 
   const parcela = PARCELAS.find(p => p.ref === elegida) || null;
@@ -92,7 +99,7 @@ export default function Alberche({ pagina }: { pagina?: { id: string; config?: a
             <Dato etiqueta="Zona B · usos tradicionales" valor={`${ha(resumen.B * 1, 0)} ha`} nota={`C: ${ha(resumen.C, 0)} ha · A: ${ha(resumen.A, 1)} ha`} />
             <Dato etiqueta="Monte preservado" valor={`${ha(resumen.preservado, 0)} ha`} nota="encinar, Ley 16/1995" />
             <Dato etiqueta="Quemado" valor={`${ha(resumen.quemado, 0)} ha`} nota="desarbolado tras incendio" />
-            <Dato etiqueta="Documentación" valor={`${hechos} de ${totalDocs}`} nota="recibidos o revisados" />
+            <Dato etiqueta="Documentación" valor={`${hechos} de ${totalDocs}`} nota="resueltos" />
           </div>
         </div>
       </header>
@@ -203,7 +210,10 @@ export default function Alberche({ pagina }: { pagina?: { id: string; config?: a
         )}
 
         {pestana === 'parcelas' && <TablaParcelas resumen={resumen} total={total} onParcela={irAParcela} />}
-        {pestana === 'documentos' && <Documentacion notas={n.notas} editando={n.editando} cambiar={n.cambiar} />}
+        {pestana === 'situacion' && <Situacion notas={n.notas} onVerNorma={setVerNorma} onIr={p => { setPestana(p); window.scrollTo({ top: 0 }); }} />}
+        {pestana === 'documentos' && <Documentacion notas={n.notas} editando={n.editando} cambiar={n.cambiar} onVerNorma={setVerNorma} />}
+        {pestana === 'normativa' && <Normativa onVer={setVerNorma} />}
+        <VisorNorma id={verNorma} onCerrar={() => setVerNorma(null)} />
 
         <footer className="mt-8 border-t border-slate-200 pt-4 text-xs leading-relaxed text-slate-500">
           <p><b className="text-slate-700">De dónde salen los datos.</b> Geometría, superficies, cultivos y construcciones: Dirección General del Catastro (13 de diciembre de 2026).

@@ -1309,3 +1309,11 @@ Each deploy builds an image with only the new `dist/`, so a tab opened before it
 - `documentos.ts` quotes figures from `datos.ts` in prose (119,2 ha, 18 ha, 17 ha, 2.495 m², 12 ha, 35 ha). If the data
   is regenerated, the texts must be read again by hand (≈ 15 min to template them from `datos.ts`).
 - The parcel geometry is a snapshot of 2026-12-13. A cadastral change (segregation, regrouping) is not picked up.
+
+## 2026-12-15 — Alberche: 6.6 MB of images and a PDF in the repository
+
+`public/alberche/` holds 21 JPEG captures (~3.8 MB) and the NNSS chapters 7-10 PDF (2.8 MB). Fine at this size;
+if more projects attach source documents this way, move them to object storage (the platform's uploads) — about an
+hour per project today, no code change beyond the paths in `normativa.ts`. The conclusions in `Situacion.tsx` and
+`documentos.ts` quote figures (99 ha zone B, 17 ha burnt, 120 m², 1 %) by hand: if `datos.ts` changes they must be
+re-read. The new cards add more bare `<button>` elements (chips, filters, gallery), as in the rest of the page.

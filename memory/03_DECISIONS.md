@@ -2807,3 +2807,16 @@ Eugenio wants to edit the texts and colours of «La pirámide del amor» and «L
   for speed and because every Luz & Humanidad project is public; the editor warns on screen. Making them private means
   either a «solo miembros» rule on the page (`sitio_restricciones`, no code) or moving the notes out of `config`.
 - Leaflet, not Mapbox: it is already a dependency, needs no token, and WMS layers are first-class.
+
+## 2026-12-15 — Alberche regulations as pictures in the repo, defaults only until the first save
+
+**Decision:** the underlined regulations are JPEG captures in `public/alberche/normativa/` plus a metadata file
+(`normativa.ts`), not text extracted into the database. **Why:** Eugenio wants to *see* the official page with the
+underlining, the way the architects present it, so the team knows exactly which document and which lines. The
+alternative (text + highlight spans rendered by us) would be searchable but would no longer look like the
+official source, and the NNSS are a scan anyway.
+
+**Decision:** documents resolved by public research are marked through `defecto` in `documentos.ts`. `limpiarNotas`
+only uses a default when nothing has been saved for that document; the first save writes every state. So any
+later change of defaults does not reach a page that has been saved — that is intended (the team's record wins), and
+a future «this is now resolved» must be done by editing the page, not the defaults.

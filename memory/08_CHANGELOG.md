@@ -14356,3 +14356,27 @@ red de intercambio esté en todas las escalas. Dentro del área de economía.»
   (`Desplegable`, the pattern of the coming area menu).
 - **Red de Intercambio in Economía at all eight scales**, first in the list, matched by `/red de intercambio/i`.
 - The capture script now has a sticky bar with the page's gap, and opens «Aprendizajes» before the reader.
+
+## 2026-12-15 — Alberche: situation dashboard, documents as phased cards, underlined regulations
+
+Eugenio asked for the documentation of the Alberche estate to show what public sources already answer and
+what must be asked for and to whom, as coloured cards with phases, backed by research on the regulations, with
+the Aldea del Fresno Normas Subsidiarias (1997) read and attached, and «un buen dashboard de la situación». Then,
+with the architects' highlighted BOCM page: the same treatment for every regulation that bears on the estate.
+
+- **New default tab «Situación»** (`components/alberche/Situacion.tsx`): documentation progress, nine plain-language
+  conclusions (can / with authorization / limited) each linked to its underlined source, and the pending requests
+  grouped by whom to ask (owners, Ayuntamiento, Medio Ambiente, Confederación del Tajo, Agricultura, Registro,
+  Notaría, our architect).
+- **Documentación** is now coloured cards per group with phases (Lo público → Pedido → Recibido → Resuelto), a
+  green «Lo que ya sabemos» block and an amber «Pedirlo a…» block, and a filter. `documentos.ts` gained
+  `publico`, `normas`, `pedir` and five documents start as resolved from public information (Plan de Gestión,
+  montes preservados, terreno forestal, hábitats, datos catastrales). 21 documents (added «Qué permite la Ley del
+  Suelo»; «informe de biodiversidad» became the previous-consultation request).
+- **New tab «Normativa subrayada»** (`normativa.ts`, `Normativa.tsx`): 21 captures of official texts with the
+  relevant lines in yellow (BOE consolidated texts; BOCM 17-03-2017 Plan de Gestión; the scanned NNSS via OCR; and
+  the architects' own BOCM 27-12-2024 page), grouped by regulation, with a viewer and the official link. Files in
+  `public/alberche/normativa/*.jpg`; the NNSS chapters 7-10 PDF in `public/alberche/documentos/`.
+- Header KPI «Documentación» now counts resolved (revisado / no aplica), not received.
+- Checked before shipping: production `config.alberche` had never been saved, so the new default states reach
+  everybody; once someone saves, the saved states win (see decisions).
