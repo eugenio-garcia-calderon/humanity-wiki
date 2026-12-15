@@ -1,19 +1,18 @@
 // The papers of the application, as collectable cards: missing (grey), uploaded (amber), signed (gold).
 // Upload, replace, download, change state, send to the bin and bring back; drafts to sign open in a viewer.
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Upload, Download, Eye, Trash2, RotateCcw, FileText, Plus, PenLine, X, Loader2, Unlink } from 'lucide-react';
 import { Button } from '../ui/core';
 import { cn } from '../../utils/cn';
-import { type Documento, type Borrador, type EstadoPapel, BASE, ACEPTA, PUNTOS_PAPEL } from './api';
+import { type Documento, type Borrador, type EstadoPapel, type Tarea, BASE, PUNTOS_PAPEL } from './api';
+import { useSubida, ESTADOS_PAPEL } from './FilaPapel';
 import { VisorBorrador } from './Borrador';
 
 const ORDEN_CATEGORIAS = ['La asociación', 'Las cuentas', 'La actividad', 'Para firmar', 'Certificados oficiales', 'La entrega'];
-const ESTADOS: Array<{ v: EstadoPapel; texto: string }> = [
-  { v: 'falta', texto: 'Falta' }, { v: 'subido', texto: 'Subido' }, { v: 'firmado', texto: 'Firmado / listo' },
-];
 
-export function Papeles({ documentos, borradores, onSubir, onEstado, onBorrar, onRestaurar, onDefinitivo, onCrear, onQuitarArchivo }: {
-  documentos: Documento[]; borradores: Borrador[];
+export function Papeles({ documentos, borradores, tareas, onMision, onSubir, onEstado, onBorrar, onRestaurar, onDefinitivo, onCrear, onQuitarArchivo }: {
+  documentos: Documento[]; borradores: Borrador[]; tareas: Tarea[];
+  onMision: (d: Documento, tareaId: number | null) => void;
   onSubir: (d: Documento, f: File) => Promise<void>;
   onEstado: (d: Documento, e: EstadoPapel) => void;
   onBorrar: (d: Documento) => void;
@@ -49,7 +48,7 @@ export function Papeles({ documentos, borradores, onSubir, onEstado, onBorrar, o
           <h3 className="mb-2 text-sm font-black uppercase tracking-widest text-slate-500">{cat === 'Para firmar' ? '✍️ ' : ''}{cat}</h3>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {vivos.filter(d => d.categoria === cat).map(d => (
-              <Cromo key={d.id} d={d} borrador={borradores.find(b => b.clave === d.borrador) || null}
+              <Cromo key={d.id} d={d} borrador={borradores.find(b => b.clave === d.borrador) || null} tareas={tareas} onMision={onMision}
                 onSubir={onSubir} onEstado={onEstado} onBorrar={onBorrar} onVerBorrador={setVisor} onQuitarArchivo={onQuitarArchivo} />
             ))}
           </div>
@@ -73,26 +72,19 @@ export function Papeles({ documentos, borradores, onSubir, onEstado, onBorrar, o
   );
 }
 
-function Cromo({ d, borrador, onSubir, onEstado, onBorrar, onVerBorrador, onQuitarArchivo }: {
-  d: Documento; borrador: Borrador | null;
+function Cromo({ d, borrador, tareas, onMision, onSubir, onEstado, onBorrar, onVerBorrador, onQuitarArchivo }: {
+  d: Documento; borrador: Borrador | null; tareas: Tarea[]; onMision: (d: Documento, tareaId: number | null) => void;
   onSubir: (d: Documento, f: File) => Promise<void>; onEstado: (d: Documento, e: EstadoPapel) => void;
   onBorrar: (d: Documento) => void; onVerBorrador: (b: Borrador) => void; onQuitarArchivo: (d: Documento) => void;
 }) {
-  const entrada = useRef<HTMLInputElement>(null);
-  const [subiendo, setSubiendo] = useState(false);
-  const [error, setError] = useState('');
+  const s = useSubida(d, onSubir);
   const verEnNavegador = !!d.tipo && /^(application\/pdf|image\/)/.test(d.tipo);
-  const subir = async (f: File | undefined) => {
-    if (!f) return;
-    setSubiendo(true); setError('');
-    try { await onSubir(d, f); } catch (e: any) { setError(e.message); } finally { setSubiendo(false); if (entrada.current) entrada.current.value = ''; }
-  };
 
   return (
     <div className={cn('relative flex flex-col rounded-2xl border-2 p-3 transition-all',
       d.estado === 'firmado' ? 'border-amber-400 bg-gradient-to-br from-amber-50 to-yellow-100 shadow-md shadow-amber-200/50'
         : d.estado === 'subido' ? 'border-amber-200 bg-white' : 'border-dashed border-slate-300 bg-slate-50')}
-      onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); subir(e.dataTransfer.files?.[0]); }}>
+      onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); s.subir(e.dataTransfer.files?.[0]); }}>
       {d.estado === 'firmado' && (
         <span className="absolute -right-2 -top-2 rotate-12 rounded-lg border-2 border-emerald-600 bg-white px-2 py-0.5 text-[10px] font-black uppercase tracking-widest text-emerald-700 shadow">✓ Conseguido</span>
       )}
@@ -120,17 +112,24 @@ function Cromo({ d, borrador, onSubir, onEstado, onBorrar, onVerBorrador, onQuit
             <PenLine className="mr-1 h-3.5 w-3.5" /> Borrador
           </Button>
         )}
-        <input ref={entrada} type="file" accept={ACEPTA} className="hidden" onChange={e => subir(e.target.files?.[0])} />
-        <Button variant={d.tiene_archivo ? 'outline' : 'primary'} disabled={subiendo} className="h-8 px-2.5 text-[11px] normal-case tracking-normal" onClick={() => entrada.current?.click()}>
-          {subiendo ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Upload className="mr-1 h-3.5 w-3.5" />}{d.tiene_archivo ? 'Cambiar' : 'Subir'}
+        {s.input}
+        <Button variant={d.tiene_archivo ? 'outline' : 'primary'} disabled={s.subiendo} className="h-8 px-2.5 text-[11px] normal-case tracking-normal" onClick={s.abrir}>
+          {s.subiendo ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Upload className="mr-1 h-3.5 w-3.5" />}{d.tiene_archivo ? 'Cambiar' : 'Subir'}
         </Button>
         <select aria-label="Estado del papel" value={d.estado} onChange={e => onEstado(d, e.target.value as EstadoPapel)}
           className="h-8 rounded-lg border border-slate-200 bg-white px-1.5 text-[11px] font-bold text-slate-700">
-          {ESTADOS.map(s => <option key={s.v} value={s.v}>{s.texto}</option>)}
+          {ESTADOS_PAPEL.map(x => <option key={x.v} value={x.v}>{x.texto}</option>)}
         </select>
         <Button variant="ghost" className="ml-auto h-8 w-8 p-0 hover:text-red-600" aria-label="A la papelera" onClick={() => onBorrar(d)}><Trash2 className="h-4 w-4" /></Button>
       </div>
-      {error && <p className="mt-1 text-xs font-semibold text-red-600">{error}</p>}
+      <label className="mt-2 flex items-center gap-1 text-[11px] text-slate-500">⚔️
+        <select aria-label="Misión de este papel" value={d.tarea_id ?? ''} onChange={e => onMision(d, e.target.value ? Number(e.target.value) : null)}
+          className="min-w-0 flex-1 truncate rounded-lg border border-transparent bg-transparent px-1 py-0.5 hover:border-slate-200">
+          <option value="">Sin misión</option>
+          {tareas.map(t => <option key={t.id} value={t.id}>Fase {t.fase} · {t.titulo}</option>)}
+        </select>
+      </label>
+      {s.error && <p className="mt-1 text-xs font-semibold text-red-600">{s.error}</p>}
     </div>
   );
 }

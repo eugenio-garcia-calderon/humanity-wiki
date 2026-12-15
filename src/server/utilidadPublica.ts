@@ -76,6 +76,9 @@ function codigoCorrecto(codigo: string, guardado: string): boolean {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
+/** A mission id from the body, or null (also for «no mission»). */
+const idTarea = (v: unknown): number | null => (Number.isInteger(Number(v)) && Number(v) > 0 ? Number(v) : null);
+
 const esAdmin = (req: Request) => !!req.user && (req.user.roleLevel ?? 0) >= 4;
 
 export function registrarUtilidadPublica(app: Express, db: any) {
@@ -101,6 +104,13 @@ export function registrarUtilidadPublica(app: Express, db: any) {
     }
   };
 
+  // The page itself, not only its API: the HTML the server sends for /utilidad-publica carries the header, so a
+  // search engine that finds the address drops it before it runs any JavaScript. Deliberately NOT in robots.txt:
+  // a blocked crawler never reads this header, and a blocked URL can still be listed from a link elsewhere.
+  app.use('/utilidad-publica', (_req: Request, res: Response, next: NextFunction) => {
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+    next();
+  });
   app.use(BASE, (_req: Request, res: Response, next: NextFunction) => {
     res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
     res.setHeader('Cache-Control', 'no-store');
@@ -185,7 +195,7 @@ export function registrarUtilidadPublica(app: Express, db: any) {
           FROM up_tareas WHERE archived_at IS NULL ORDER BY fase, fecha NULLS LAST, orden, id
       `);
       const documentos = await db.execute(sql`
-        SELECT id, categoria, titulo, detalle, estado, borrador, nombre, tipo, bytes, orden, (url IS NOT NULL) AS tiene_archivo,
+        SELECT id, categoria, titulo, detalle, estado, borrador, tarea_id, nombre, tipo, bytes, orden, (url IS NOT NULL) AS tiene_archivo,
                to_json(updated_at) #>> '{}' AS actualizado, to_json(deleted_at) #>> '{}' AS borrado
           FROM up_documentos ORDER BY categoria, orden, id
       `);
@@ -269,8 +279,9 @@ export function registrarUtilidadPublica(app: Express, db: any) {
       const titulo = texto(req.body?.titulo, 200);
       if (!titulo) return res.status(400).json({ error: 'Ponle un nombre al papel.' });
       const r = await db.execute(sql`
-        INSERT INTO up_documentos (categoria, titulo, detalle, orden)
+        INSERT INTO up_documentos (categoria, titulo, detalle, tarea_id, orden)
         VALUES (${categoria}, ${titulo}, ${texto(req.body?.detalle, 1000)},
+                (SELECT id FROM up_tareas WHERE id = ${idTarea(req.body?.tarea_id) ?? -1} AND archived_at IS NULL),
                 (SELECT COALESCE(MAX(orden), 0) + 1 FROM up_documentos WHERE categoria = ${categoria}))
         RETURNING id
       `);
@@ -352,6 +363,9 @@ export function registrarUtilidadPublica(app: Express, db: any) {
           titulo     = COALESCE(NULLIF(${b.titulo === undefined ? '' : texto(b.titulo, 200)}, ''), titulo),
           detalle    = CASE WHEN ${b.detalle !== undefined} THEN ${texto(b.detalle, 1000)} ELSE detalle END,
           categoria  = COALESCE(NULLIF(${b.categoria === undefined ? '' : texto(b.categoria, 60)}, ''), categoria),
+          tarea_id   = CASE WHEN ${b.tarea_id !== undefined}
+                            THEN (SELECT id FROM up_tareas WHERE id = ${idTarea(b.tarea_id) ?? -1} AND archived_at IS NULL)
+                            ELSE tarea_id END,
           deleted_at = CASE WHEN ${b.restaurar === true} THEN NULL ELSE deleted_at END,
           updated_at = now()
         WHERE id = ${id}

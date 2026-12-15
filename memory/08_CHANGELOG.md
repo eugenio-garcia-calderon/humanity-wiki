@@ -14423,6 +14423,58 @@ empieza con energía… Energía en la aldea.»
 - Only Energía in the aldea has a system so far (`disenoCinco/sistemas.ts`); every other area keeps its panel as it was.
 - The label layout now takes any list of keys (areas or components).
 
+## 2026-12-15 — Alberche: situation dashboard, documents as phased cards, underlined regulations
+
+Eugenio asked for the documentation of the Alberche estate to show what public sources already answer and
+what must be asked for and to whom, as coloured cards with phases, backed by research on the regulations, with
+the Aldea del Fresno Normas Subsidiarias (1997) read and attached, and «un buen dashboard de la situación». Then,
+with the architects' highlighted BOCM page: the same treatment for every regulation that bears on the estate.
+
+- **New default tab «Situación»** (`components/alberche/Situacion.tsx`): documentation progress, nine plain-language
+  conclusions (can / with authorization / limited) each linked to its underlined source, and the pending requests
+  grouped by whom to ask (owners, Ayuntamiento, Medio Ambiente, Confederación del Tajo, Agricultura, Registro,
+  Notaría, our architect).
+- **Documentación** is now coloured cards per group with phases (Lo público → Pedido → Recibido → Resuelto), a
+  green «Lo que ya sabemos» block and an amber «Pedirlo a…» block, and a filter. `documentos.ts` gained
+  `publico`, `normas`, `pedir` and five documents start as resolved from public information (Plan de Gestión,
+  montes preservados, terreno forestal, hábitats, datos catastrales). 21 documents (added «Qué permite la Ley del
+  Suelo»; «informe de biodiversidad» became the previous-consultation request).
+- **New tab «Normativa subrayada»** (`normativa.ts`, `Normativa.tsx`): 21 captures of official texts with the
+  relevant lines in yellow (BOE consolidated texts; BOCM 17-03-2017 Plan de Gestión; the scanned NNSS via OCR; and
+  the architects' own BOCM 27-12-2024 page), grouped by regulation, with a viewer and the official link. Files in
+  `public/alberche/normativa/*.jpg`; the NNSS chapters 7-10 PDF in `public/alberche/documentos/`.
+- Header KPI «Documentación» now counts resolved (revisado / no aplica), not received.
+- Checked before shipping: production `config.alberche` had never been saved, so the new default states reach
+  everybody; once someone saves, the saved states win (see decisions).
+
+## 2026-12-15 (later) — Alberche: soil classes, Ley LIDER, architect's notes checked, SWOT
+
+- **Soil class of every parcel** from the Comunidad de Madrid's planning service (WFS `idem.comunidad.madrid/geosrvg`,
+  `vpla:VPLA_V_CLASIFICACION`, NNSS of 24-04-1997; the 2025 consolidated layer agrees, no modifications) crossed with
+  the parcels: Clase V edafológico 73 ha, Clase I.2 cauces 24 ha, Clase II forestal 17 ha, Clase III 4 ha. In
+  `datos.ts` (`SUELO`, `CLASES_SUELO`), shown in the parcel panel, the table, the dashboard and as a live map layer.
+- **Ley 10/2026 (LIDER)**, BOCM 4-12-2026, in force 4-1-2027, replaces Ley 9/2001: captures of art. 43 (usos
+  excepcionales: rehabilitation even fuera de ordenación, docentes con alojamiento, turismo rural), art. 44.4
+  (autorización excepcional municipal) and DT 3.ª. Texts that said «calificación urbanística» now say until when.
+- New NNSS captures: Clase V (10.6.6), Clase III (10.6.4), fuera de ordenación (2.4.3, from chapters 1-6, now attached
+  as a PDF), and the SIT viewer sheet Eugenio sent.
+- «Situación» opens with a **DAFO**, adds the soil-class block and «Notas del arquitecto, cotejadas»: eleven points of
+  the visiting architect's notes, each marked coincide / con matices / a corregir with its source. The architect is
+  not named on the page (public).
+## 2026-12-15 (13:19–13:20) · Utilidad pública: not indexed, fewer missions, papers inside their missions
+
+Eugenio: «no indexes esta página en Google para que solo el que tenga acceso con link pueda verla». «Completa misiones
+para que no haya tantas… unifica las misiones con los papeles… que se pueda directamente desde una misión ya subir el
+papel necesario.»
+
+- The HTML of `/utilidad-publica` now carries `X-Robots-Tag: noindex, nofollow, noarchive` from the server (before, only
+  the API did, and the page added its robots tag with JavaScript). Not added to robots.txt on purpose: a blocked crawler
+  never reads the header.
+- `0279_utilidad_publica_misiones.sql`: `up_documentos.tarea_id` (+ index); 35 missions → 24 (two-step errands merged,
+  the rest archived, only if unticked); three paper slots split so each file has its own; every seeded paper linked to
+  its mission.
+- A mission lists its papers (`FilaPapel.tsx`) with upload, draft and download in place; uploading the last missing paper
+  ticks the mission. A card in the album shows and changes its mission.
 ## 2026-12-15 (13:34) · Diseño 5: the Russian doll at one scale
 Eugenio: «las aldeas no están proporcionalmente a escala con las casas… cuando pinchas en aldea, se ven ahí los hogares
 alrededor, pero luego hay otros hogares ahí en el centro… que esté toda a la misma escala».
