@@ -14541,3 +14541,15 @@ tamaño de la letra un poco más pequeña o más compacto… la ventana… un po
 - Same day, after checking in production: in a 1280-px window the scale menu in the bar needed 889 px and had 683
   («Continente» and «Planeta» were cut). Now whole from 1500 px, a size smaller from 1280 (653 px), and below 1280
   only the chosen scale keeps its name (the others show their icon, with the name on hover).
+
+## 2026-12-15 (17:17) · Diseño 5: every area, at every scale, opens as a system
+Eugenio: «haz lo mismo que has hecho con energía para la aldea… para el resto de áreas»; «cuando pincho en un área de
+innovación… quiero que se haga un zoom… y se tienen que sombrear… más grises y apagados el resto de sistemas… focalizar
+la atención en los componentes del sistema».
+- Choosing any area (wheel, label or piece) turns the camera to frame its pieces, a little closer, from the map's usual
+  side (not on the globe). Every piece that is not part of it turns a pale grey (`apagar`, piezas.tsx), the copies of
+  the previous scale too; leaving the area gives them back their colours.
+- The map names the area's pieces instead of the twelve areas, and the panel shows the circle: the scale in the
+  middle, the area's solutions that stand on the map round it, and outside Soluciones (all of them, also those with no
+  piece), Aprendizajes, Proveedores, Personas, Proyectos, Vídeos, Contenido. Derived from `CONTENIDO`
+  (`derivarSistema`); an area with hand-drawn flows (`SISTEMAS`, Energía en la aldea) keeps them.

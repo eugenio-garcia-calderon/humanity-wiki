@@ -2907,3 +2907,13 @@ Replaces the 12:13 layout (copies shrunk to fit a ring). `munecas.tsx`:
 - `PanelSistema` draws the system as one SVG (480 units): flows from `sistemas.ts` (piece to piece as a curve, piece
   to the middle as a straight arrow, one per pair and kind), CSS-animated dashes (off with reduced motion). The detail
   under the circle reuses `BloqueAprender` (cloned with `abierto`) and the panel's people chips.
+
+### 2026-12-15 (17:17) — Every area as a system: derived by default, hand-drawn where it matters
+- `derivarSistema(escala, area, donde)` builds a system from the area's solutions that have a piece registered on the
+  map (`posiciones`): no flows, the solution's title and text, suppliers only for Energía. `SISTEMAS` entries win.
+  Cost: the derived system is computed when the area is chosen, from anchors already registered; an area chosen
+  before the map has drawn (none today: the area is not in the URL) would get none.
+- The camera's framing for a derived system: the mean of its pieces, distance `0.3·d0 + 1.6·r` clamped to
+  0.45–0.9 of the map's own distance, along the map's own direction (no turn, so nobody loses their bearings).
+- Grey-out: a grey twin per material, cached (`gris`), swapped in an effect whose cleanup restores it, so it composes
+  with the pending-model swap (cleanups run before the effects run again).

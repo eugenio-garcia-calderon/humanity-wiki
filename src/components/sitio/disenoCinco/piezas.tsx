@@ -118,6 +118,15 @@ export function Punto({ id, en, alto = 5, marca, marcaEn, fijo, normal, etiqueta
     });
   }, [pendiente]);
   const encendido = c.encima === id || (!!c.area && areas.includes(c.area)) || (!!c.areaEncima && areas.includes(c.areaEncima)) || !!c.resaltar?.has(id);
+  // An area chosen (2026-12-15, 17:17, Eugenio: «se tienen que sombrear y poner en un segundo plano de colores, hacer
+  // como más grises y apagados el resto de sistemas para que se vea perfectamente todo lo que conlleva ese modelo»):
+  // the pieces that are not part of it turn grey. The cleanup restores them before any other swap runs again.
+  const apagado = !mini && !!c.area && !areas.includes(c.area) && !c.resaltar?.has(id);
+  useEffect(() => {
+    const g = grupo.current; if (!g || !apagado) return;
+    apagar(g, true);
+    return () => apagar(g, false);
+  }, [apagado, pendiente]);
   if (mini) return <group ref={grupo} position={en}>{children}</group>;
   return (
     <group ref={grupo} position={en}
@@ -127,6 +136,40 @@ export function Punto({ id, en, alto = 5, marca, marcaEn, fijo, normal, etiqueta
       <Select enabled={encendido}>{children}</Select>
     </group>
   );
+}
+
+/** Every mesh under `o` in grey (on) or back to its colours (off). A grey twin is made once per material and kept. */
+export function apagar(o: THREE.Object3D, on: boolean) {
+  o.traverse(x => {
+    const m = x as THREE.Mesh & { instanceColor?: THREE.InstancedBufferAttribute | null };
+    if (!m.isMesh) return;
+    if (on) {
+      if (m.userData.apagado0) return;
+      m.userData.apagado0 = m.material; m.userData.apagadoColor0 = m.instanceColor ?? null;
+      m.material = Array.isArray(m.material) ? m.material.map(gris) : gris(m.material);
+      if ((m as unknown as THREE.InstancedMesh).isInstancedMesh) m.instanceColor = null;
+    } else if (m.userData.apagado0) {
+      m.material = m.userData.apagado0;
+      if (m.userData.apagadoColor0) m.instanceColor = m.userData.apagadoColor0;
+      delete m.userData.apagado0; delete m.userData.apagadoColor0;
+    }
+  });
+}
+const grises = new Map<string, THREE.Material>();
+function gris(m: THREE.Material): THREE.Material {
+  let g = grises.get(m.uuid);
+  if (g) return g;
+  g = m.clone();
+  const col = (g as THREE.MeshStandardMaterial).color;
+  if (col) {
+    // Almost no colour, and lighter: a pale stone shade that keeps each piece's light and dark.
+    const hsl = { h: 0, s: 0, l: 0 }; col.getHSL(hsl);
+    col.setHSL(hsl.h, hsl.s * 0.1, Math.min(0.86, 0.5 + hsl.l * 0.42));
+  }
+  const em = (g as THREE.MeshStandardMaterial).emissive;
+  if (em) em.setRGB(0, 0, 0);
+  grises.set(m.uuid, g);
+  return g;
 }
 
 // ── Materials ──

@@ -13,7 +13,7 @@ import { BloqueAprender, Lector, useDocumentos } from './Saber';
 import { IconoEscala } from './iconosEscala';
 import { Ampliar, ContextoMapa, type Ancla } from './piezas';
 import { Munecas, alejamiento, ampliacion, esMuneca, sitiosDe } from './munecas';
-import { FLUJOS, sistemaDe, type Sistema } from './sistemas';
+import { FLUJOS, derivarSistema, sistemaDe, type Sistema } from './sistemas';
 import { PanelSistema } from './PanelSistema';
 import { Aldea3D, Pueblo3D } from './Escenas';
 import { Individuo3D, Hogar3D, Ciudad3D, Pais3D, Continente3D, Planeta3D } from './Escenas2';
@@ -491,7 +491,26 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
     return out;
   }, [escala]);
   // An area's system mode (2026-12-15, 11:39): only «Energía en la aldea» has one for now (`sistemas.ts`).
-  const sistema = sistemaDe(escala, area);
+  // Hand-drawn (with flows, `SISTEMAS`) or derived from the area's solutions on the map (2026-12-15, 17:17).
+  const sistema = useMemo(() => sistemaDe(escala, area) || (area ? derivarSistema(escala, area, id => {
+    const a = posiciones.current.get(id);
+    return a ? [a.pos.x, a.pos.z] : null;
+  }) : null), [escala, area]);
+  // Where the camera goes: the system's own view, or one that frames its components from the map's usual side, a
+  // little closer («que se haga un zoom, como hicimos ya en aldea»). Not on the globe, where «closer» is another side.
+  const enfoque = useMemo(() => {
+    if (!sistema) return null;
+    if (sistema.enfoque) return sistema.enfoque;
+    const v = VISTA[escala];
+    if (v.espacio) return null;
+    const pts = sistema.componentes.map(c => sistema.lugares[c.pieza]?.en).filter(Boolean) as Array<[number, number]>;
+    if (!pts.length) return null;
+    const cx = pts.reduce((a, p) => a + p[0], 0) / pts.length, cz = pts.reduce((a, p) => a + p[1], 0) / pts.length;
+    const r = Math.max(...pts.map(([x, z]) => Math.hypot(x - cx, z - cz))) + 6;
+    const d0 = Math.hypot(...v.pos), dist = Math.min(d0 * 0.9, Math.max(d0 * 0.45, d0 * 0.3 + r * 1.6));
+    const [dx, dy, dz] = v.pos.map(n => n / d0);
+    return { mirar: [cx, 1, cz] as [number, number, number], desde: [cx + dx * dist, 1 + dy * dist, cz + dz * dist] as [number, number, number] };
+  }, [sistema, escala]);
   const claves = sistema ? sistema.componentes.map(c => `c:${c.pieza}`) : ORDEN_AREAS.filter(a => anclas[a]);
   const anclasEtiquetas = useMemo<Record<string, string[] | undefined>>(() => (sistema ? Object.fromEntries(sistema.componentes.map(c => [`c:${c.pieza}`, [c.pieza]])) : anclas), [sistema, anclas]);
   const resaltar = useMemo(() => (sistema ? new Set(sistema.componentes.map(c => c.pieza)) : null), [sistema]);
@@ -674,7 +693,7 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
               {sistema && <Flujos sistema={sistema} escala={escala} />}
               <ColocarEtiquetas claves={claves} anclas={anclasEtiquetas} posiciones={posiciones} etiquetas={etiquetas} lineas={lineas} aviso={aviso} encima={encima}
                 derecha={ancho ? colW : 0} obstaculos={obstaculos} caja={caja} />
-              <Camara escala={escala} mando={mando} enfoque={sistema?.enfoque || null} />
+              <Camara escala={escala} mando={mando} enfoque={enfoque} />
             </ContextoMapa.Provider>
           </Canvas>
         ) : (
@@ -979,9 +998,9 @@ function Panel({ escala, area, pieza, cargando, proyectosDe, enlaceProyecto, enl
         <p className="text-[16px] font-black leading-snug text-slate-900 sm:text-[17px]">{datos.lema}</p>
 
         {sistema ? (
-          <PanelSistema sistema={sistema} nombre={def.de} aprender={aprender} personas={bloqueGente}
+          <PanelSistema sistema={sistema} nombre={def.de} area={NOMBRE_AREA[area]} aprender={aprender} personas={bloqueGente}
             proyectos={proyectosArea} enlaceProyecto={enlaceProyecto} raizId={raizId}
-            pieza={pieza} elegirPieza={elegirPieza} soluciones={solucionesDe} />
+            pieza={pieza} elegirPieza={elegirPieza} soluciones={solucionesDe} todas={listaSoluciones} />
         ) : (
           <>
             {aprender}
