@@ -11,6 +11,12 @@
       "ruta": "src/components/sitio/BuscarBarra.tsx",
       "motivo": "Compact «Buscar» pill",
       "desde": "2026-12-15T12:58:44.470Z"
+    },
+    {
+      "agente": "prog1",
+      "ruta": "src/App.tsx",
+      "motivo": "contabilidad",
+      "desde": "2026-12-15T13:05:45.191Z"
     }
   ]
 }
