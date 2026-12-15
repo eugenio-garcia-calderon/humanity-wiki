@@ -122,6 +122,13 @@ def capturar(destino: pathlib.Path):
             energia = pg.locator('.luz5-marcador[data-area=energia]')
             (energia.tap() if movil else energia.click()); pg.wait_for_timeout(2500)
             foto('02-aldea-energia')
+            # Energía is a system in the aldea (2026-12-15, 11:39): its components are named on the map; one is chosen
+            # and the menu opens «Sistemas» on it, then «Proveedores».
+            comp = pg.locator('[data-componente=baterias]')
+            (comp.tap() if movil else comp.click()); pg.wait_for_timeout(2000)
+            prov = pg.locator('[data-desplegable=Proveedores]').first
+            (prov.tap() if movil else prov.click()); pg.wait_for_timeout(1200)
+            foto('02b-sistema-baterias')
             if movil:
                 pg.screenshot(path=str(destino / f'{tag}-03-panel-completo.png'), full_page=True)
             # The knowledge (2026-12-15): the reader of «Energía en la aldea», its top, its real case and the way back
@@ -138,6 +145,8 @@ def capturar(destino: pathlib.Path):
             informe.append(f'{tag}-04-lector: dirección {pg.evaluate("location.search")} · secciones {pg.evaluate("document.querySelectorAll(\'[data-saber] section\').length")} · fuentes {pg.evaluate("document.querySelectorAll(\'[id^=fuente-]\').length")}')
             pg.go_back(); pg.wait_for_timeout(6000)
             foto('07-vuelta-al-mapa')
+            # Back on the map the area is still Energía, in its system mode: leave it so the areas are named again.
+            pg.keyboard.press('Escape'); pg.wait_for_timeout(2500)
             educa = pg.locator('.luz5-marcador[data-area=educacion]')
             (educa.tap() if movil else educa.click()); pg.wait_for_timeout(2500)
             foto('08-aldea-educacion')
