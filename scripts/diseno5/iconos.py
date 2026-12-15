@@ -36,10 +36,10 @@ function Hoja() {
         {ESCALAS.map(e => (
           <div key={e.id} style={{ textAlign: 'center' }}>
             <div style={{ display: 'grid', placeItems: 'center', height: 140, borderRadius: 20, background: '#fff', border: '1px solid #e5e7eb', color: M }}><IconoEscala escala={e.id} className="h-24 w-24" /></div>
-            <div style={{ display: 'grid', placeItems: 'center', height: 140, marginTop: 10, borderRadius: 20, background: M, color: 'rgb(252 228 56)' }}><IconoEscala escala={e.id} className="h-24 w-24" /></div>
+            <div style={{ display: 'grid', placeItems: 'center', height: 140, marginTop: 10, borderRadius: 20, background: M, color: 'rgb(252 228 56)', ['--icono-relleno' as string]: '#fff' }}><IconoEscala escala={e.id} className="h-24 w-24" /></div>
             <div style={{ display: 'flex', justifyContent: 'center', gap: 14, alignItems: 'center', marginTop: 12, color: M }}>
               <IconoEscala escala={e.id} className="h-[22px] w-[22px]" /><IconoEscala escala={e.id} className="h-[18px] w-[18px]" />
-              <span style={{ background: M, color: 'rgb(252 228 56)', borderRadius: 6, padding: 3, display: 'inline-flex' }}><IconoEscala escala={e.id} className="h-[22px] w-[22px]" /></span>
+              <span style={{ background: M, color: 'rgb(252 228 56)', borderRadius: 6, padding: 3, display: 'inline-flex', ['--icono-relleno' as string]: '#fff' }}><IconoEscala escala={e.id} className="h-[22px] w-[22px]" /></span>
             </div>
             <p style={{ marginTop: 8, fontWeight: 800, fontSize: 14, color: '#0f172a' }}>{e.nombre}</p>
           </div>
@@ -50,8 +50,8 @@ function Hoja() {
           {ESCALAS.map(e => {
             const act = e.id === 'aldea';
             return (
-              <li key={e.id}><span className={`flex min-h-[50px] items-center gap-2 rounded-2xl px-4 leading-none ${act ? 'bg-[rgb(46_34_92)] text-white shadow-md' : 'text-slate-700'}`}>
-                <IconoEscala escala={e.id} className={`h-[22px] w-[22px] shrink-0 ${act ? 'text-[rgb(252_228_56)]' : 'text-[rgb(46_34_92)]'}`} />
+              <li key={e.id}><span style={act ? { ['--icono-relleno' as string]: '#fff' } : undefined} className={`flex min-h-[50px] items-center gap-2 rounded-2xl px-4 leading-none ${act ? 'bg-[rgb(46_34_92)] text-white shadow-md' : 'text-[rgb(46_34_92)]'}`}>
+                <IconoEscala escala={e.id} className={`h-[22px] w-[22px] shrink-0 -translate-y-px ${act ? 'text-[rgb(252_228_56)]' : ''}`} />
                 <span className="text-[17px] font-black">{e.nombre}</span>
               </span></li>
             );

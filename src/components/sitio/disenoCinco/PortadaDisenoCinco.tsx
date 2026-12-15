@@ -621,8 +621,9 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
                 <li key={e.id} className="shrink-0">
                   <button type="button" onClick={() => irA(e.id)} aria-current={act ? 'page' : undefined}
                     title={`${e.nombre} · ${e.personas}`}
-                    className={`flex min-h-[44px] items-center gap-1.5 rounded-xl px-2.5 leading-none transition-colors lg:min-h-[50px] lg:gap-2 lg:rounded-2xl lg:px-4 2xl:px-5 ${act ? 'bg-[var(--morado)] text-white shadow-md' : 'text-slate-700 hover:bg-[rgb(242_238_250)]'}`}>
-                    <IconoEscala escala={e.id} className={`h-[18px] w-[18px] shrink-0 lg:h-[22px] lg:w-[22px] ${act ? 'text-[rgb(252_228_56)]' : 'text-[var(--morado)]'}`} />
+                    style={act ? ({ '--icono-relleno': '#fff' } as CSSProperties) : undefined}
+                    className={`flex min-h-[44px] items-center gap-1.5 rounded-xl px-2.5 leading-none transition-colors lg:min-h-[50px] lg:gap-2 lg:rounded-2xl lg:px-4 2xl:px-5 ${act ? 'bg-[var(--morado)] text-white shadow-md' : 'text-[rgb(46_34_92)] hover:bg-[rgb(242_238_250)]'}`}>
+                    <IconoEscala escala={e.id} className={`h-[18px] w-[18px] shrink-0 -translate-y-px lg:h-[22px] lg:w-[22px] ${act ? 'text-[rgb(252_228_56)]' : ''}`} />
                     <span className="text-[13px] font-black sm:text-sm lg:text-[17px]">{e.nombre}</span>
                   </button>
                 </li>
