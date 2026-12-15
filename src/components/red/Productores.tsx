@@ -1,6 +1,7 @@
 import { ArrowUpRight } from 'lucide-react';
 import { CERRADOS, SOCIOS, TOTALES_CERRADOS, fmt, type Cerrado } from '../../data/redIntercambio';
 import { cn } from '../../utils/cn';
+import { miniatura } from '../../utils/miniatura';
 
 // «Nuestros socios productores» and «Proyectos cerrados», fifth version (2026-12-15, Eugenio):
 // «quítalo de las reseñas de Google de Comunidad Solar y simplemente pon los logos de Comunidad Solar, de Oasis del
@@ -37,7 +38,7 @@ function Ficha({ p }: { p: Cerrado }) {
       <a href={p.enlace} target="_blank" rel="noreferrer"
         className="group flex h-full flex-col overflow-hidden rounded-3xl bg-white shadow-sm shadow-slate-900/5 transition-shadow hover:shadow-xl hover:shadow-slate-900/10">
         <span className="relative block aspect-[4/3] overflow-hidden bg-slate-200">
-          {p.imagen && <img src={p.imagen} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04] motion-reduce:transition-none" />}
+          {p.imagen && <img src={miniatura(p.imagen, 400)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04] motion-reduce:transition-none" />}
           <span className={cn('absolute left-3 top-3 rounded-full px-2.5 py-1 text-xs font-semibold', TIPO_ESTILO[p.tipo])}>{p.tipo}</span>
         </span>
         <span className="flex flex-1 flex-col px-5 pb-5 pt-4">

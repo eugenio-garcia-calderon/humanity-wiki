@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Minus, Plus, ShieldCheck, X } from 'lucide-react';
 import { ANOS_PRECIO, MEDIDA, PARTICIPACIONES, PROVEEDOR, fmt, precioPorUnidad, rendimiento, type Participacion } from '../../data/redIntercambio';
 import { cn } from '../../utils/cn';
+import { miniatura } from '../../utils/miniatura';
 import { comprar, type Estado } from './api';
 import { Accion, Aviso, EnlaceLuz, euros } from './ui';
 
@@ -28,7 +29,7 @@ function Tarjeta({ p, abrir, tengo }: { p: Participacion; abrir: () => void; ten
       <Accion tono="texto" onClick={abrir} aria-label={`${p.titulo}: ${p.producto}. Mínimo ${euros(p.euros)}`}
         className="group flex h-full w-full flex-col items-stretch justify-start gap-0 overflow-hidden rounded-3xl bg-white p-0 text-left text-slate-950 no-underline shadow-sm shadow-slate-900/5 transition-shadow hover:text-slate-950 hover:shadow-xl hover:shadow-slate-900/10">
         <span className="relative block aspect-[4/3] overflow-hidden bg-slate-200">
-          <img src={p.imagen} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04] motion-reduce:transition-none" />
+          <img src={miniatura(p.imagen, 400)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04] motion-reduce:transition-none" />
           {tengo > 0 && <span className="absolute left-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-xs font-semibold text-violet-700">Tienes {fmt(tengo)}</span>}
         </span>
         <span className="flex flex-1 flex-col px-5 pb-5 pt-4">
@@ -77,7 +78,7 @@ function Detalle({ p, c, cerrar }: { p: Participacion; c: Comun; cerrar: () => v
       <div ref={caja} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="red-detalle-titulo"
         className="max-h-[calc(100dvh-2rem)] w-full max-w-3xl overflow-y-auto rounded-t-3xl bg-white outline-none sm:rounded-3xl">
         <div className="relative h-36 bg-slate-200 sm:h-44">
-          <img src={p.imagen} alt="" className="h-full w-full object-cover" />
+          <img src={miniatura(p.imagen, 800)} alt="" className="h-full w-full object-cover" />
           {p.pie && <p className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/70 to-transparent px-4 pb-2 pt-6 text-xs text-white/90">{p.pie}</p>}
           <Accion tono="claro" aria-label="Cerrar" onClick={cerrar} className="absolute right-3 top-3 h-10 w-10 p-0"><X className="h-5 w-5" /></Accion>
         </div>
