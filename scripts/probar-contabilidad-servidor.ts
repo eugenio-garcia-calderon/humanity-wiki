@@ -3,7 +3,7 @@
 // database that is not on localhost.
 //   SQL_HOST=localhost PGPORT=5433 SQL_DB_NAME=humanity SQL_ADMIN_USER=humanity SQL_ADMIN_PASSWORD=x \
 //   CLAVE_MAESTRA=$(openssl rand -base64 32) UPLOADS_DIR=/tmp/subidas npx tsx scripts/probar-contabilidad-servidor.ts
-// The session is a stand-in (a header says who is asking); the door itself — account and code — is the real one.
+// The session is a stand-in (a header says who is asking); the door itself is the real one.
 import express from 'express';
 import { sql } from 'drizzle-orm';
 import { db } from '../src/db/index';
@@ -17,7 +17,7 @@ registrarContabilidad(app, db);
 const srv = app.listen(0), base = `http://127.0.0.1:${(srv.address() as any).port}/api/contabilidad`;
 const galleta: Record<string, string> = {};
 async function ir(quien: string, metodo: string, ruta: string, cuerpo?: any, cab: any = {}) {
-  const r = await fetch(base + ruta, { method: metodo, headers: { 'x-quien': quien, cookie: galleta[quien] || '', ...(cuerpo instanceof Buffer ? { 'Content-Type': 'application/octet-stream' } : cuerpo ? { 'Content-Type': 'application/x-contabilidad-json' } : {}), ...cab }, body: cuerpo instanceof Buffer ? new Uint8Array(cuerpo) : cuerpo ? JSON.stringify(cuerpo) : undefined });
+  const r = await fetch(base + ruta, { method: metodo, headers: { ...(quien === 'nadie' || quien === 'ladron' ? {} : { 'x-quien': quien }), cookie: galleta[quien] || '', ...(cuerpo instanceof Buffer ? { 'Content-Type': 'application/octet-stream' } : cuerpo ? { 'Content-Type': 'application/x-contabilidad-json' } : {}), ...cab }, body: cuerpo instanceof Buffer ? new Uint8Array(cuerpo) : cuerpo ? JSON.stringify(cuerpo) : undefined });
   const g = r.headers.get('set-cookie'); if (g) galleta[quien] = g.split(';')[0];
   const t = r.headers.get('content-type') || ''; return { s: r.status, j: t.includes('json') ? await r.json() : Buffer.from(await r.arrayBuffer()) } as { s: number; j: any };
 }
@@ -32,17 +32,22 @@ for (const u of Object.values(USUARIOS)) await db.execute(sql`INSERT INTO users 
 
 // ── The door ──
 for (const r of ['/estado', '/facturas', '/movimientos', '/prestamos', '/impuestos', '/libros', '/facturas/x/archivo', '/drive/clave', '/loquesea']) es(`sin código, ${r}`, (await ir('admin', 'GET', r)).s, 401);
-es('una cualquiera no crea el código', (await ir('otra', 'PUT', '/codigo', { codigo: '99' })).s, 403);
+const acceso0 = (await ir('nadie', 'GET', '/acceso')).j; es('la puerta sin cuenta', acceso0, { admin: false, hayCodigo: false, dentro: false, listo: true });
+for (const q of ['nadie', 'otra']) { es(`${q} no crea el código`, (await ir(q, 'PUT', '/codigo', { codigo: '99' })).s, q === 'nadie' ? 401 : 403); es(`${q} no entra si no hay código`, (await ir(q, 'POST', '/entrar', { codigo: '99' })).s, 409); }
 ok('la administración crea el código', await ir('admin', 'PUT', '/codigo', { codigo: '47' })); ok('y está dentro', await ir('admin', 'GET', '/estado'));
-es('con el código bueno pero sin estar en la lista', (await ir('otra', 'POST', '/entrar', { codigo: '47' })).s, 403);
-ok('dar acceso', await ir('admin', 'POST', '/accesos', { email: 'Socia@x.org' }));
-es('mismo correo sin verificar', (await ir('falsa', 'POST', '/entrar', { codigo: '47' })).s, 403);
-es('código malo', (await ir('socia', 'POST', '/entrar', { codigo: '46' })).s, 403); ok('código bueno', await ir('socia', 'POST', '/entrar', { codigo: '47' })); ok('la socia está dentro', await ir('socia', 'GET', '/estado'));
-es('la socia no toca ajustes', (await ir('socia', 'PUT', '/ajustes', { serie: 'X' })).s, 403);
-es('el pase de una no vale a otra', (await fetch(`${base}/estado`, { headers: { 'x-quien': 'otra', cookie: galleta.socia } })).status, 401);
-for (let i = 0; i < 6; i++) await ir('otra', 'POST', '/entrar', { codigo: String(i) });
-ok('segunda en la lista', await ir('admin', 'POST', '/accesos', { email: 'o@x.org' })); let frenada = 0; for (let i = 10; i < 18; i++) if ((await ir('otra', 'POST', '/entrar', { codigo: String(i) })).s === 429) frenada++;
-es('probar códigos se frena', frenada > 0, true); await db.execute(sql`DELETE FROM frenos`);
+es('código malo', (await ir('nadie', 'POST', '/entrar', { codigo: '46' })).s, 403); es('y no entra', (await ir('nadie', 'GET', '/estado')).s, 401);
+for (const q of ['nadie', 'socia', 'otra']) { ok(`${q} entra solo con el código`, await ir(q, 'POST', '/entrar', { codigo: '47' })); ok(`${q} está dentro`, await ir(q, 'GET', '/estado')); }
+for (const q of ['nadie', 'socia']) for (const [m, r, c] of [['PUT', '/ajustes', { serie: 'X' }], ['PUT', '/drive', { url: '' }], ['GET', '/drive/clave', undefined], ['DELETE', '/certificado', undefined]] as const) es(`${q} no toca ${r}`, (await ir(q, m, r, c)).s, 403);
+es('nadie no cambia el código', (await ir('nadie', 'PUT', '/codigo', { codigo: '55' })).s, 401);
+es('un pase inventado no vale', (await fetch(`${base}/estado`, { headers: { cookie: `conta_pase=${Buffer.from(JSON.stringify({ c: Date.now() + 1e9 })).toString('base64url')}.${'a'.repeat(43)}` } })).status, 401);
+// Guessing. Fifty addresses at once, then one after another: the shared count stops them all.
+await db.execute(sql`DELETE FROM frenos`); const desde = (i: number) => ({ 'cf-connecting-ip': `10.0.0.${i}` });
+const rafaga = await Promise.all(Array.from({ length: 50 }, (_, i) => ir('ladron', 'POST', '/entrar', { codigo: `x${i}` }, desde(i)))); es('una ráfaga prueba pocos', rafaga.filter(r => r.s === 403).length <= 9, true);
+let probados = 0; for (let i = 60; i < 100; i++) if ((await ir('ladron', 'POST', '/entrar', { codigo: `y${i}` }, desde(i))).s === 403) probados++; es('y de uno en uno tampoco', probados <= 9, true);
+es('ni el bueno entra mientras dura el freno', (await ir('ladron', 'POST', '/entrar', { codigo: '47' }, desde(200))).s, 429); ok('la administración no se queda fuera', await ir('admin', 'POST', '/entrar', { codigo: '47' }));
+await db.execute(sql`UPDATE frenos SET hasta = now() - interval '1 second' WHERE clave LIKE 'contabilidad-codigo-todos:%'`); ok('pasada la espera, entra', await ir('nadie', 'POST', '/entrar', { codigo: '47' }, desde(201)));
+es('acertar no borra la cuenta común', (await db.execute(sql`SELECT fallos FROM frenos WHERE clave LIKE 'contabilidad-codigo-todos:%'`)).rows[0]?.fallos as number >= 9, true);
+await db.execute(sql`DELETE FROM frenos`);
 
 // ── Settings and issuing ──
 const cli = { nombre: 'Cliente Uno SL', nif: 'B12345674', direccion: 'Calle 1, Madrid', pais: 'ES' }, fe = { contraparte: cli, fecha: '2026-11-03', regimen: 'interior', cuenta: '705', lineas: [{ concepto: 'Instalación', cantidad: 2, precio: 50000, iva: 21 }] };
@@ -113,6 +118,8 @@ es('asiento que no cuadra', (await ir('socia', 'POST', '/asientos', { fecha: '20
 es('dos aperturas no', (await ir('socia', 'POST', '/asientos', { fecha: '2026-10-01', concepto: 'Apertura', origen: 'apertura', apuntes: [{ cuenta: '572', debe: 1 }, { cuenta: '100', haber: 1 }] })).s, 409);
 const fin = (await ir('socia', 'GET', '/libros?anio=2026')).j; es('al final también suma cero', fin.cuentas.reduce((s: number, c: any) => s + c.saldo, 0), 0);
 ok('paso hecho', await ir('socia', 'PUT', '/pasos/datos', { hecho: true })); es('paso guardado', !!ok('estado', await ir('socia', 'GET', '/estado')).pasos[0].hecho_at, true);
+const nadie = ok('borrador sin cuenta', await ir('nadie', 'POST', '/facturas/emitidas', { ...fe, fecha: '2026-12-10' })).factura; ok('emitir sin cuenta', await ir('nadie', 'POST', `/facturas/${nadie.id}/emitir`));
+ok('paso sin cuenta', await ir('nadie', 'PUT', '/pasos/datos', { hecho: true })); for (const r of ['/facturas?anio=2026', '/movimientos?anio=2026', '/prestamos', '/impuestos?anio=2026', '/libros?anio=2026']) ok(`sin cuenta, ${r}`, await ir('nadie', 'GET', r));
 ok('cambiar código', await ir('admin', 'PUT', '/codigo', { codigo: '48' })); es('cierra los pases de antes', (await ir('socia', 'GET', '/estado')).s, 401);
 
 console.log(mal ? `\n${mal} de ${n} comprobaciones fallan.` : `${n} comprobaciones, todas bien.`);

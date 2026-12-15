@@ -5,7 +5,7 @@ import crypto from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { guardarArchivo, rutaLocalDeUpload } from '../uploads.js';
 import { enviarCorreo, hayCorreo, remitenteConNombre } from '../correo.js';
-import { BASE } from './acceso.js';
+import { BASE, quien } from './acceso.js';
 import { ajustes, apuntar, asentar, Aviso, deshacerAsiento, entero, fechaIva, filas, nuevoId, secreto, texto, trimestresPresentados, una, type Ajustes } from './nucleo.js';
 import { leerFactura } from './leer.js';
 import { pdfFactura } from './pdf.js';
@@ -137,7 +137,7 @@ export function registrarFacturas(app: Express, db: any, ruta: Ruta) {
       }
       const nuevo = nuevoId('FE');
       await tx.execute(sql`INSERT INTO conta_facturas (id, tipo, fecha, fecha_iva, vencimiento, contacto_id, contraparte, concepto, lineas, desglose, regimen, cuenta, actividad, base, iva, retencion_pct, retencion, total, notas, created_by)
-        VALUES (${nuevo}, 'emitida', ${fecha}, ${fecha}, ${vence}, ${c.id}, ${JSON.stringify(c)}::jsonb, ${concepto}, ${JSON.stringify(lineas)}::jsonb, ${JSON.stringify(t.desglose)}::jsonb, ${regimen}, ${cuenta}, ${actividad}, ${t.base}, ${t.iva}, ${p}, ${t.retencion}, ${t.total}, ${texto(b.notas, 1000) || null}, ${req.user!.id})`);
+        VALUES (${nuevo}, 'emitida', ${fecha}, ${fecha}, ${vence}, ${c.id}, ${JSON.stringify(c)}::jsonb, ${concepto}, ${JSON.stringify(lineas)}::jsonb, ${JSON.stringify(t.desglose)}::jsonb, ${regimen}, ${cuenta}, ${actividad}, ${t.base}, ${t.iva}, ${p}, ${t.retencion}, ${t.total}, ${texto(b.notas, 1000) || null}, ${quien(req)})`);
       return nuevo;
     });
     res.json({ factura: await leerUna(db, id) });
@@ -159,7 +159,7 @@ export function registrarFacturas(app: Express, db: any, ruta: Ruta) {
       // Corporate rounding: the corrective must undo the exact cents of the original.
       if (t.base !== -f.base || t.iva !== -f.iva || t.total !== -f.total) throw new Aviso('La rectificativa no da el mismo importe que la original.');
       await tx.execute(sql`INSERT INTO conta_facturas (id, tipo, fecha, fecha_iva, contacto_id, contraparte, concepto, lineas, desglose, regimen, cuenta, actividad, base, iva, retencion_pct, retencion, total, notas, rectifica_id, created_by)
-        VALUES (${nuevo}, 'emitida', ${hoy()}, ${hoy()}, ${f.contacto_id}, ${JSON.stringify(f.contraparte)}::jsonb, ${`Rectifica ${f.numero}`}, ${JSON.stringify(lineas)}::jsonb, ${JSON.stringify(t.desglose)}::jsonb, ${f.regimen}, ${f.cuenta}, ${f.actividad}, ${t.base}, ${t.iva}, ${f.retencion_pct}, ${t.retencion}, ${t.total}, ${motivo}, ${f.id}, ${req.user!.id})`);
+        VALUES (${nuevo}, 'emitida', ${hoy()}, ${hoy()}, ${f.contacto_id}, ${JSON.stringify(f.contraparte)}::jsonb, ${`Rectifica ${f.numero}`}, ${JSON.stringify(lineas)}::jsonb, ${JSON.stringify(t.desglose)}::jsonb, ${f.regimen}, ${f.cuenta}, ${f.actividad}, ${t.base}, ${t.iva}, ${f.retencion_pct}, ${t.retencion}, ${t.total}, ${motivo}, ${f.id}, ${quien(req)})`);
       return nuevo;
     });
     res.json({ factura: await leerUna(db, id) });
@@ -199,7 +199,7 @@ export function registrarFacturas(app: Express, db: any, ruta: Ruta) {
       const asiento = await asentar(tx, req, { fecha: iva, concepto: `${c.nombre}${numero ? ` · ${numero}` : ''} · ${texto(b.concepto, 120)}`, origen: 'factura', origen_id: id, apuntes: asientoRecibida({ ...t, cuenta, regimen, deducible, contacto_id: c.id }) });
       const nombre = archivo ? `${limpioArchivo(`${fecha} ${c.nombre} ${numero}`)}.${archivo.split('.').pop()}` : null;
       await tx.execute(sql`INSERT INTO conta_facturas (id, tipo, estado, numero, fecha, fecha_iva, vencimiento, contacto_id, contraparte, concepto, desglose, regimen, cuenta, actividad, deducible, base, iva, retencion_tipo, retencion, total, notas, archivo, archivo_nombre, archivo_huella, drive_id, drive_url, asiento_id, created_by)
-        VALUES (${id}, 'recibida', 'registrada', ${numero || null}, ${fecha}, ${iva}, ${esFecha(b.vencimiento) ? b.vencimiento : null}, ${c.id}, ${JSON.stringify(c)}::jsonb, ${texto(b.concepto, 300)}, ${JSON.stringify(desglose)}::jsonb, ${regimen}, ${cuenta}, ${actividad}, ${deducible}, ${t.base}, ${t.iva}, ${retencion ? (b.retencion_tipo === 'alquiler' ? 'alquiler' : 'profesional') : null}, ${retencion}, ${t.total}, ${rectificativa ? 'Rectificativa (abono)' : texto(b.notas, 1000) || null}, ${archivo || null}, ${nombre}, ${/^[0-9a-f]{64}$/.test(b.huella || '') ? b.huella : null}, ${texto(b.drive_id, 80) || null}, ${/^https:\/\/(drive|docs)\.google\.com\//.test(b.drive_url || '') ? String(b.drive_url).slice(0, 400) : null}, ${asiento}, ${req.user!.id})`);
+        VALUES (${id}, 'recibida', 'registrada', ${numero || null}, ${fecha}, ${iva}, ${esFecha(b.vencimiento) ? b.vencimiento : null}, ${c.id}, ${JSON.stringify(c)}::jsonb, ${texto(b.concepto, 300)}, ${JSON.stringify(desglose)}::jsonb, ${regimen}, ${cuenta}, ${actividad}, ${deducible}, ${t.base}, ${t.iva}, ${retencion ? (b.retencion_tipo === 'alquiler' ? 'alquiler' : 'profesional') : null}, ${retencion}, ${t.total}, ${rectificativa ? 'Rectificativa (abono)' : texto(b.notas, 1000) || null}, ${archivo || null}, ${nombre}, ${/^[0-9a-f]{64}$/.test(b.huella || '') ? b.huella : null}, ${texto(b.drive_id, 80) || null}, ${/^https:\/\/(drive|docs)\.google\.com\//.test(b.drive_url || '') ? String(b.drive_url).slice(0, 400) : null}, ${asiento}, ${quien(req)})`);
       await apuntar(tx, req, 'registrar factura recibida', `${c.nombre} ${numero}`);
     });
     const avisos: string[] = [];

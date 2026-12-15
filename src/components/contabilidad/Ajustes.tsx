@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Check, Copy } from 'lucide-react';
 import { Aviso, Boton, Campo, Chapa, Eleccion, Entrada, Importe, Panel, Titulo, useAccion } from './piezas';
 import { llamar, type Estado } from './api';
@@ -8,7 +9,7 @@ import { corta } from '../../utils/contabilidad/fechas';
 
 export default function Ajustes({ estado, recargar }: { estado: Estado; recargar: () => Promise<void> }) {
   const [a, setA] = useState(estado.ajustes), [dicho, setDicho] = useState(''), { ocupado, error, hacer } = useAccion(), e = a.entidad, ent = (x: Partial<typeof e>) => setA({ ...a, entidad: { ...e, ...x } });
-  if (!estado.admin) return <><Titulo>Ajustes</Titulo><Aviso tono="azul">Los ajustes solo los cambia un administrador.</Aviso></>;
+  if (!estado.admin) return <><Titulo>Ajustes</Titulo><Aviso tono="azul">Los ajustes solo los cambia un administrador con su cuenta. <Link className="font-semibold underline" to="/login?volver=/contabilidad/ajustes">Entrar con mi cuenta</Link></Aviso></>;
   return (
     <div className="max-w-3xl space-y-6">
       <Titulo>Ajustes</Titulo>{error && <Aviso tono="rojo">{error}</Aviso>}{dicho && <Aviso tono="verde">{dicho}</Aviso>}
@@ -24,7 +25,7 @@ export default function Ajustes({ estado, recargar }: { estado: Estado; recargar
         <fieldset className="sm:col-span-2"><legend className="mb-2 text-xs font-semibold text-slate-600">Modelos que presenta la asociación</legend><div className="grid gap-x-4 gap-y-1.5 sm:grid-cols-2">{Object.entries(TITULOS).map(([m, t]) => <label key={m} className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4 accent-emerald-700" checked={a.modelos.includes(m)} onChange={x => setA({ ...a, modelos: x.target.checked ? [...a.modelos, m] : a.modelos.filter(y => y !== m) })} /><b>{m}</b> <span className="text-slate-600">{t}</span></label>)}</div></fieldset>
       </div></Panel>
       <div className="flex justify-end"><Boton cargando={ocupado === 'g'} onClick={() => hacer('g', async () => { const r = await llamar('/ajustes', 'PUT', { ...a, verifactu: undefined }); setA(r.ajustes); setDicho('Ajustes guardados.'); await recargar(); })}>Guardar ajustes</Boton></div>
-      <Drive estado={estado} recargar={recargar} /><Hacienda estado={estado} recargar={recargar} /><Accesos estado={estado} recargar={recargar} />
+      <Drive estado={estado} recargar={recargar} /><Hacienda estado={estado} recargar={recargar} /><Codigo />
     </div>
   );
 }
@@ -46,11 +47,9 @@ function Hacienda({ estado, recargar }: { estado: Estado; recargar: () => Promis
     {c.certificado && <Eleccion texto="Modo" valor={vf} cambiar={v => void hacer('m', async () => { await llamar('/ajustes', 'PUT', { verifactu: v }); await recargar(); })} opciones={[{ id: 'apagado', texto: 'Apagado: se guarda el registro, no se envía nada' }, { id: 'pruebas', texto: 'Pruebas: se envía al entorno de pruebas, sin efecto' }, { id: 'real', texto: 'Real: cada factura se envía al emitirla' }]} ayuda={estado.ajustes.verifactu_probado ? `Hacienda aceptó una prueba el ${corta(estado.ajustes.verifactu_probado)}.` : 'El modo real se abre cuando Hacienda haya aceptado una factura en pruebas.'} />}
   </div></Panel>;
 }
-function Accesos({ estado, recargar }: { estado: Estado; recargar: () => Promise<void> }) {
-  const [email, setEmail] = useState(''), [codigo, setCodigo] = useState(''), [dicho, setDicho] = useState(''), { ocupado, error, hacer } = useAccion();
-  return <Panel titulo="Quién entra"><div className="space-y-4 p-4 text-sm">{error && <Aviso tono="rojo">{error}</Aviso>}{dicho && <Aviso tono="verde">{dicho}</Aviso>}
-    <p className="text-slate-600">Entran los administradores de humanity.wiki y las cuentas de esta lista, siempre con el código. Hacen falta las dos cosas porque aquí hay DNI y cuentas bancarias de otras personas.</p>
-    {!!estado.accesos.length && <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200">{estado.accesos.map(a => <li key={a.email} className="flex items-center justify-between px-3 py-2">{a.email}<button type="button" onClick={() => hacer('x', async () => { await llamar(`/accesos/${encodeURIComponent(a.email)}`, 'DELETE'); await recargar(); })} className="text-xs font-semibold text-red-700 hover:underline">Quitar</button></li>)}</ul>}
-    <form className="flex items-end gap-2" onSubmit={e => { e.preventDefault(); void hacer('a', async () => { await llamar('/accesos', 'POST', { email }); setEmail(''); await recargar(); }); }}><Entrada className="flex-1" texto="Dar acceso a" type="email" valor={email} cambiar={setEmail} placeholder="correo de su cuenta de humanity.wiki" /><Boton type="submit" tono="outline" disabled={!email} cargando={ocupado === 'a'}>Añadir</Boton></form>
+function Codigo() {
+  const [codigo, setCodigo] = useState(''), [dicho, setDicho] = useState(''), { ocupado, error, hacer } = useAccion();
+  return <Panel titulo="Código de entrada"><div className="space-y-4 p-4 text-sm">{error && <Aviso tono="rojo">{error}</Aviso>}{dicho && <Aviso tono="verde">{dicho}</Aviso>}
+    <p className="text-slate-600">Se entra solo con el código, sin cuenta. Quien lo tenga ve y anota todo, también los DNI y las cuentas de otras personas. Un código corto se puede acertar probando: mejor seis caracteres o más.</p>
     <form className="flex items-end gap-2" onSubmit={e => { e.preventDefault(); void hacer('c', async () => { await llamar('/codigo', 'PUT', { codigo }); setCodigo(''); setDicho('Código cambiado. Los demás tendrán que volver a entrar.'); }); }}><Entrada className="flex-1" texto="Cambiar el código" type="password" autoComplete="new-password" valor={codigo} cambiar={setCodigo} /><Boton type="submit" tono="outline" disabled={codigo.length < 2} cargando={ocupado === 'c'}>Cambiar</Boton></form></div></Panel>;
 }

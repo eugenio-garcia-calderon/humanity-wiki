@@ -1,7 +1,7 @@
 // Taxes, payslips and the books: what each form adds up to, filing it, and the reports.
 import type { Express, Request, Response, RequestHandler } from 'express';
 import { sql } from 'drizzle-orm';
-import { BASE } from './acceso.js';
+import { BASE, quien } from './acceso.js';
 import { abrir, ajustes, apuntar, asentar, Aviso, cerrar, deshacerAsiento, entero, filas, nuevoId, texto, una, type Ajustes } from './nucleo.js';
 import * as I from '../../utils/contabilidad/impuestos.js';
 import { anioDe, esFecha, hoy, rangoTrimestre, trimestreDe } from '../../utils/contabilidad/fechas.js';
@@ -92,7 +92,7 @@ export function registrarImpuestos(app: Express, db: any, ruta: Ruta) {
       let apuntes: Apunte[] = [];
       if (modelo === '303' && nuestro) { const dif = c('46'); const l: Array<[string, number]> = [['477', c('27')], ['472', -c('45')], ['4700', dif >= 0 ? -c('78') : -dif], ['4750', dif >= 0 ? -c('71') : 0]]; apuntes = l.filter(x => x[1]).map(([cuenta, n]) => (n > 0 ? { cuenta, debe: n, haber: 0 } : { cuenta, debe: 0, haber: -n })); }
       const as = await asentar(tx, req, { fecha: fin, concepto: `Liquidación del IVA ${periodo} ${anio}`, origen: 'impuesto', origen_id: id, apuntes });
-      const r = await tx.execute(sql`INSERT INTO conta_presentaciones (id, modelo, ejercicio, periodo, resultado, a_compensar, casillas, justificante, por, presentada_el, asiento_id, created_by) VALUES (${id}, ${modelo}, ${anio}, ${periodo}, ${resultado}, ${aComp}, ${JSON.stringify(nuestro ? m.casillas : [])}::jsonb, ${texto(b.justificante, 60) || null}, ${b.por === 'asesoria' ? 'asesoria' : 'nosotros'}, ${b.presentada_el}, ${as}, ${req.user!.id}) ON CONFLICT (modelo, ejercicio, periodo) DO NOTHING RETURNING id`);
+      const r = await tx.execute(sql`INSERT INTO conta_presentaciones (id, modelo, ejercicio, periodo, resultado, a_compensar, casillas, justificante, por, presentada_el, asiento_id, created_by) VALUES (${id}, ${modelo}, ${anio}, ${periodo}, ${resultado}, ${aComp}, ${JSON.stringify(nuestro ? m.casillas : [])}::jsonb, ${texto(b.justificante, 60) || null}, ${b.por === 'asesoria' ? 'asesoria' : 'nosotros'}, ${b.presentada_el}, ${as}, ${quien(req)}) ON CONFLICT (modelo, ejercicio, periodo) DO NOTHING RETURNING id`);
       if (!r.rows.length) throw new Aviso('Ese modelo ya está marcado como presentado.', 409);
       await apuntar(tx, req, 'marcar presentado', `${modelo} ${periodo} ${anio}`);
     });

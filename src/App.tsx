@@ -353,8 +353,8 @@ export default function App() {
               {/* La gincana de María Roca (2026-12-15, Eugenio): página PROPIA, fuera del Layout, para pedir la
                   utilidad pública. Se entra con un código, sin cuenta. Servidor: src/server/utilidadPublica.ts. */}
               <Route path="utilidad-publica" element={<UtilidadPublica />} />
-              {/* La contabilidad de la asociación (2026-12-15, Eugenio): página PROPIA, fuera del Layout. Se entra con una
-                  cuenta autorizada y el código. Servidor: src/server/contabilidad/. */}
+              {/* La contabilidad de la asociación (2026-12-15, Eugenio): página PROPIA, fuera del Layout. Se entra solo con
+                  el código. Servidor: src/server/contabilidad/. */}
               <Route path="contabilidad/*" element={<Contabilidad />} />
               <Route path="calendario-arte" element={<CalendarioArte />} />
               {/* Aeromóvil Gota: página PROPIA, fuera del Layout (2026-11-05,

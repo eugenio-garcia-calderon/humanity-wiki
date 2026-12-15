@@ -2910,6 +2910,8 @@ Replaces the 12:13 layout (copies shrunk to fit a ring). `munecas.tsx`:
 
 ## 2026-12-15 · Contabilidad: the code is the second key, not the only one
 
+**Superseded the same day: see «Contabilidad: the code alone opens it», at the end.**
+
 - Eugenio asked for a page that opens with a short code. `/utilidad-publica` (same day) opens with a code alone. This one
   asks first for an account: an administrator, or a verified e-mail an administrator has put on the list. Why the difference:
   it holds the tax numbers and bank accounts of lenders, it issues invoices, and a short code with a limiter per IP
@@ -2933,3 +2935,16 @@ Replaces the 12:13 layout (copies shrunk to fit a ring). `munecas.tsx`:
   restricted `drive` scope, which requires a paid security assessment.
 - Bank by statement file, not by API: PSD2 access goes through licensed aggregators; the free tiers exclude continued
   business use.
+
+## 2026-12-15 · Contabilidad: the code alone opens it
+
+- Eugenio, hours after the first version: «haz que no tenga que entrar con la cuenta, solo con el código». His call. The list
+  of allowed accounts is gone (the table `conta_accesos` stays, empty and unused).
+- What still needs an administrator's session: creating or changing the code, the settings, the Drive connection and the
+  certificate. A stolen code can read and write the books, not point them at another bank account or sign with the certificate.
+- Wrong codes are counted per address and, for everyone who is not an administrator, TOGETHER: eight free a day, then one
+  minute, two, four… up to an hour. Attempts of strangers go one at a time (advisory lock), because a burst would be checked
+  before its first failure was counted. A right code does not clear the shared count. Price: whoever fails on purpose makes
+  everybody without an account wait up to an hour; an administrator's session is not affected.
+- The limit this cannot fix: at about one attempt an hour, a very short code falls in days; six digits hold for decades.
+- Rejected: remembering each device after one sign-in (it still asks for the account the first time).

@@ -14569,3 +14569,12 @@ de facturas… un gestor de préstamos, nuestro balance de acreedores».
   of the AEAT's published example. A real CaixaBank statement was read whole. Every screen seen at 1440 and six at 390 px.
 - Not verified when written: sending to the AEAT (needs the certificate), the Drive script in a real Google account, the AI
   reading (no key here), the e-mail, and the installed app.
+
+## 2026-12-15 (18:30) · humanity.wiki/contabilidad — opens with the code alone, no account
+
+- The door asks only for the code. Creating it the first time, changing it, and everything in Ajustes still need an
+  administrator's account. The list «Quién entra» is gone.
+- Wrong codes: one count per address and one shared by all strangers (`probarCodigo` in `src/server/contabilidad/acceso.ts`).
+- What is written without an account is stored with no author.
+- Tests: `scripts/probar-contabilidad-servidor.ts` now has 125 checks, among them fifty addresses guessing at once. The door
+  and the settings seen at 390 and 1280 px with the production build.

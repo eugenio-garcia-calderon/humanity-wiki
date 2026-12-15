@@ -5,7 +5,7 @@
 // con la API de Hacienda… los bancos… cuadrar cuentas… tan sofisticado como Holded, pero propio nuestro… los pasos
 // pendientes… un emisor de facturas… un gestor de préstamos, el balance de acreedores».
 //
-//   acceso.ts     the door: authorised account + code          nucleo.ts    entries, settings, encryption
+//   acceso.ts     the door: the code alone                   nucleo.ts    entries, settings, encryption
 //   facturas.ts   issue, receive, correct, pay                 leer.ts      the AI reads the paper (proposes only)
 //   banco.ts      statements and matching                      prestamos.ts loans, payments, receipts
 //   impuestos.ts  forms, payslips, books                       verifactu.ts the AEAT's invoice records
@@ -15,10 +15,9 @@
 import express, { type Express, type Request, type Response, type NextFunction, type RequestHandler } from 'express';
 import { sql } from 'drizzle-orm';
 import crypto from 'node:crypto';
-import { ipDe, esperaPendiente, anotarFallo, levantarFreno } from '../limites/index.js';
 import { hayCorreo } from '../correo.js';
 import { hayClaveMaestra } from '../seguridad/cifrado.js';
-import { autorizado, BASE, codigoCorrecto, codigoGuardado, dentro, esAdmin, FRENO, hashCodigo, hayLlave, ponerPase, puerta, quitarPase } from './acceso.js';
+import { BASE, codigoGuardado, dentro, esAdmin, hashCodigo, hayLlave, ponerPase, probarCodigo, puerta, quien, quitarPase } from './acceso.js';
 import { ajustes, apuntar, Aviso, cerrar, filas, secreto, sembrarCuentas, texto, entero, una } from './nucleo.js';
 import { registrarFacturas } from './facturas.js';
 import { registrarBanco } from './banco.js';
@@ -53,17 +52,16 @@ export function registrarContabilidad(app: Express, db: any) {
 
   // ── THE DOOR (the only four routes outside the gate) ──
   app.get(`${BASE}/acceso`, ruta(async (req, res) => {
-    res.json({ sesion: !!req.user, email: req.user?.email || null, autorizado: await autorizado(db, req), admin: esAdmin(req), hayCodigo: !!(await codigoGuardado(db)), dentro: await dentro(db, req), listo: hayLlave() && hayClaveMaestra() });
+    res.json({ admin: esAdmin(req), hayCodigo: !!(await codigoGuardado(db)), dentro: await dentro(db, req), listo: hayLlave() && hayClaveMaestra() });
   }));
   app.post(`${BASE}/entrar`, ruta(async (req, res) => {
-    if (!(await autorizado(db, req))) throw new Aviso('Tu cuenta no tiene acceso a la contabilidad.', req.user ? 403 : 401);
     if (!hayLlave()) throw new Aviso('Falta la llave de cifrado en el servidor (CLAVE_MAESTRA).', 503);
-    const ip = ipDe(req), quien = req.user!.id, espera = await esperaPendiente(db, FRENO, ip, quien);
-    if (espera > 0) throw new Aviso(`Demasiados intentos. Espera ${espera < 60 ? `${espera} segundos` : `${Math.ceil(espera / 60)} minutos`}.`, 429);
     const hash = await codigoGuardado(db), codigo = texto(req.body?.codigo, 64);
-    if (!hash) throw new Aviso('Todavía no hay código: lo crea un administrador la primera vez que entra.', 409);
-    if (!codigo || !codigoCorrecto(codigo, hash)) { await anotarFallo(db, FRENO, ip, quien); throw new Aviso('Ese no es el código.', 403); }
-    await levantarFreno(db, FRENO, ip, quien); ponerPase(res, quien, hash); await sembrarCuentas(db); await apuntar(db, req, 'entrar');
+    if (!hash) throw new Aviso('Todavía no hay código: lo crea un administrador con su cuenta, una sola vez.', 409);
+    const { bien, espera } = await probarCodigo(db, req, codigo, hash);
+    if (espera > 0) throw new Aviso(`Demasiados intentos. Espera ${espera < 60 ? `${espera} segundos` : `${Math.ceil(espera / 60)} minutos`}.`, 429);
+    if (!bien) throw new Aviso('Ese no es el código.', 403);
+    ponerPase(res, hash); await sembrarCuentas(db); await apuntar(db, req, 'entrar');
     res.json({ ok: true });
   }));
   app.post(`${BASE}/salir`, ruta(async (_req, res) => { quitarPase(res); res.json({ ok: true }); }));
@@ -74,8 +72,8 @@ export function registrarContabilidad(app: Express, db: any) {
     if ((await codigoGuardado(db)) && !(await dentro(db, req))) throw new Aviso('Entra primero con el código actual.', 403);
     const codigo = texto(req.body?.codigo, 64); if (codigo.length < 2) throw new Aviso('El código necesita al menos dos caracteres.');
     const hash = hashCodigo(codigo);
-    await db.execute(sql`UPDATE conta_ajustes SET codigo_hash = ${hash}, updated_at = now(), updated_by = ${req.user!.id} WHERE id = 1`);
-    await sembrarCuentas(db); await apuntar(db, req, 'cambiar código'); ponerPase(res, req.user!.id, hash); res.json({ ok: true });
+    await db.execute(sql`UPDATE conta_ajustes SET codigo_hash = ${hash}, updated_at = now(), updated_by = ${quien(req)} WHERE id = 1`);
+    await sembrarCuentas(db); await apuntar(db, req, 'cambiar código'); ponerPase(res, hash); res.json({ ok: true });
   }));
 
   // ── EVERYTHING BELOW NEEDS THE PASS ──
@@ -88,7 +86,7 @@ export function registrarContabilidad(app: Express, db: any) {
       ajustes: a, admin: esAdmin(req), conexiones: { drive: !!s.drive, certificado: !!s.certificado, certificado_nombre: s.cert_nombre || null, correo: hayCorreo(), lector: hayLector() },
       contactos: await filas(db, sql`SELECT id, nombre, nif, pais, direccion, email, cuenta, regimen FROM conta_contactos WHERE archived_at IS NULL ORDER BY nombre`),
       cuentas: await filas(db, sql`SELECT codigo, nombre FROM conta_cuentas ORDER BY codigo`), bancos: await filas(db, sql`SELECT b.id, b.nombre, b.ultimos, (SELECT m.saldo FROM conta_movimientos m WHERE m.banco_id = b.id ORDER BY m.fecha DESC, m.created_at DESC, m.orden DESC LIMIT 1) AS saldo, (SELECT to_char(max(m.fecha), 'YYYY-MM-DD') FROM conta_movimientos m WHERE m.banco_id = b.id) AS hasta FROM conta_bancos b WHERE b.archived_at IS NULL ORDER BY b.created_at`),
-      pasos: await filas(db, sql`SELECT id, hecho_at, nota FROM conta_pasos`), accesos: esAdmin(req) ? await filas(db, sql`SELECT email FROM conta_accesos ORDER BY email`) : [],
+      pasos: await filas(db, sql`SELECT id, hecho_at, nota FROM conta_pasos`),
     });
   }));
   app.put(`${BASE}/ajustes`, ruta(async (req, res) => {
@@ -101,19 +99,14 @@ export function registrarContabilidad(app: Express, db: any) {
     if (verifactu === 'real' && !a.verifactu_probado) throw new Aviso('Antes de enviar de verdad, Hacienda tiene que haber aceptado una factura en modo de pruebas.');
     const datos = { entidad, serie, inicio: esFecha(b.inicio) ? b.inicio : a.inicio, modelos: (Array.isArray(b.modelos) ? b.modelos.map(String) : a.modelos).filter((m: string) => TITULOS[m]), compensar_inicial: entero(b.compensar_inicial ?? a.compensar_inicial, 'IVA a compensar', 0), base_202: entero(b.base_202 ?? a.base_202, 'Base del 202', 0),
       nominas_economica: (b.nominas_economica ?? a.nominas_economica) !== false, verifactu, verifactu_probado: a.verifactu_probado, pie_factura: texto(b.pie_factura ?? a.pie_factura, 600) };
-    await db.execute(sql`UPDATE conta_ajustes SET datos = ${JSON.stringify(datos)}::jsonb, secretos = secretos || ${JSON.stringify({ privado: cerrar(privado) })}::jsonb, updated_at = now(), updated_by = ${req.user!.id} WHERE id = 1`);
+    await db.execute(sql`UPDATE conta_ajustes SET datos = ${JSON.stringify(datos)}::jsonb, secretos = secretos || ${JSON.stringify({ privado: cerrar(privado) })}::jsonb, updated_at = now(), updated_by = ${quien(req)} WHERE id = 1`);
     await apuntar(db, req, 'cambiar ajustes'); res.json({ ajustes: await ajustes(db) });
   }));
-  app.post(`${BASE}/accesos`, ruta(async (req, res) => {
-    soloAdmin(req); const email = texto(req.body?.email, 160).toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Aviso('Ese correo no es válido.');
-    await db.execute(sql`INSERT INTO conta_accesos (email, created_by) VALUES (${email}, ${req.user!.id}) ON CONFLICT DO NOTHING`); await apuntar(db, req, 'dar acceso', email); res.json({ ok: true });
-  }));
-  app.delete(`${BASE}/accesos/:email`, ruta(async (req, res) => { soloAdmin(req); const e = String(req.params.email).toLowerCase(); await db.execute(sql`DELETE FROM conta_accesos WHERE email = ${e}`); await apuntar(db, req, 'quitar acceso', e); res.json({ ok: true }); }));
   app.put(`${BASE}/pasos/:id`, ruta(async (req, res) => {
     const id = String(req.params.id); if (!PASOS.some(p => p.id === id)) throw new Aviso('Ese paso no existe.', 404);
     const nota = req.body?.nota === undefined ? null : texto(req.body.nota, 1000), hecho = req.body?.hecho;
-    await db.execute(sql`INSERT INTO conta_pasos (id, hecho_at, nota, hecho_por) VALUES (${id}, CASE WHEN ${hecho === true} THEN now() END, ${nota ?? ''}, ${req.user!.id})
-      ON CONFLICT (id) DO UPDATE SET hecho_at = CASE WHEN ${hecho === undefined} THEN conta_pasos.hecho_at WHEN ${hecho === true} THEN now() END, nota = COALESCE(${nota}::text, conta_pasos.nota), hecho_por = ${req.user!.id}`);
+    await db.execute(sql`INSERT INTO conta_pasos (id, hecho_at, nota, hecho_por) VALUES (${id}, CASE WHEN ${hecho === true} THEN now() END, ${nota ?? ''}, ${quien(req)})
+      ON CONFLICT (id) DO UPDATE SET hecho_at = CASE WHEN ${hecho === undefined} THEN conta_pasos.hecho_at WHEN ${hecho === true} THEN now() END, nota = COALESCE(${nota}::text, conta_pasos.nota), hecho_por = ${quien(req)}`);
     res.json({ paso: await una(db, sql`SELECT id, hecho_at, nota FROM conta_pasos WHERE id = ${id}`) });
   }));
 

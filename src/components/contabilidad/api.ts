@@ -15,7 +15,7 @@ export type Banco = { id: string; nombre: string; ultimos: string | null; saldo:
 export type Estado = {
   ajustes: { entidad: { nombre: string; nif: string; direccion: string; email: string; iban: string; representante: string; representante_nif: string }; serie: string; inicio: string; modelos: string[]; compensar_inicial: number; base_202: number; nominas_economica: boolean; verifactu: 'apagado' | 'pruebas' | 'real'; verifactu_probado: string | null; pie_factura: string };
   admin: boolean; conexiones: { drive: boolean; certificado: boolean; certificado_nombre: string | null; correo: boolean; lector: boolean };
-  contactos: Contacto[]; cuentas: Array<{ codigo: string; nombre: string }>; bancos: Banco[]; pasos: Array<{ id: string; hecho_at: string | null; nota: string }>; accesos: Array<{ email: string }>;
+  contactos: Contacto[]; cuentas: Array<{ codigo: string; nombre: string }>; bancos: Banco[]; pasos: Array<{ id: string; hecho_at: string | null; nota: string }>;
 };
 export type Pendiente = { id: string; tipo: 'emitida' | 'recibida'; pendiente: number; fecha: string; nombre: string; numero: string };
 export type MovimientoBanco = { id: string; banco_id: string; fecha: string; concepto: string; importe: number; saldo: number | null; estado: 'pendiente' | 'cuadrado'; categoria: string | null; facturas: Array<{ id: string; nombre: string; numero: string | null; tipo: string }> | null; prestamos: Array<{ id: string; nombre: string }> | null; propuestas?: Array<{ id: string; puntos: number; motivo: string }>; sugerida?: string | null };
@@ -25,7 +25,7 @@ export type Presentacion = { id: string; resultado: number; justificante: string
 export type VencimientoConDatos = Vencimiento & { titulo: string; pagina: string; presentado: Presentacion | null; calculo: Modelo };
 export type Impuestos = { anio: number; hoy: string; inicio: string; vencimientos: VencimientoConDatos[]; nominas: Array<{ id: string; fecha: string; trabajador: string; bruto: number; irpf: number; ss_trabajador: number; ss_empresa: number }> };
 export type Libros = { anio: number; anteriores: number; cuentas: Array<{ cuenta: string; nombre: string; debe: number; haber: number; saldo: number }>; diario: Array<{ id: string; n: number; fecha: string; concepto: string; origen: string; anula_id: string | null; anulado: boolean; apuntes: Array<{ cuenta: string; debe: number; haber: number }> }> };
-export type Acceso = { sesion: boolean; email: string | null; autorizado: boolean; admin: boolean; hayCodigo: boolean; dentro: boolean; listo: boolean };
+export type Acceso = { admin: boolean; hayCodigo: boolean; dentro: boolean; listo: boolean };
 
 /** Fired when the pass has expired while somebody works: the page goes back to the door. */
 export const FUERA = 'contabilidad-fuera';
