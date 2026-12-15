@@ -1318,3 +1318,17 @@ Each deploy builds an image with only the new `dist/`, so a tab opened before it
 - `MUNECAS` in `munecas.tsx` holds hand-picked sizes and angles per scale (e.g. clear of the country's port at 8°). A
   piece added later near a scale's edge can land under a copy: check the eight maps with
   `scripts/diseno5/capturar.py … --escalas`.
+
+## 2026-12-15 — Alberche: 6.6 MB of images and a PDF in the repository
+
+`public/alberche/` holds 21 JPEG captures (~3.8 MB) and the NNSS chapters 7-10 PDF (2.8 MB). Fine at this size;
+if more projects attach source documents this way, move them to object storage (the platform's uploads) — about an
+hour per project today, no code change beyond the paths in `normativa.ts`. The conclusions in `Situacion.tsx` and
+`documentos.ts` quote figures (99 ha zone B, 17 ha burnt, 120 m², 1 %) by hand: if `datos.ts` changes they must be
+re-read. The new cards add more bare `<button>` elements (chips, filters, gallery), as in the rest of the page.
+
+## 2026-12-15 — Alberche: 11 MB under public/alberche, and law dates written into sentences
+
+`public/alberche/` is now ~11 MB (28 captures and two NNSS PDFs). Moving them to object storage is about an hour.
+Sentences on the page quote «4 de enero de 2027» (Ley LIDER entry into force) and say what Ley 9/2001 allowed «hasta
+el 3 de enero»: after that date they should be reread and the past-tense ones rewritten (~20 minutes).

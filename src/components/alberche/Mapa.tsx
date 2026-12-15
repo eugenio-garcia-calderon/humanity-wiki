@@ -13,9 +13,11 @@ import { PARCELAS, ZONAS_RED_NATURA, type Parcela } from './datos';
 import type { Punto } from './notas';
 import { COLOR_PARCELA, COLOR_PARCELA_ELEGIDA, COLOR_PUNTO, COLOR_ZONA } from './colores';
 
-export type CapaId = 'zonas' | 'forestal' | 'preservados' | 'habitats' | 'agua' | 'vias' | 'catastro';
+export type CapaId = 'zonas' | 'suelo' | 'forestal' | 'preservados' | 'habitats' | 'agua' | 'vias' | 'catastro';
 export const CAPAS: { id: CapaId; nombre: string; fuente: string; wms?: { url: string; capa: string; opacidad: number } }[] = [
   { id: 'zonas', nombre: 'Zonas del plan de Red Natura 2000', fuente: 'IDEM Comunidad de Madrid' },
+  { id: 'suelo', nombre: 'Clases de suelo de las Normas Subsidiarias (1997)', fuente: 'Visor SIT, Comunidad de Madrid',
+    wms: { url: 'https://idem.comunidad.madrid/geosrvg/wms', capa: 'vpla:VPLA_V_CLASIFICACION', opacidad: 0.5 } },
   { id: 'forestal', nombre: 'Mapa de terreno forestal', fuente: 'IDEM Comunidad de Madrid',
     wms: { url: 'https://idem.comunidad.madrid/geoserver3/MedioAmbiente/ows', capa: 'IDEM_MA_MTFOREST_MADRID', opacidad: 0.6 } },
   { id: 'preservados', nombre: 'Montes preservados (Ley 16/1995)', fuente: 'IDEM Comunidad de Madrid',
@@ -33,7 +35,7 @@ export const CAPAS: { id: CapaId; nombre: string; fuente: string; wms?: { url: s
 /** The legend image the owner's server draws for a WMS layer. */
 export function leyendaWms(id: CapaId): string | null {
   const c = CAPAS.find(x => x.id === id)?.wms;
-  if (!c || id === 'catastro') return null;
+  if (!c || id === 'catastro' || id === 'suelo') return null; // suelo: the legend lists every class of the region
   return `${c.url}?service=WMS&version=1.1.1&request=GetLegendGraphic&format=image/png&layer=${encodeURIComponent(c.capa)}`;
 }
 

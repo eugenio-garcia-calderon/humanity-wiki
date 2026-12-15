@@ -2,8 +2,8 @@
 // says, every public constraint found on it, the documents that concern it and the team's note.
 import { Building2, Copy, Droplets, ExternalLink, Flame, Route, TreePine, X } from 'lucide-react';
 import { useState } from 'react';
-import type { Parcela } from './datos';
-import { COLOR_ZONA, FORESTAL } from './colores';
+import { CLASES_SUELO, SUELO, type ClaseSuelo, type Parcela } from './datos';
+import { COLOR_SUELO, COLOR_ZONA, FORESTAL } from './colores';
 import { DOCUMENTOS, ESTADOS } from './documentos';
 import type { Notas } from './notas';
 import { cn } from '../../utils/cn';
@@ -64,6 +64,19 @@ export default function Ficha({ p, notas, editando, cambiar, onCerrar }: {
             ))}
           </ul>
           <p className="mt-1 text-xs text-slate-500">Dentro de la ZEC «Cuencas de los ríos Alberche y Cofio» y la ZEPA «Encinares del río Alberche y río Cofio».</p>
+        </section>
+
+        <section>
+          <h4 className="mb-1.5 text-xs font-black uppercase tracking-wide text-slate-500">Clase de suelo · Normas Subsidiarias 1997</h4>
+          <Barra partes={(Object.entries(SUELO[p.ref] || {}) as [ClaseSuelo, number][]).map(([k, v]) => ({ pct: v, color: COLOR_SUELO[k], nombre: CLASES_SUELO[k].nombre }))} />
+          <ul className="mt-2 space-y-1.5">
+            {(Object.entries(SUELO[p.ref] || {}) as [ClaseSuelo, number][]).filter(([, v]) => v >= 2).map(([k, v]) => (
+              <li key={k} className="flex items-start gap-2">
+                <span className="mt-1 h-3 w-3 shrink-0 rounded-sm" style={{ background: COLOR_SUELO[k] }} />
+                <span><b>{CLASES_SUELO[k].nombre}</b>: {pct(v)} <span className="text-slate-500">({ha(p.superficie * v / 100, 1)} ha)</span>. <span className="text-slate-600">{CLASES_SUELO[k].texto}</span></span>
+              </li>
+            ))}
+          </ul>
         </section>
 
         <section>
