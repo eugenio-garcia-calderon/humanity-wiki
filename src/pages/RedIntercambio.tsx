@@ -6,6 +6,7 @@ import { ComoFunciona } from '../components/red/Animacion';
 import { CarteraFlotante } from '../components/red/Cartera';
 import { Comprar, type Comun } from '../components/red/Comprar';
 import { Proveedores } from '../components/red/Proveedores';
+import { NuestrosProductores, ProyectosCerrados } from '../components/red/Productores';
 import { ElPunto, Respaldo } from '../components/red/Valor';
 import { Vender } from '../components/red/Vender';
 import { Accion, Aviso, Campo, Desplegable, Titulo, claseEntrada } from '../components/red/ui';
@@ -66,6 +67,16 @@ function DialogoCuenta({ alCerrar, alEntrar }: { alCerrar: () => void; alEntrar:
   );
 }
 
+const MENU = [
+  { id: 'comprar', texto: 'Venta de participaciones' },
+  { id: 'productores', texto: 'Nuestros productores' },
+  { id: 'historico', texto: 'Proyectos cerrados' },
+  { id: 'como', texto: 'Cómo funciona' },
+];
+const ir = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+/** SolarCrowd's horizontal logo (the site's menu logo), and where it leads. */
+const LOGO = { imagen: '/uploads/2026/11/554f3fd5-5ea7-417d-b637-17ca0445d4d1.png', enlace: 'https://www.solarcrowd.com' };
+
 export default function RedIntercambio() {
   const [estado, setEstado] = useState<Estado | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -98,23 +109,45 @@ export default function RedIntercambio() {
 
   return (
     <main className="min-h-screen bg-slate-100 pb-40">
-      <div className="mx-auto max-w-[1440px] px-3 sm:px-6 lg:px-10">
-        <header className="flex items-center gap-3 px-1 pb-2 pt-5">
-          <span aria-hidden className="grid h-10 w-10 place-items-center rounded-2xl bg-gradient-to-br from-indigo-600 to-fuchsia-500 text-white"><Coins className="h-5 w-5" /></span>
-          <div className="min-w-0 flex-1 leading-tight">
-            <h1 className="text-lg font-bold tracking-tight text-slate-950">Red de Intercambio</h1>
+      {/* The top menu (fourth version, Eugenio): the title «Participa en comunidades que producen» in the menu, a button
+          «Venta de participaciones» back to the cards, «Nuestros productores», and the claim underneath. */}
+      <header className="sticky top-[var(--alto-barra-sitio,0px)] z-30 border-b border-slate-200/80 bg-slate-100/85 backdrop-blur">
+        <div className="mx-auto flex max-w-[1440px] items-center gap-3 px-3 py-2.5 sm:px-6 lg:px-10">
+          <a href={LOGO.enlace} className="flex shrink-0 items-center gap-2.5" aria-label="SolarCrowd, inicio">
+            <span className="grid h-10 place-items-center rounded-xl bg-indigo-950 px-2.5"><img src={LOGO.imagen} alt="SolarCrowd" className="h-6 w-auto" /></span>
+          </a>
+          <div className="hidden min-w-0 flex-1 leading-tight md:block">
+            <p className="truncate text-[15px] font-bold tracking-tight text-slate-950">Participa en comunidades que producen</p>
             <p className="text-[11px] text-slate-500">Creado por <a href="https://luzhumanidad.com" className="font-medium text-slate-700 hover:underline">Luz &amp; Humanidad</a></p>
           </div>
-          {!estado.yo && <Accion onClick={() => setCuenta(true)} className="py-2">Entrar</Accion>}
-        </header>
+          <nav aria-label="Secciones" className="ml-auto flex min-w-0 items-center gap-1 overflow-x-auto">
+            {MENU.map(m => (
+              <Accion key={m.id} tono={m.id === 'comprar' ? 'principal' : 'texto'} onClick={() => ir(m.id)}
+                className={m.id === 'comprar' ? 'shrink-0 px-4 py-2' : 'shrink-0 rounded-full px-3 py-2 text-slate-700 hover:bg-white hover:text-slate-950'}>{m.texto}</Accion>
+            ))}
+            {!estado.yo && <Accion tono="suave" onClick={() => setCuenta(true)} className="shrink-0 bg-white py-2">Entrar</Accion>}
+          </nav>
+        </div>
+      </header>
 
-        <div id="comprar" className="scroll-mt-4"><Titulo>Participa en comunidades que producen</Titulo></div>
-        <Comprar c={c} />
+      <div className="mx-auto max-w-[1440px] px-3 sm:px-6 lg:px-10">
+        <div id="comprar" className="scroll-mt-24 pt-6">
+          <h1 className="max-w-3xl px-1 text-[28px] font-bold leading-tight tracking-tight text-slate-950 sm:text-4xl">Participa en la producción de energía, alimento, vivienda y movilidad</h1>
+          <p className="mt-2 px-1 text-[15px] text-slate-600 md:hidden">Creado por Luz &amp; Humanidad</p>
+        </div>
+        <div className="mt-6"><Comprar c={c} /></div>
 
-        <Titulo>Cómo funciona</Titulo>
+        <div id="productores" className="scroll-mt-24"><Titulo>Nuestros socios productores</Titulo></div>
+        <p className="-mt-1 mb-4 max-w-3xl px-1 text-[15px] text-slate-600">Desarrollan los proyectos comunitarios, los cuidan y los gestionan.</p>
+        <NuestrosProductores />
+
+        <div id="historico" className="scroll-mt-24"><Titulo>Proyectos cerrados</Titulo></div>
+        <ProyectosCerrados />
+
+        <div id="como" className="scroll-mt-24"><Titulo>Cómo funciona</Titulo></div>
         <ComoFunciona />
 
-        <Titulo>Vender e intercambiar</Titulo>
+        <div id="vender" className="scroll-mt-24"><Titulo>Vender e intercambiar</Titulo></div>
         <Vender c={c} />
 
         <Titulo>Más</Titulo>

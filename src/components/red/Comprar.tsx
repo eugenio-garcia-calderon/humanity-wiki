@@ -36,7 +36,9 @@ function Tarjeta({ p, abrir, tengo }: { p: Participacion; abrir: () => void; ten
           <span className="mt-0.5 text-sm text-slate-500">{p.producto}</span>
           <span className="mt-4 grid grid-cols-2 gap-3 border-t border-slate-100 pt-4">
             <span><span className="block text-xs text-slate-500">Participación mínima</span><span className="text-xl font-bold tabular-nums">{euros(p.euros)}</span></span>
-            <span><span className="block text-xs text-slate-500">Te sale a</span><span className="text-xl font-bold tabular-nums">{precioTexto(u.euros)}<span className="text-sm font-semibold text-slate-500">/{u.unidad}</span></span></span>
+            {u
+              ? <span><span className="block text-xs text-slate-500">Te sale a</span><span className="text-xl font-bold tabular-nums">{precioTexto(u.euros)}<span className="text-sm font-semibold text-slate-500">/{u.unidad}</span></span></span>
+              : <span><span className="block text-xs text-slate-500">Te da</span><span className="text-xl font-bold tabular-nums">{fmt(p.prestamo?.interes ?? 0, 1)} %<span className="text-sm font-semibold text-slate-500"> al año</span></span></span>}
           </span>
           <span className="mt-4 flex min-w-0 items-center gap-1.5 text-[13px] text-slate-600">
             <ShieldCheck aria-hidden className={cn('h-4 w-4 shrink-0', q.v.garante ? 'text-emerald-600' : 'text-slate-400')} />
@@ -55,7 +57,7 @@ function Detalle({ p, c, cerrar }: { p: Participacion; c: Comun; cerrar: () => v
   const caja = useRef<HTMLDivElement>(null);
   const r = rendimiento(p, c.estado.ajustes);
   const u = precioPorUnidad(p);
-  const m = MEDIDA[p.produce.medida];
+  const m = p.produce ? MEDIDA[p.produce.medida] : null;
   useEffect(() => {
     caja.current?.focus();
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && cerrar();
@@ -67,14 +69,14 @@ function Detalle({ p, c, cerrar }: { p: Participacion; c: Comun; cerrar: () => v
     const res = await comprar(p.id, n);
     setOcupado(false);
     if (!res.ok) return setMsg({ t: res.error, bien: false });
-    setMsg({ t: 'Hecho. Su producción del primer año ya está en tu cartera.', bien: true });
+    setMsg({ t: p.produce ? 'Hecho. Su producción del primer año ya está en tu cartera.' : 'Hecho. Tu participación en el préstamo ya está en tu cartera.', bien: true });
     await c.recargar();
   };
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 sm:items-center sm:p-6" onMouseDown={e => e.target === e.currentTarget && cerrar()}>
       <div ref={caja} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="red-detalle-titulo"
         className="max-h-[calc(100dvh-2rem)] w-full max-w-3xl overflow-y-auto rounded-t-3xl bg-white outline-none sm:rounded-3xl">
-        <div className="relative aspect-[16/7] bg-slate-200">
+        <div className="relative h-36 bg-slate-200 sm:h-44">
           <img src={p.imagen} alt="" className="h-full w-full object-cover" />
           <Accion tono="claro" aria-label="Cerrar" onClick={cerrar} className="absolute right-3 top-3 h-10 w-10 p-0"><X className="h-5 w-5" /></Accion>
         </div>
@@ -82,13 +84,35 @@ function Detalle({ p, c, cerrar }: { p: Participacion; c: Comun; cerrar: () => v
           <div>
             <h2 id="red-detalle-titulo" className="text-2xl font-bold tracking-tight text-slate-950">{p.titulo}</h2>
             <p className="mt-1 text-slate-500">{p.producto}</p>
-            <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
-              <div><dt className="text-slate-500">Cada participación</dt><dd className="font-semibold text-slate-950">{p.unidad} · {euros(p.euros)}</dd></div>
-              <div><dt className="text-slate-500">Produce al año</dt><dd className="font-semibold text-slate-950">{fmt(p.produce.cantidad, p.produce.cantidad % 1 ? 1 : 0)} {m.corta}</dd></div>
-              <div><dt className="text-slate-500">Te sale a</dt><dd className="font-semibold text-slate-950">{precioTexto(u.euros)}/{u.unidad}, contando {ANOS_PRECIO} años</dd></div>
-              <div><dt className="text-slate-500">Vale al año</dt><dd className="font-semibold text-slate-950">≈ {euros(r.euros)}, a precios de hoy</dd></div>
+            <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-3">
+              <div><dt className="text-slate-500">Participación mínima</dt><dd className="font-semibold text-slate-950">{euros(p.euros)} · {p.unidad}</dd></div>
+              {p.produce && m && u && <>
+                <div><dt className="text-slate-500">Produce al año</dt><dd className="font-semibold text-slate-950">{fmt(p.produce.cantidad, p.produce.cantidad % 1 ? 1 : 0)} {m.corta}</dd></div>
+                <div><dt className="text-slate-500">Te sale a</dt><dd className="font-semibold text-slate-950">{precioTexto(u.euros)}/{u.unidad}</dd></div>
+                <div><dt className="text-slate-500">Precio de mercado</dt><dd className="font-semibold text-slate-950">{precioTexto(c.estado.ajustes.euros[p.produce.medida] / (p.produce.medida === 'km' ? 10 : 1))}/{u.unidad}</dd></div>
+                <div><dt className="text-slate-500">Vale al año</dt><dd className="font-semibold text-slate-950">≈ {euros(r.euros)}</dd></div>
+                <div><dt className="text-slate-500">Se cuenta durante</dt><dd className="font-semibold text-slate-950">{ANOS_PRECIO} años</dd></div>
+              </>}
+              {p.prestamo && <>
+                <div><dt className="text-slate-500">Interés</dt><dd className="font-semibold text-slate-950">{fmt(p.prestamo.interes, 1)} % al año</dd></div>
+                <div><dt className="text-slate-500">Plazo</dt><dd className="font-semibold text-slate-950">{p.prestamo.plazo}</dd></div>
+                <div><dt className="text-slate-500">Intereses al año</dt><dd className="font-semibold text-slate-950">{euros(r.euros, 2)} por cada {euros(p.euros)}</dd></div>
+              </>}
             </dl>
-            <p className="mt-5 text-sm leading-relaxed text-slate-700">{p.descripcion} {p.uso} Lo que no uses lo puedes pasar a puntos o vender en «Vender e intercambiar».</p>
+            <p className="mt-5 text-sm leading-relaxed text-slate-700">{p.descripcion} {p.uso}</p>
+            <ul className="mt-3 space-y-1.5 text-sm text-slate-700">
+              {p.produce
+                ? <>
+                  <li>• Recibes su producción cada año; lo que no uses lo pasas a puntos o lo vendes en «Vender e intercambiar».</li>
+                  <li>• Puedes revender tu participación a otra persona de la red.</li>
+                  <li>• Los precios y la producción de esta web piloto son ilustrativos.</li>
+                </>
+                : <>
+                  <li>• Prestas directamente a la entidad, con un contrato firmado entre las dos partes.</li>
+                  <li>• Un préstamo tiene riesgo: no prestes dinero que puedas necesitar antes del plazo.</li>
+                  <li>• <a href={p.prestamo!.enlace} target="_blank" rel="noreferrer" className="font-medium text-indigo-700 hover:underline">Ver el préstamo, sus condiciones y el contrato</a>.</li>
+                </>}
+            </ul>
             <h3 className="mt-5 text-sm font-semibold text-slate-950">Quién lo produce y lo garantiza</h3>
             <ul className="mt-2 space-y-2">
               {p.proveedores.map(id => {
