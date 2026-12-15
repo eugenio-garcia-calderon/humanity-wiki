@@ -2942,7 +2942,7 @@ Replaces the 12:13 layout (copies shrunk to fit a ring). `munecas.tsx`:
   Cost: the derived system is computed when the area is chosen, from anchors already registered; an area chosen
   before the map has drawn (none today: the area is not in the URL) would get none.
 - The camera's framing for a derived system: the mean of its pieces, distance `0.3·d0 + 1.6·r` clamped to
-  0.45–0.9 of the map's own distance, along the map's own direction (no turn, so nobody loses their bearings).
+  0.58–0.9 of the map's own distance (closer, one piece alone hid behind its neighbours), along the map's own direction (no turn, so nobody loses their bearings).
 - Grey-out: a grey twin per material, cached (`gris`), swapped in an effect whose cleanup restores it, so it composes
   with the pending-model swap (cleanups run before the effects run again).
 

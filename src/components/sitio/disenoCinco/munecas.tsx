@@ -2,7 +2,7 @@ import { useContext, useEffect, useMemo, useRef, useState, type ReactElement } f
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Select } from '@react-three/postprocessing';
-import { Ampliar, ContextoMapa, EnMiniatura, Recorte, apagar } from './piezas';
+import { Ampliar, Camino, ContextoMapa, EnMiniatura, Parche, Recorte, apagar } from './piezas';
 import { areasDePieza } from './escalas';
 import { Aldea3D, Pueblo3D } from './Escenas';
 import { CAPITALES, CONTINENTE, Ciudad3D, Hogar3D, Individuo3D, Pais3D, dentro } from './Escenas2';
@@ -46,13 +46,18 @@ type Muneca = {
   /** Pieces of this scale that the copies now are (the aldea's homes are its hogares): their label stands on the copy
    *  nearest to where the piece was, and their area lights the whole ring. */
   piezas?: Record<string, [number, number]>;
+  /** Paths from the middle to each copy, and fields between copies (the aldea's hogares, «integrarlos un poco más»). */
+  enlaces?: boolean;
 };
 const fijo = (r: number) => () => r;
 export const MUNECAS: Partial<Record<IdEscala, Muneca>> = {
   // A family of four round its house and garden.
   hogar: { de: 'individuo', s: 0.8, recorte: 9.5, n: 4, borde: fijo(23), hueco: 1.5, giro: 0.6, isla: 24, camara: 1.3 },
   // «Siete hogares forman la aldea» (escalas.ts): the hogares are the aldea's homes, so «los nidos» leave the centre.
-  aldea: { de: 'hogar', s: 0.4, recorte: 19, n: 7, borde: fijo(39), hueco: 1.5, giro: 0.25, isla: 40, camara: 1.3, piezas: { nidos: [-10, 19] } },
+  // 17:17: «los hogares todavía son muy pequeños… muy lejos… cada hogar un poquito más grande»: half the hogar's size,
+  // with its own ring of trees as its plot (recorte 23.5), right against the aldea's pieces, joined to its middle by
+  // paths and with fields between them (`enlaces`). Clear of the road out, east.
+  aldea: { de: 'hogar', s: 0.5, recorte: 23.5, n: 7, borde: fijo(33), hueco: 1, giro: 0.25, isla: 40, camara: 1.3, piezas: { nidos: [-10, 19] }, enlaces: true },
   // «Diez aldeas forman el pueblo»: the aldeas are its neighbourhoods; the centre keeps the square and the services.
   pueblo: { de: 'aldea', s: 1, recorte: 38, n: 10, borde: fijo(62), hueco: 2, giro: 0.15, isla: 70, camara: 1.35, piezas: { tejados: [36, 22], barrio: [-26, -14] } },
   // The towns round the city are its neighbourhoods; the centre keeps the downtown and the city's institutions.
@@ -184,6 +189,7 @@ function Anillo({ m, escala }: { m: Muneca; escala: IdEscala }) {
         </EnMiniatura.Provider>
       </group>
       <Select enabled={encendido}><group ref={salida} /></Select>
+      {m.enlaces && <Enlaces sitios={sitios.map(p => [p.x, p.z] as [number, number])} rc={rc} />}
       {/* One invisible drum per copy takes the pointer: cheaper than testing every triangle of every copy, and the
           whole copy is one thing to click. On hover, a yellow ring round its plot (the outline would light them all). */}
       {sitios.map(p => (
@@ -200,6 +206,28 @@ function Anillo({ m, escala }: { m: Muneca; escala: IdEscala }) {
         </group>
       ))}
     </>
+  );
+}
+
+/** Paths from the middle to each copy, and a field in each gap between two copies (none across the road out, east). */
+function Enlaces({ sitios, rc }: { sitios: Array<[number, number]>; rc: number }) {
+  const CAMPOS = ['#d9c27a', '#86ad5e', '#c9a35c', '#9cbf6a'];
+  return (
+    <group>
+      {sitios.map(([x, z], i) => {
+        const d = Math.hypot(x, z), ux = x / d, uz = z / d;
+        return <Camino key={`c${i}`} puntos={[[ux * 20, uz * 20], [ux * (d - rc * 0.55), uz * (d - rc * 0.55)]]} ancho={1.6} />;
+      })}
+      {sitios.map(([x, z], i) => {
+        const [x2, z2] = sitios[(i + 1) % sitios.length];
+        let a1 = Math.atan2(z, x), a2 = Math.atan2(z2, x2);
+        if (a2 < a1) a2 += Math.PI * 2;
+        const a = (a1 + a2) / 2;
+        if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 0.3) return null; // the road out
+        const d = (Math.hypot(x, z) + Math.hypot(x2, z2)) / 2;
+        return <Parche key={`p${i}`} en={[Math.cos(a) * d, 0, Math.sin(a) * d]} ancho={7.5} largo={11} color={CAMPOS[i % CAMPOS.length]} rot={-a} rayas={6} />;
+      })}
+    </group>
   );
 }
 

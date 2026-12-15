@@ -374,7 +374,10 @@ export function Aldea3D() {
       ))}
 
       {/* Pines on the rim, bushes */}
-      {pinos.map((p, i) => <Pino key={i} en={[p.x, 0, p.z]} s={p.s} />)}
+      {/* The ring of pines walled the aldea off from its hogares (2026-12-15, 17:17, Eugenio: «los hogares… no están del
+          todo integrados y los árboles tienen que estar alrededor»): on its own map each hogar brings its own trees;
+          as a copy inside a town, the aldea keeps its pines. */}
+      {mini && pinos.map((p, i) => <Pino key={i} en={[p.x, 0, p.z]} s={p.s} />)}
       {[[6, 4], [-6, -5], [14, 13], [-20, -6], [22, -14], [-6, 13], [28, 10]].map(([x, z], i) => <Arbusto key={i} en={[x, 0, z]} s={1 + (i % 3) * 0.3} />)}
       {/* Sky */}
       <Nube en={[-20, 26, -10]} s={1.4} velocidad={0.8} />

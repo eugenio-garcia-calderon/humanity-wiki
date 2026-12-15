@@ -14582,6 +14582,43 @@ la atención en los componentes del sistema».
   piece), Aprendizajes, Proveedores, Personas, Proyectos, Vídeos, Contenido. Derived from `CONTENIDO`
   (`derivarSistema`); an area with hand-drawn flows (`SISTEMAS`, Energía en la aldea) keeps them.
 
+
+## 2026-12-15 (17:17) · Diseño 5: the aldea's hogares integrated; a tiny house for the individuo
+- **Aldea**: the hogares are larger (half the hogar's size instead of 0.4) and each keeps its own ring of trees as its
+  plot; they stand right against the aldea's pieces, joined to its middle by paths, with fields between them. The
+  aldea's own ring of pines, which walled it off from them, is drawn only when the aldea is a copy inside a town.
+- **Individuo**: the minimal home is a tiny house after the Nordic micro-cabins: one square volume in light timber,
+  a single-slope roof with two panels, a whole wall of glass lit warm from inside facing the person, high windows at
+  the back, a deck with steps and a plant. Its solution now reads «Una tiny house: pequeña, cuadrada, bien aislada y
+  muy luminosa…».
+
+## 2026-12-15 (17:17) · Diseño 5: Energía as a system at every scale
+Eugenio: «para pueblo… las comunidades energéticas y los coeficientes de reparto… ciudad… el autoconsumo remoto…
+hogar… la instalación de placas solares… país… autoconsumo remoto y mix energético conectado a red e intercambio de
+diferentes fuentes… continente… interconexiones… planeta… conexiones intercontinentales y… acceso universal a la
+energía… los proyectos internacionales… individuo… los sistemas de energía portátiles, sencillos».
+- Hand-drawn systems in `sistemas.ts` for the seven other scales, each with its middle, components, flows and texts:
+  individuo (panel plegable → batería portátil → luz, móvil y ordenador, velomóvil; saber instalar), hogar (placas →
+  inversor → casa, batería, contador y red, aerotermia, coche), pueblo (tejados → coeficientes de reparto → batería y
+  los vecinos de las aldeas; comunidad energética; minihidráulica; carga), ciudad (afueras → red de distribución →
+  barrios, centro de datos → red de calor; autoconsumo remoto; rehabilitar), país (solar, eólica, hidráulica y bombeo →
+  red nacional → ciudades; intercambio de fuentes; autoconsumo remoto), continente (eólica marina, sol del sur,
+  almacenamiento → superred → países; interconexiones), planeta (renovables → conexiones intercontinentales y
+  minirredes → la humanidad; acceso universal: 655 millones sin electricidad en 2024, Tracking SDG 7 2026; proyectos
+  internacionales: Mission 300, SEforALL, IRENA).
+- A component with no piece on the map (the inverter, the sharing coefficients) lives only in the circle; flows are
+  drawn on the map between pieces that are on it, and not on the globe. Every component has its own icon.
+
+## 2026-12-15 (17:17) · Diseño 5: every area at every scale, under the map
+Eugenio: «cuando hagamos scroll down… tiene que aparecer… todas las áreas, empezando por la de energía… en diferentes
+escalas las soluciones… y los proyectos… se puede acceder… tanto a través del menú de arriba con las escalas como a
+través de los botones laterales de las áreas de innovación».
+- New section «Las áreas, escala a escala» under the map (`disenoCinco/AreasPorEscala.tsx`): one block per area in
+  the wheel's order (Energía first), each with its eight scales side by side (motto, solutions with their state,
+  project chips). On a computer a column of area buttons stays at the side; on a phone they scroll in a row.
+- Choosing a scale or a solution takes the map up to that scale and area (and that piece), in its system mode. The
+  derived system is worked out again 0.9 s after a scale changes, once its pieces have registered.
+
 ## 2026-12-15 (18:30) · humanity.wiki/contabilidad — opens with the code alone, no account
 
 - The door asks only for the code. Creating it the first time, changing it, and everything in Ajustes still need an
