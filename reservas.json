@@ -2,12 +2,6 @@
   "reservas": [
     {
       "agente": "prog1",
-      "ruta": "src/server/utilidadPublica.ts",
-      "motivo": "noindex de la página",
-      "desde": "2026-12-15T12:19:36.381Z"
-    },
-    {
-      "agente": "prog1",
       "ruta": "src/pages/UtilidadPublica.tsx",
       "motivo": "unificar misiones y papeles",
       "desde": "2026-12-15T12:22:59.234Z"
