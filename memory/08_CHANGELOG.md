@@ -14493,6 +14493,20 @@ alrededor, pero luego hay otros hogares ahí en el centro… que esté toda a la
   stood; the continent's countries are copies of the country (with their border, cities, mountains and forests)
   standing on its capitals, round a core with the continental institutions, the central capital and the superred.
 - Energía en la aldea: electricity and heat now run to each of the seven hogares.
+## 2026-12-15 (14:10) · Utilidad pública: María's feedback button, and the papers from Notion uploaded
+
+Eugenio: «Sube toda la documentación ya a esta plataforma para que María no tenga que hacerlo… crea un botón que sea de
+feedback… abajo a la derecha flotante… cada 24 horas revises si María ha puesto alguna cosa… la haces y lo publicas. Y
+lo marcas como hecho.»
+
+- `0280_utilidad_publica_feedback.sql`: `up_feedback` (texto, estado pendiente/hecho/descartado, respuesta). Routes
+  `GET/POST /api/utilidad-publica/feedback` and `PATCH /feedback/:id`, behind the same code; POST rate-limited per IP.
+- `Feedback.tsx`: floating «¿Mejoramos algo?» button bottom right, with the list of requests, their state and answer.
+- A daily scheduled task (Claude) reads the pending requests through Eugenio's Chrome, builds them, deploys and answers.
+- Data, through the API (not a migration): 16 PDFs from Notion uploaded as private files — 2025 statutes, 2025 Assembly
+  and Board minutes, NIF card, Registry resolutions 2018/2021/2024, and an «Archivo histórico» group (2021 statutes and
+  NIF, 2021 board resolution, 2023 name-change certificate, 2024 sealed statutes, 2022–2023 tax and accounts). The
+  president's ID card was deliberately not uploaded. Missions «Subir papeles de Notion» ticked; NIF fixed in Notion.
 
 ## 2026-12-15 (13:39) · Site bar in one strip; Energía en la aldea as a circle; a compact panel
 Eugenio: «el logo, ponlo a la izquierda del todo, y lo de buscar proyectos… solo buscar… al lado de participa y

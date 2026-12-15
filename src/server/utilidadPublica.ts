@@ -271,6 +271,61 @@ export function registrarUtilidadPublica(app: Express, db: any) {
     }
   });
 
+  // ── FEEDBACK: María's requests about the tool ─────────────────────────────────────────────────────────
+  // Read every day by a scheduled agent that builds them, deploys and answers here (estado 'hecho' + respuesta).
+  app.get(`${BASE}/feedback`, dentro, async (_req: Request, res: Response) => {
+    try {
+      const r = await db.execute(sql`
+        SELECT id, texto, autor, estado, respuesta, to_json(created_at) #>> '{}' AS creado, to_json(hecho_at) #>> '{}' AS hecho_at
+          FROM up_feedback WHERE archived_at IS NULL ORDER BY (estado = 'pendiente') DESC, created_at DESC LIMIT 200
+      `);
+      res.json(r.rows);
+    } catch (e: any) {
+      console.error('[utilidad-publica] feedback:', e?.message || e);
+      res.status(500).json({ error: 'No se han podido cargar las peticiones.' });
+    }
+  });
+
+  app.post(`${BASE}/feedback`, dentro, express.json({ limit: '20kb' }), async (req: Request, res: Response) => {
+    try {
+      const textoPeticion = texto(req.body?.texto, 4000);
+      if (textoPeticion.length < 3) return res.status(400).json({ error: 'Cuéntanos qué quieres que mejoremos.' });
+      const ip = ipDe(req);
+      const espera = await esperaPendiente(db, FRENO_SUBIDA, ip);
+      if (espera > 0) return res.status(429).json({ error: `Demasiadas peticiones seguidas. Prueba en ${Math.ceil(espera / 60)} minutos.` });
+      void ritmo(db, FRENO_SUBIDA, ip);
+      const r = await db.execute(sql`
+        INSERT INTO up_feedback (texto, autor) VALUES (${textoPeticion}, ${texto(req.body?.autor, 80) || 'María'}) RETURNING id
+      `);
+      res.json({ id: (r.rows[0] as any).id });
+    } catch (e: any) {
+      console.error('[utilidad-publica] feedback nuevo:', e?.message || e);
+      res.status(500).json({ error: 'No se ha podido enviar la petición.' });
+    }
+  });
+
+  /** PATCH /feedback/:id { estado?, respuesta? } — how the daily agent (or María) closes a request. */
+  app.patch(`${BASE}/feedback/:id`, dentro, express.json({ limit: '20kb' }), async (req: Request, res: Response) => {
+    try {
+      const id = Number(req.params.id);
+      if (!Number.isInteger(id)) return res.status(400).json({ error: 'Petición no válida.' });
+      const b = req.body || {};
+      const estado = ['pendiente', 'hecho', 'descartado'].includes(b.estado) ? b.estado : null;
+      const r = await db.execute(sql`
+        UPDATE up_feedback SET
+          estado    = COALESCE(${estado}::text, estado),
+          hecho_at  = CASE WHEN ${estado}::text IS NULL THEN hecho_at WHEN ${estado}::text = 'pendiente' THEN NULL ELSE now() END,
+          respuesta = CASE WHEN ${b.respuesta !== undefined} THEN ${texto(b.respuesta, 4000)} ELSE respuesta END
+        WHERE id = ${id} AND archived_at IS NULL RETURNING id
+      `);
+      if (!r.rows.length) return res.status(404).json({ error: 'Esa petición ya no está.' });
+      res.json({ ok: true });
+    } catch (e: any) {
+      console.error('[utilidad-publica] feedback:', e?.message || e);
+      res.status(500).json({ error: 'No se ha podido guardar.' });
+    }
+  });
+
   // ── PAPERS ────────────────────────────────────────────────────────────────────────────────────────────
   /** POST /documentos { categoria, titulo, detalle } — a new slot for a paper (no file yet). */
   app.post(`${BASE}/documentos`, dentro, express.json({ limit: '20kb' }), async (req: Request, res: Response) => {
