@@ -15,6 +15,7 @@ import { Ampliar, ContextoMapa, type Ancla } from './piezas';
 import { Munecas, alejamiento, ampliacion, esMuneca, sitiosDe } from './munecas';
 import { FLUJOS, derivarSistema, sistemaDe, type Sistema } from './sistemas';
 import { PanelSistema } from './PanelSistema';
+import { AreasPorEscala } from './AreasPorEscala';
 import { Aldea3D, Pueblo3D } from './Escenas';
 import { Individuo3D, Hogar3D, Ciudad3D, Pais3D, Continente3D, Planeta3D } from './Escenas2';
 import { Geometria, ANILLO, radioDe } from '../disenoCuatro/geometria';
@@ -496,11 +497,15 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
     return out;
   }, [escala]);
   // An area's system mode (2026-12-15, 11:39): only «Energía en la aldea» has one for now (`sistemas.ts`).
-  // Hand-drawn (with flows, `SISTEMAS`) or derived from the area's solutions on the map (2026-12-15, 17:17).
+  // Hand-drawn (with flows, `SISTEMAS`) or derived from the area's solutions on the map (2026-12-15, 17:17). A new
+  // scale registers its pieces as it draws: the derived system is worked out again a moment after the scale changes
+  // (arriving from the list under the map, the area is chosen in the same click as the scale).
+  const [dibujada, setDibujada] = useState(0);
+  useEffect(() => { const t = setTimeout(() => setDibujada(v => v + 1), 900); return () => clearTimeout(t); }, [escala]);
   const sistema = useMemo(() => sistemaDe(escala, area) || (area ? derivarSistema(escala, area, id => {
     const a = posiciones.current.get(id);
     return a ? [a.pos.x, a.pos.z] : null;
-  }) : null), [escala, area]);
+  }) : null), [escala, area, dibujada]);
   /** Where a piece of the system stands on the ground: where the map drew it, or where the system places it. */
   const donde = useCallback((id: string): [number, number] | null => {
     const a = posiciones.current.get(id);
@@ -532,6 +537,12 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
     const suyas = areasDePieza(escala, id);
     setArea(a => (a && suyas.includes(a) ? a : suyas[0] || null));
   }, [escala]);
+  /** From the list under the map: that scale, that area (and that piece), and the map back in view. */
+  const irAlMapa = (e: IdEscala, a: IdArea, p?: string) => {
+    irA(e); elegirArea(a);
+    if (p) setPieza(p);
+    raiz.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
   const elegirArea = (a: IdArea | null) => {
     setArea(a); setPieza(null); setEncima(null); setAreaEncima(null);
     // On a phone the circle is under the map: when an area is chosen there, the map comes back into view so the lit
@@ -802,6 +813,8 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
         </div>
       )}
 
+      {/* Under the map, every area at every scale (2026-12-15, 17:17) */}
+      <AreasPorEscala orden={ORDEN_CIRCULO} proyectosDe={proyectosDe} enlaceProyecto={enlaceProyecto} cargando={cargando} irAlMapa={irAlMapa} />
     </div>
   );
 }
