@@ -35,6 +35,12 @@
       "ruta": "package.json",
       "motivo": "contabilidad",
       "desde": "2026-12-15T13:05:52.641Z"
+    },
+    {
+      "agente": "prog1",
+      "ruta": "drizzle/0280_contabilidad.sql",
+      "motivo": "contabilidad",
+      "desde": "2026-12-15T13:05:54.822Z"
     }
   ]
 }
