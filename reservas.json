@@ -1,3 +1,10 @@
 {
-  "reservas": []
+  "reservas": [
+    {
+      "agente": "prog1",
+      "ruta": "drizzle/0278_utilidad_publica.sql",
+      "motivo": "humanity.wiki/utilidad-publica: la gincana de María",
+      "desde": "2026-12-15T11:45:49.863Z"
+    }
+  ]
 }
