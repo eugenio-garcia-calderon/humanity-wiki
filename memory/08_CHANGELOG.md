@@ -14406,3 +14406,17 @@ Eugenio: «haz que una escala esté dentro de la siguiente, como si fuese una mu
   had made a face). The reviewer's copy of the code no longer carries
   comments (one had told it the previous score).
 - `scripts/diseno5/capturar.py … --escalas`: the eight maps on a computer with their draw calls per frame.
+## 2026-12-15 (13:19–13:20) · Utilidad pública: not indexed, fewer missions, papers inside their missions
+
+Eugenio: «no indexes esta página en Google para que solo el que tenga acceso con link pueda verla». «Completa misiones
+para que no haya tantas… unifica las misiones con los papeles… que se pueda directamente desde una misión ya subir el
+papel necesario.»
+
+- The HTML of `/utilidad-publica` now carries `X-Robots-Tag: noindex, nofollow, noarchive` from the server (before, only
+  the API did, and the page added its robots tag with JavaScript). Not added to robots.txt on purpose: a blocked crawler
+  never reads the header.
+- `0279_utilidad_publica_misiones.sql`: `up_documentos.tarea_id` (+ index); 35 missions → 24 (two-step errands merged,
+  the rest archived, only if unticked); three paper slots split so each file has its own; every seeded paper linked to
+  its mission.
+- A mission lists its papers (`FilaPapel.tsx`) with upload, draft and download in place; uploading the last missing paper
+  ticks the mission. A card in the album shows and changes its mission.

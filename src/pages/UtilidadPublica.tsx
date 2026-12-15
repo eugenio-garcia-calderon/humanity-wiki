@@ -84,9 +84,9 @@ function Gincana({ acceso, onSalir }: { acceso: Acceso; onSalir: () => void }) {
   const [aviso, setAviso] = useState<{ texto: string; xp: number } | null>(null);
   const [fiesta, setFiesta] = useState<number | null>(null);
 
-  const recargar = useCallback(async () => {
-    try { setEstado(await llamar<Estado>('/estado')); setError(''); }
-    catch (e: any) { if (e.status === 401) onSalir(); else setError(e.message); }
+  const recargar = useCallback(async (): Promise<Estado | null> => {
+    try { const e = await llamar<Estado>('/estado'); setEstado(e); setError(''); return e; }
+    catch (e: any) { if (e.status === 401) onSalir(); else setError(e.message); return null; }
   }, [onSalir]);
   useEffect(() => { recargar(); }, [recargar]);
   useEffect(() => { if (!aviso) return; const t = setTimeout(() => setAviso(null), 2600); return () => clearTimeout(t); }, [aviso]);
@@ -123,6 +123,20 @@ function Gincana({ acceso, onSalir }: { acceso: Acceso; onSalir: () => void }) {
   const cambiarEstadoPapel = (d: Documento, e: EstadoPapel) => {
     const gana = PUNTOS_PAPEL[e] - PUNTOS_PAPEL[d.estado];
     accion(() => llamar(`/documentos/${d.id}`, { method: 'PATCH', json: { estado: e } }), { xp: gana, texto: e === 'firmado' ? '¡Sello conseguido!' : undefined });
+  };
+
+  /** Uploading a paper from a mission or from the album. When it is the last paper a mission was waiting for, the
+   *  mission ticks itself: bringing the papers IS the mission («desde una misión ya subir el papel necesario»). */
+  const subirPapel = async (d: Documento, f: File) => {
+    await subirArchivo(d.id, f);
+    const nuevo = await recargar();
+    const t = nuevo?.tareas.find(x => x.id === d.tarea_id);
+    const suyos = nuevo?.documentos.filter(x => x.tarea_id === d.tarea_id && !x.borrado) || [];
+    if (t && !t.hecho && suyos.length && suyos.every(x => x.estado !== 'falta')) {
+      marcar(t, true);
+    } else if (d.estado === 'falta') {
+      setAviso({ texto: '¡Papel encontrado!', xp: PUNTOS_PAPEL.subido });
+    }
   };
 
   if (!estado) return <Pantalla>{error ? <p className="text-sm text-red-700">{error}</p> : <Loader2 className="h-6 w-6 animate-spin text-amber-500" />}</Pantalla>;
@@ -182,17 +196,16 @@ function Gincana({ acceso, onSalir }: { acceso: Acceso; onSalir: () => void }) {
 
         <div className="mt-5 rounded-[2rem] bg-white/80 p-4 shadow-sm sm:p-6">
           {pestana === 'misiones' && (
-            <Misiones fase={fase} tareas={tareas} onMarcar={marcar}
+            <Misiones fase={fase} tareas={tareas} documentos={estado.documentos} borradores={estado.borradores}
+              onSubir={subirPapel} onEstado={cambiarEstadoPapel} onMarcar={marcar}
               onGuardar={async (t, c) => { await llamar(`/tareas/${t.id}`, { method: 'PATCH', json: c }); await recargar(); }}
               onCrear={async c => { await llamar('/tareas', { method: 'POST', json: c }); await recargar(); }}
               onQuitar={t => accion(() => llamar(`/tareas/${t.id}`, { method: 'DELETE' }))} />
           )}
           {pestana === 'papeles' && (
-            <Papeles documentos={estado.documentos} borradores={estado.borradores}
-              onSubir={async (d, f) => {
-                await subirArchivo(d.id, f); await recargar();
-                if (d.estado === 'falta') setAviso({ texto: '¡Papel encontrado!', xp: PUNTOS_PAPEL.subido });
-              }}
+            <Papeles documentos={estado.documentos} borradores={estado.borradores} tareas={tareas}
+              onMision={(d, tareaId) => accion(() => llamar(`/documentos/${d.id}`, { method: 'PATCH', json: { tarea_id: tareaId } }))}
+              onSubir={subirPapel}
               onEstado={cambiarEstadoPapel}
               onBorrar={d => accion(() => llamar(`/documentos/${d.id}`, { method: 'DELETE' }))}
               onRestaurar={d => accion(() => llamar(`/documentos/${d.id}`, { method: 'PATCH', json: { restaurar: true } }))}

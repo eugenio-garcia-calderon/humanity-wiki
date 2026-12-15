@@ -6,7 +6,7 @@ export type Tarea = {
 };
 export type EstadoPapel = 'falta' | 'subido' | 'firmado';
 export type Documento = {
-  id: number; categoria: string; titulo: string; detalle: string; estado: EstadoPapel; borrador: string | null;
+  id: number; categoria: string; titulo: string; detalle: string; estado: EstadoPapel; borrador: string | null; tarea_id: number | null;
   nombre: string | null; tipo: string | null; bytes: number | null; orden: number; tiene_archivo: boolean;
   actualizado: string; borrado: string | null;
 };
