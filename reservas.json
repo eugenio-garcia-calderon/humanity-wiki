@@ -5,6 +5,12 @@
       "ruta": "drizzle/0274_area_educacion_red_conocimiento.sql",
       "motivo": "Educación area + Red de Conocimiento Ordenado project",
       "desde": "2026-12-15T08:48:15.047Z"
+    },
+    {
+      "agente": "prog1",
+      "ruta": "src/components/sitio/disenoUno/herramientas.tsx",
+      "motivo": "educacion area key",
+      "desde": "2026-12-15T08:48:21.850Z"
     }
   ]
 }
