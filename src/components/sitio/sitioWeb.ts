@@ -90,6 +90,12 @@ export type Titular = {
   telefono?: string;
   /** Registro Mercantil u otro, si lo hay. */
   registro?: string;
+  /** Where the entity's statutes can be read (a page of the site, `/…`, or an `https` address) and,
+   *  optionally, downloaded as a PDF. With `estatutos`, an escaparate shows the «Transparencia» band
+   *  above its footer and a «Estatutos» link in the legal line (2026-12-15, Eugenio: «deberían estar
+   *  mucho más visibles para que se puedan pinchar en ellos… un banner antes del footer»). */
+  estatutos?: string;
+  estatutosPdf?: string;
 };
 
 export type Pie = {

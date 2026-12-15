@@ -4,7 +4,7 @@ import {
   Menu as Tres, X, Home, Mail, Phone, MapPin, ShoppingBag, ShoppingCart, Info, Users, Calendar, Star,
   Heart, BookOpen, Briefcase, Camera, Globe, MessageCircle, Send, Newspaper, Leaf, Sparkles, Lightbulb,
   HelpCircle, Image, Video, Music, Gift, Tag, Award, Building2, Rocket, Handshake, Coffee, Store,
-  FileText, Download, ExternalLink, Instagram, Facebook, Linkedin, Youtube, Twitter, Github, Search,
+  FileText, Download, ExternalLink, Instagram, Facebook, Linkedin, Youtube, Twitter, Github, Search, Landmark,
 } from 'lucide-react';
 import { cn } from '../../utils/cn';
 import { useLocation } from 'react-router-dom';
@@ -328,6 +328,45 @@ function MapaWeb({ raizId, rutas }: { raizId: string; rutas: Rutas }) {
 function PieSitio({ s, rutas, logo, nombre }: { s: Sitio; rutas: Rutas; logo?: string; nombre?: string }) {
   const p = s.pie;
   const c = p.contacto;
+  // LA TRANSPARENCIA, ANTES DEL PIE (2026-12-15, Eugenio: «en el footer, si no están visibles, deberían
+  // estar mucho más visibles para que se puedan pinchar en ellos. Igual un banner antes del footer de
+  // transparencia»). Only in an escaparate and only when the statutes really exist (`titular.estatutos`):
+  // never a «coming soon» link. Addresses are a page of the site or `https`, nothing else.
+  const enlaceDoc = (u: unknown): string | null =>
+    typeof u === 'string' && (/^\/(?!\/)[^\s"<>]*$/.test(u) || /^https:\/\/[^\s"<>]+$/.test(u)) ? u : null;
+  const estatutos = s.escaparate ? enlaceDoc(s.titular.estatutos) : null;
+  const estatutosPdf = estatutos ? enlaceDoc(s.titular.estatutosPdf) : null;
+  const nombreEntidad = s.titular.nombre || nombre || '';
+  const transparencia = estatutos ? (
+    <section data-transparencia aria-labelledby="transparencia-titulo" className="w-full border-t border-slate-200 bg-slate-50 text-slate-900">
+      <div className="mx-auto flex max-w-[calc(576px+50vw)] flex-col gap-5 px-5 py-8 @2xl:flex-row @2xl:items-center @2xl:justify-between @2xl:px-8">
+        <div className="flex min-w-0 items-start gap-4">
+          <span aria-hidden className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-emerald-100 text-emerald-800"><Landmark className="h-6 w-6" /></span>
+          <div className="min-w-0">
+            <p className="text-[11px] font-black uppercase tracking-[0.15em] text-emerald-800">Transparencia</p>
+            <h2 id="transparencia-titulo" className="mt-1 text-xl font-black leading-tight">Nuestros estatutos, a la vista</h2>
+            <p className="mt-1 max-w-2xl text-base leading-relaxed text-slate-600">
+              {[nombreEntidad && `${nombreEntidad}, entidad sin ánimo de lucro`, s.titular.registro, s.titular.nif && `NIF ${s.titular.nif}`].filter(Boolean).join(' · ')}.
+              {' '}Qué perseguimos, qué actividades hacemos y cómo nos gobernamos.
+            </p>
+          </div>
+        </div>
+        <div className="flex shrink-0 flex-wrap gap-3">
+          <a href={estatutos} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-emerald-800 px-5 text-base font-bold text-white hover:bg-emerald-900">
+            <FileText className="h-4 w-4" aria-hidden /> Leer los estatutos
+          </a>
+          {estatutosPdf && (
+            <a href={estatutosPdf} download className="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-emerald-800 bg-white px-5 text-base font-bold text-emerald-800 hover:bg-emerald-50">
+              <Download className="h-4 w-4" aria-hidden /> PDF
+            </a>
+          )}
+        </div>
+      </div>
+    </section>
+  ) : null;
+  const enlaceEstatutos = estatutos
+    ? <a href={estatutos} className="inline-flex items-center min-h-11 hover:underline">Estatutos</a>
+    : null;
   // El aviso del final (`pie.aviso`): lo último de la página, con su raya encima.
   const textoAviso = typeof p.aviso === 'string' ? p.aviso.trim() : '';
   const aviso = textoAviso ? (
@@ -350,6 +389,8 @@ function PieSitio({ s, rutas, logo, nombre }: { s: Sitio; rutas: Rutas; logo?: s
   // La raya de arriba de la línea final: solo si encima va el mapa de los proyectos.
   const conLinea = Array.isArray(p.mapaProyectos) && p.mapaProyectos.length > 0;
   if (p.sencillo) return (
+    <>
+    {transparencia}
     <footer id="contacto" style={{ background: p.fondo, color: p.texto }} className="w-full">
       {boletin}
       {/* El mapa del sitio: los proyectos por área, con su dirección limpia (2026-11-06, SEO). */}
@@ -394,6 +435,7 @@ function PieSitio({ s, rutas, logo, nombre }: { s: Sitio; rutas: Rutas; logo?: s
       <div style={conLinea && !p.enlaces.length ? { borderColor: `${p.texto}26` } : undefined}
         className={cn('mx-auto max-w-[calc(576px+50vw)] px-5 @2xl:px-8 py-3 flex flex-wrap items-center justify-center gap-x-6 text-sm opacity-80', conLinea && !p.enlaces.length && 'border-t', p.enlaces.length > 0 && 'pt-0')}>
         {legales.map(d => <a key={d} href={`#${d}`} className="inline-flex items-center min-h-11 hover:underline">{NOMBRES_LEGALES[d]}</a>)}
+        {enlaceEstatutos}
         {c.email && <a href={`mailto:${c.email}`} className="inline-flex items-center gap-2 min-h-11 hover:underline break-all"><Mail className="w-4 h-4 shrink-0" /> {c.email}</a>}
         {Array.isArray(p.redes) && p.redes.length > 0 && (
           <span className="inline-flex items-center gap-1">
@@ -419,8 +461,11 @@ function PieSitio({ s, rutas, logo, nombre }: { s: Sitio; rutas: Rutas; logo?: s
       )}
       {aviso}
     </footer>
+    </>
   );
   return (
+    <>
+    {transparencia}
     <footer id="contacto" style={{ background: p.fondo, color: p.texto }} className="w-full">
       {boletin}
       <div className={cn('mx-auto max-w-[calc(576px+50vw)] px-5 @2xl:px-8 py-12 grid gap-10', p.mapaWeb && rutas.raizId ? '@2xl:grid-cols-[minmax(12rem,16rem)_1fr]' : '@2xl:grid-cols-3')}>
@@ -462,16 +507,18 @@ function PieSitio({ s, rutas, logo, nombre }: { s: Sitio; rutas: Rutas; logo?: s
           </div>
         )}
       </div>
-      {(p.copyright || legales.length > 0) && (
+      {(p.copyright || legales.length > 0 || enlaceEstatutos) && (
         <div style={{ borderColor: `${p.texto}26` }} className="border-t">
           <div className="mx-auto max-w-[calc(576px+50vw)] px-5 @2xl:px-8 py-3 flex flex-wrap items-center gap-x-5 text-base opacity-75">
             {p.copyright && <span>© {new Date().getFullYear()} {s.titular.nombre || nombre}</span>}
             {legales.map(d => <a key={d} href={`#${d}`} className="inline-flex items-center min-h-11 hover:underline">{NOMBRES_LEGALES[d]}</a>)}
+            {enlaceEstatutos}
           </div>
         </div>
       )}
       {aviso}
     </footer>
+    </>
   );
 }
 

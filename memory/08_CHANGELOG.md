@@ -14322,3 +14322,10 @@ circulitos… dale más protagonismo a la elección de individuo, familia, aldea
 - Checked in a local harness (Vite, headless Chrome, permission and save endpoints stubbed) at 1440 and 390 px: map,
   parcel panel, adding a point, table, checklist. The IGN tiles and the IDEM/Catastro WMS could not load from the
   build machine (network); not seen with real tiles before the deploy.
+
+### 2026-12-15 — luzhumanidad.com: the association's statutes, public and one click from every page
+- Eugenio: check whether the statutes are on the web and make them much more visible, «un banner antes del footer de transparencia». Checked in the browser: they were not anywhere (no Transparencia section on «Quiénes somos», no link in the footer).
+- `public/transparencia/estatutos.html` + `estatutos-light-for-humanity.pdf`: a transcription of the statutes approved on 17/03/2025, with the entity's data, an index and the registry history (2018 ZIMA PROJECT, 2021 Soberanía Energética, 2024 Light for Humanity). Not the signed PDF: its digital signatures carry the president's and the secretary's ID numbers.
+- `MenuSitio.tsx`: an escaparate with `titular.estatutos` shows a «Transparencia» band above the footer (read / PDF) and an «Estatutos» link in the legal line. `Titular` gains `estatutos` and `estatutosPdf`. `0277_estatutos_transparencia.sql` sets them, and the registry number, for the luzhumanidad.com root (idempotent, tested twice on a scratch Postgres 16).
+- `public/sw.js`: a navigation to a static `.html` page is no longer stored as the app shell (it would have opened as the app the next time it started offline).
+- Not verified: production after deploy, the installed app, the migration on the real DB.
