@@ -14329,3 +14329,30 @@ circulitos… dale más protagonismo a la elección de individuo, familia, aldea
 - `MenuSitio.tsx`: an escaparate with `titular.estatutos` shows a «Transparencia» band above the footer (read / PDF) and an «Estatutos» link in the legal line. `Titular` gains `estatutos` and `estatutosPdf`. `0277_estatutos_transparencia.sql` sets them, and the registry number, for the luzhumanidad.com root (idempotent, tested twice on a scratch Postgres 16).
 - `public/sw.js`: a navigation to a static `.html` page is no longer stored as the app shell (it would have opened as the app the next time it started offline).
 - Not verified: production after deploy, the installed app, the migration on the real DB.
+## 2026-12-15 (11:35–11:43) · Diseño 5 more integrated: no white band, a still circle, scale icons, a 25 % smaller bar, «Aprendizajes», the Red de Intercambio at every scale
+
+Eugenio: «Hay una franja blanca debajo del menú superior… elimínalo y haz que esté todavía más integrado… el círculo de la
+derecha… tiene que estar estático… quítalo de áreas de innovación y cómo puede vivir mejor… deja solo el círculo… que
+no se pueda hacer scroll… quita el número de personas… y los numeritos… un icono muy sofisticado y bonito por cada
+escala… con un revisor de iconos… haz más pequeño el menú superior de buscar proyectos, del logo, de participa… un 25 %
+más pequeño». 11:39: «La parte de aprendizaje, llamarlo aprendizajes… que sea un botón colapsado». 11:43: «Haz que la
+red de intercambio esté en todas las escalas. Dentro del área de economía.»
+
+- **No white band**: the map measures the gap the page leaves under its sticky bar and is pulled up by exactly that much;
+  its height is the screen minus the bar's measured height. While the light sky shows, the site's bar takes the sky's
+  top colour (rgb 219 211 235, measured on the rendered map) and loses its bottom line (`BarraCielo`).
+- **The circle alone and still**: no title, question, subtitle or legend; it fills the column (`cqw`/`cqh`) and the
+  column does not scroll. Only an open area's panel scrolls. The legend components are gone.
+- **Scale menu**: icon and name only (the people count is in the button's tooltip). Eight icons in one family
+  (`disenoCinco/iconosEscala.tsx`): a person, a house, a hamlet with a poplar, a town with its clock tower, a skyline,
+  a territory with its capital, a land of three countries, the Earth with its lands. Reviewed by a blind icon reviewer
+  (`.claude/agents/evaluador-iconos.md`) on a sheet made by `scripts/diseno5/iconos.py`: round 1 scored 5/10 (a halo
+  over the person, a cross on the town, a folded map that read «ver mapa», a paper plane, Saturn) and round 2 applies
+  its corrections: two weights only (1.6 / 1.3), no translucent lines, everything standing on y = 20, the active
+  pill's soft fill in white (`--icono-relleno`) instead of a muddy yellow, icon and word in the same colour.
+- **Site bar 25 % smaller** from `sm` (the showcase bar of luzhumanidad.com): search, logo and Participa drawn at
+  0.75 with `zoom`, the menus that open from them drawn back at full size. Phones keep their one-line bar.
+- **«Aprendizajes»**: a collapsed call at the top of the area's panel that opens the three levels in place
+  (`Desplegable`, the pattern of the coming area menu).
+- **Red de Intercambio in Economía at all eight scales**, first in the list, matched by `/red de intercambio/i`.
+- The capture script now has a sticky bar with the page's gap, and opens «Aprendizajes» before the reader.

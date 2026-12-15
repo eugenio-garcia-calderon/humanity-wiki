@@ -68,6 +68,8 @@ const P = {
   hidro: /hidroel/i, triciclo: /triciclo/i, barco: /barco solar/i,
   // 2026-12-15: the knowledge per scale and area is this project of the area Educación, at every scale.
   red: /conocimiento ordenado/i,
+  // 2026-12-15 (11:43): «haz que la red de intercambio esté en todas las escalas, dentro del área de economía».
+  intercambio: /red de intercambio/i,
 };
 
 export const CONTENIDO: Record<IdEscala, Record<IdArea, AreaEnEscala>> = {
@@ -119,6 +121,7 @@ export const CONTENIDO: Record<IdEscala, Record<IdArea, AreaEnEscala>> = {
     economia: {
       lema: 'Unas cuentas personales claras y el dinero al servicio de lo que importa.',
       soluciones: [
+        { titulo: 'Red de Intercambio', texto: 'Participaciones en la energía, el aceite o la vivienda de la red, y lo que produces convertido en puntos respaldados.', pieza: 'hucha', proyecto: P.intercambio },
         { titulo: 'Las cuentas claras', texto: 'Saber lo que entra, lo que sale y lo que se puede ahorrar.', pieza: 'hucha', proyecto: P.planificador },
         { titulo: 'Invertir en lo que importa', texto: 'Poner los ahorros en energía limpia y vivienda, entre muchos.', pieza: 'hucha', proyecto: P.inversion },
       ],
@@ -211,6 +214,7 @@ export const CONTENIDO: Record<IdEscala, Record<IdArea, AreaEnEscala>> = {
     economia: {
       lema: 'Las cuentas de casa claras, y reparar antes que comprar.',
       soluciones: [
+        { titulo: 'Red de Intercambio', texto: 'La energía y la comida del hogar en participaciones, y lo que sobra en casa convertido en puntos.', pieza: 'tallerFam', proyecto: P.intercambio },
         { titulo: 'Presupuesto del hogar', texto: 'Ingresos, gastos y proyectos del hogar, con su herramienta.', pieza: 'tallerFam', proyecto: P.planificador },
         { titulo: 'Taller para reparar', texto: 'Herramientas para arreglar y fabricar en casa.', pieza: 'tallerFam' },
       ],
@@ -315,6 +319,7 @@ export const CONTENIDO: Record<IdEscala, Record<IdArea, AreaEnEscala>> = {
     economia: {
       lema: 'Una economía pequeña y clara: lo que entra, lo que sale y lo que se comparte.',
       soluciones: [
+        { titulo: 'Red de Intercambio', texto: 'Lo que produce la aldea —energía, aceite, huevos— se intercambia en puntos respaldados con otras aldeas.', pieza: 'tienda', proyecto: P.intercambio },
         { titulo: 'Plan económico del proyecto', texto: 'Las cuentas de la aldea, abiertas, con su herramienta gratuita.', pieza: 'tienda', proyecto: /planificador/i },
         { titulo: 'Préstamos entre personas', texto: 'Financiar la energía, la vivienda y la movilidad entre muchos.', pieza: 'tienda', proyecto: /solar ?crowd|inversi[oó]n/i },
         { titulo: 'Tienda y trueque', texto: 'Lo que sobra de la huerta y del taller, a disposición de todos.', pieza: 'tienda' },
@@ -413,6 +418,7 @@ export const CONTENIDO: Record<IdEscala, Record<IdArea, AreaEnEscala>> = {
     economia: {
       lema: 'Comercio local y cuentas públicas claras.',
       soluciones: [
+        { titulo: 'Red de Intercambio', texto: 'Un mercado de participaciones entre las aldeas y los comercios del pueblo.', pieza: 'mercado', proyecto: P.intercambio },
         { titulo: 'Mercado local', texto: 'Productores de la comarca vendiendo directamente.', pieza: 'mercado' },
         { titulo: 'Economía pública optimizada', texto: 'Presupuestos abiertos y un impuesto sencillo.', pieza: 'ayuntamiento', proyecto: /econom[ií]a p[uú]blica/i },
         { titulo: 'Inversión colectiva', texto: 'Los vecinos financian la energía y la vivienda del pueblo.', pieza: 'mercado', proyecto: /solar ?crowd|inversi[oó]n/i },
@@ -503,6 +509,7 @@ export const CONTENIDO: Record<IdEscala, Record<IdArea, AreaEnEscala>> = {
     economia: {
       lema: 'Dinero de la ciudad para la ciudad.',
       soluciones: [
+        { titulo: 'Red de Intercambio', texto: 'Los vecinos invierten en la producción de la red y la intercambian en puntos.', pieza: 'bancoCiudad', proyecto: P.intercambio },
         { titulo: 'Banca ética y cooperativas', texto: 'Ahorros que financian empresas y viviendas del lugar.', pieza: 'bancoCiudad' },
         { titulo: 'Inversión colectiva', texto: 'Los vecinos financian la energía y la vivienda de su ciudad.', pieza: 'bancoCiudad', proyecto: P.inversion },
       ],
@@ -590,6 +597,7 @@ export const CONTENIDO: Record<IdEscala, Record<IdArea, AreaEnEscala>> = {
     economia: {
       lema: 'Una economía pública optimizada, sencilla y justa.',
       soluciones: [
+        { titulo: 'Red de Intercambio', texto: 'Participaciones respaldadas por producción real, en todo el territorio.', pieza: 'hacienda', proyecto: P.intercambio },
         { titulo: 'Economía pública optimizada', texto: 'Presupuestos abiertos y servicios públicos eficientes.', pieza: 'hacienda', proyecto: P.economiaPublica },
         { titulo: 'Impuesto único', texto: 'Un sistema fiscal sencillo que todos entiendan.', pieza: 'hacienda' },
       ],
@@ -670,6 +678,7 @@ export const CONTENIDO: Record<IdEscala, Record<IdArea, AreaEnEscala>> = {
     economia: {
       lema: 'Un mercado común justo.',
       soluciones: [
+        { titulo: 'Red de Intercambio', texto: 'Intercambio entre comunidades de distintos países, con una misma medida de valor.', pieza: 'mercadoComun', proyecto: P.intercambio },
         { titulo: 'Mercado común justo', texto: 'Comercio entre países con las mismas reglas para todos.', pieza: 'mercadoComun' },
       ],
     },
@@ -746,6 +755,7 @@ export const CONTENIDO: Record<IdEscala, Record<IdArea, AreaEnEscala>> = {
     economia: {
       lema: 'Un comercio que no empobrece a nadie.',
       soluciones: [
+        { titulo: 'Red de Intercambio', texto: 'Una medida de valor respaldada por lo que la gente produce, en cualquier lugar.', pieza: 'comercio', proyecto: P.intercambio },
         { titulo: 'Comercio justo', texto: 'Precios que pagan el trabajo y cuidan la tierra.', pieza: 'comercio' },
       ],
     },
