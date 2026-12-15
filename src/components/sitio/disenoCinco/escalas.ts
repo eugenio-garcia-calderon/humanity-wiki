@@ -92,7 +92,7 @@ export const CONTENIDO: Record<IdEscala, Record<IdArea, AreaEnEscala>> = {
     vivienda: {
       lema: 'Un espacio propio, pequeño y sano.',
       soluciones: [
-        { titulo: 'Vivienda mínima viable', texto: 'Una habitación o cabaña pequeña, bien aislada y luminosa.', pieza: 'refugio', proyecto: P.minimas },
+        { titulo: 'Vivienda mínima viable', texto: 'Una tiny house: pequeña, cuadrada, bien aislada y muy luminosa, con una pared de cristal y su terraza.', pieza: 'refugio', proyecto: P.minimas },
       ],
     },
     agricultura: {
