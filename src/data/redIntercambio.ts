@@ -164,37 +164,79 @@ export const ACTIVOS: { id: Activo; nombre: string }[] = [
 ];
 export type Participacion = {
   id: string; nombre: string; corto: string; activo: Activo; descripcion: string;
+  /** The card's title (third version, Eugenio: «participación en una comunidad energética, participación en una
+   *  comunidad de alimentos»), and what it yields, in a few words. */
+  titulo: string; producto: string;
   /** What one participation is, in words. */
   unidad: string;
-  /** Price of one participation, in euros. */
+  /** Price of one participation, in euros: the minimum participation. */
   euros: number;
   /** What one participation produces in a year. */
   produce: { medida: IdMedida; cantidad: number };
   /** What its owner does with that production before any surplus. */
   uso: string;
   proveedores: string[];
+  /** A real photograph: the network's own where there is one, otherwise a licensed one (FOTOS has the credits). */
+  imagen: string;
 };
 export const PARTICIPACIONES: Participacion[] = [
-  { id: 'energia', nombre: 'Participación en producción de energía', corto: 'Energía', activo: 'energia',
-    descripcion: 'Un kilovatio de placas solares en una comunidad de autoconsumo remoto.', unidad: '1 kWp solar',
-    euros: 1000, produce: { medida: 'kwh', cantidad: 1500 }, uso: 'Esos kWh entran en tu factura de la luz a 0 €.', proveedores: ['comunidad-solar'] },
-  { id: 'aceite', nombre: 'Participación en producción de aceite', corto: 'Aceite', activo: 'alimento',
+  { id: 'energia', titulo: 'Participación en una comunidad energética', producto: 'Electricidad solar en remoto',
+    nombre: 'Participación en producción de energía', corto: 'Energía', activo: 'energia',
+    descripcion: 'Medio kilovatio de placas solares en una comunidad de autoconsumo remoto.', unidad: '0,5 kWp solar',
+    euros: 500, produce: { medida: 'kwh', cantidad: 750 }, uso: 'Esos kWh entran en tu factura de la luz a 0 €.', proveedores: ['comunidad-solar'],
+    imagen: '/uploads/2026/11/a41166dc-2790-4b70-ad87-5f8e467ee766.jpg' },
+  { id: 'aceite', titulo: 'Participación en una comunidad de alimentos', producto: 'Aceite de oliva virgen extra ecológico',
+    nombre: 'Participación en producción de aceite', corto: 'Aceite', activo: 'alimento',
     descripcion: 'Un olivo ecológico tokenizado y auditado.', unidad: '1 olivo',
-    euros: 300, produce: { medida: 'aove', cantidad: 4 }, uso: 'Te llega su aceite de oliva virgen extra de cada cosecha.', proveedores: ['oasis-jarama'] },
-  { id: 'huevos', nombre: 'Participación en producción de huevos', corto: 'Huevos', activo: 'alimento',
+    euros: 300, produce: { medida: 'aove', cantidad: 4 }, uso: 'Te llega su aceite de oliva virgen extra de cada cosecha.', proveedores: ['oasis-jarama'],
+    imagen: '/uploads/2026/12/9456bcef-e762-4867-b924-81e322dd08b3.jpg' },
+  { id: 'huevos', titulo: 'Participación en una comunidad de alimentos', producto: 'Huevos de gallinas en libertad',
+    nombre: 'Participación en producción de huevos', corto: 'Huevos', activo: 'alimento',
     descripcion: 'Una parte de una granja de gallinas en libertad.', unidad: '100 € de granja',
-    euros: 100, produce: { medida: 'huevos', cantidad: 2 }, uso: 'Te llegan sus huevos cada año.', proveedores: ['granja'] },
-  { id: 'bellota', nombre: 'Participación en producción de harina de bellota', corto: 'Bellota', activo: 'alimento',
+    euros: 100, produce: { medida: 'huevos', cantidad: 2.5 }, uso: 'Te llegan sus huevos cada año.', proveedores: ['granja'],
+    imagen: '/uploads/2026/12/70458678-5974-488c-86e1-f86dcc79eff1.jpg' },
+  { id: 'bellota', titulo: 'Participación en una comunidad de alimentos', producto: 'Harina de bellota ecológica',
+    nombre: 'Participación en producción de harina de bellota', corto: 'Bellota', activo: 'alimento',
     descripcion: 'Una parte de un encinar para la bellota.', unidad: '100 € de encinar',
-    euros: 100, produce: { medida: 'bellota', cantidad: 1 }, uso: 'Te llega harina de bellota ecológica de cada cosecha.', proveedores: ['banco-encinar'] },
-  { id: 'vivienda', nombre: 'Participación en producción de vivienda', corto: 'Vivienda', activo: 'vivienda',
+    euros: 100, produce: { medida: 'bellota', cantidad: 1 }, uso: 'Te llega harina de bellota ecológica de cada cosecha.', proveedores: ['banco-encinar'],
+    imagen: '/uploads/2026/12/c1b22fea-3e1d-40ba-a9bf-ba4226eef7fc.jpg' },
+  { id: 'vivienda', titulo: 'Participación en una comunidad de vivienda', producto: 'Noches en las ecoaldeas de la red',
+    nombre: 'Participación en producción de vivienda', corto: 'Vivienda', activo: 'vivienda',
     descripcion: 'Una parte de las viviendas ecológicas de las ecoaldeas de la red.', unidad: '1.000 € de vivienda',
-    euros: 1000, produce: { medida: 'noche', cantidad: 3 }, uso: 'Puedes dormir esas noches en Ikigaia, Valdepiélagos u Oasis del Jarama.',
-    proveedores: ['oasis-jarama', 'ikigaia', 'villabosque', 'valdepielagos'] },
-  { id: 'transporte', nombre: 'Participación en producción de transporte', corto: 'Transporte', activo: 'transporte',
+    euros: 1000, produce: { medida: 'noche', cantidad: 4 }, uso: 'Puedes dormir esas noches en Ikigaia, Valdepiélagos u Oasis del Jarama.',
+    proveedores: ['oasis-jarama', 'ikigaia', 'villabosque', 'valdepielagos'],
+    imagen: '/uploads/2026/10/0c6cc00d-54d8-4aec-bd94-c54e21f141a6.png' },
+  { id: 'transporte', titulo: 'Participación en una comunidad de transporte', producto: 'Kilómetros en un coche de la flota',
+    nombre: 'Participación en producción de transporte', corto: 'Transporte', activo: 'transporte',
     descripcion: 'Una parte de la flota de coches de la red, para alquilar y usar.', unidad: '500 € de flota',
-    euros: 500, produce: { medida: 'km', cantidad: 50 }, uso: 'Puedes recorrer esos kilómetros con un coche de la flota.', proveedores: ['flota'] },
+    euros: 500, produce: { medida: 'km', cantidad: 60 }, uso: 'Puedes recorrer esos kilómetros con un coche de la flota.', proveedores: ['flota'],
+    imagen: '/uploads/2026/12/e407c028-bf2f-466f-8e61-73dfb0da6562.jpg' },
 ];
+
+/** Years a participation is counted over to give a price per unit (Eugenio: «lo que obtienes por euro… el precio por
+ *  litro, el precio por kilovatio hora, el precio por noche»). One horizon for all, so the cards can be compared. */
+export const ANOS_PRECIO = 10;
+/** What each unit of its production costs: the minimum participation over ANOS_PRECIO years of production. Transport
+ *  is given per kilometre, not per 10 km. */
+export function precioPorUnidad(p: Participacion): { euros: number; unidad: string } {
+  const total = p.produce.cantidad * ANOS_PRECIO;
+  if (p.produce.medida === 'km') return { euros: p.euros / (total * 10), unidad: 'km' };
+  const unidad: Record<IdMedida, string> = { kwh: 'kWh', aove: 'litro', huevos: 'docena', bellota: 'kg', noche: 'noche', km: 'km', madera: 'kg', cristal: 'm²' };
+  return { euros: p.euros / total, unidad: unidad[p.produce.medida] };
+}
+
+/** Where each photograph comes from. Commons ones are licensed CC BY-SA 4.0 or CC BY 4.0 and need their credit. */
+export const FOTOS: { donde: string; autor: string; licencia: string; enlace: string }[] = [
+  { donde: 'Comunidad energética', autor: 'Archivo de Light for Humanity (Cañada Solar)', licencia: 'propia', enlace: 'https://luzhumanidad.com' },
+  { donde: 'Vivienda', autor: 'Archivo de Light for Humanity (Viviendas Mínimas Viables)', licencia: 'propia', enlace: 'https://luzhumanidad.com' },
+  { donde: 'Olivo', autor: 'Palauenc05', licencia: 'CC BY-SA 4.0', enlace: 'https://commons.wikimedia.org/wiki/File:Lun_olive_tree_1600_years.jpg' },
+  { donde: 'Gallina', autor: 'Dominicus Johannes Bergsma', licencia: 'CC BY-SA 4.0', enlace: 'https://commons.wikimedia.org/wiki/File:Farm_Arpisson_(2327_m.)_Above_Gimillan_Cogne_Valley_(Italy)._Kippen_om_de_boerderij_02.jpg' },
+  { donde: 'Bellota de encina', autor: 'Basotxerri', licencia: 'CC BY-SA 4.0', enlace: 'https://commons.wikimedia.org/wiki/File:Jard%C3%ADn_Bot%C3%A1nico_Olarizu_-_Bellota_de_encina_01.jpg' },
+  { donde: 'Coche', autor: 'Julian Herzog', licencia: 'CC BY 4.0', enlace: 'https://commons.wikimedia.org/wiki/File:Car2Go_Charging_Station_Stuttgart_2013_01.jpg' },
+  { donde: 'Huevos', autor: 'George Chernilevsky', licencia: 'CC BY-SA 4.0', enlace: 'https://commons.wikimedia.org/wiki/File:Eggs_in_basket_2020_G1.jpg' },
+];
+export const FOTO_HUEVOS = '/uploads/2026/12/6d6329e0-fc7f-4d0b-b649-b1cfbbdde8f6.jpg';
+
 export const PARTICIPACION = Object.fromEntries(PARTICIPACIONES.map(p => [p.id, p])) as Record<string, Participacion>;
 
 /** Euros a year that a participation's production is worth at the reference prices, and that as a return. */
