@@ -178,9 +178,15 @@ function Camara({ escala, mando, enfoque }: { escala: IdEscala; mando: React.Mut
 
 /** The flows of a system (2026-12-15, «que aparezcan todos los flujos de energía»): an arc from piece to piece, in the
  *  colour of what runs through it, its dashes moving the way it runs. Drawn only in the system's mode. */
-function Flujos({ sistema, escala }: { sistema: Sistema; escala: IdEscala }) {
+function Flujos({ sistema, escala, donde }: { sistema: Sistema; escala: IdEscala; donde: (id: string) => [number, number] | null }) {
   const lineas = useRef<Array<{ material: { dashOffset: number } } | null>>([]);
-  const curvas = useMemo(() => sistema.flujos.flatMap(f => (f.a === 'hogares' ? sitiosDe(escala) : [sistema.lugares[f.a].en]).map(a => ({ tipo: f.tipo, de: sistema.lugares[f.de].en, a }))).map(f => {
+  // Each end where its piece is drawn (or where the system places it); `hogares` is the ring of copies. A flow whose
+  // ends are not on the map, or are the same spot (the battery inside the backpack), is drawn only in the circle.
+  const curvas = useMemo(() => sistema.flujos.flatMap(f => {
+    const de = donde(f.de);
+    const destinos = f.a === 'hogares' ? sitiosDe(escala) : [donde(f.a)];
+    return destinos.flatMap(a => (de && a && Math.hypot(a[0] - de[0], a[1] - de[1]) > 2 ? [{ tipo: f.tipo, de, a }] : []));
+  }).map(f => {
     const [x1, z1] = f.de, [x2, z2] = f.a, d = Math.hypot(x2 - x1, z2 - z1);
     const c = new THREE.QuadraticBezierCurve3(new THREE.Vector3(x1, 1.4, z1), new THREE.Vector3((x1 + x2) / 2, 2.6 + d * 0.24, (z1 + z2) / 2), new THREE.Vector3(x2, 1.4, z2));
     return { puntos: c.getPoints(40), color: FLUJOS[f.tipo].color };
@@ -495,6 +501,12 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
     const a = posiciones.current.get(id);
     return a ? [a.pos.x, a.pos.z] : null;
   }) : null), [escala, area]);
+  /** Where a piece of the system stands on the ground: where the map drew it, or where the system places it. */
+  const donde = useCallback((id: string): [number, number] | null => {
+    const a = posiciones.current.get(id);
+    if (a) return [a.pos.x, a.pos.z];
+    return sistema?.lugares[id]?.en ?? null;
+  }, [sistema]);
   // Where the camera goes: the system's own view, or one that frames its components from the map's usual side, a
   // little closer («que se haga un zoom, como hicimos ya en aldea»). Not on the globe, where «closer» is another side.
   const enfoque = useMemo(() => {
@@ -502,14 +514,14 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
     if (sistema.enfoque) return sistema.enfoque;
     const v = VISTA[escala];
     if (v.espacio) return null;
-    const pts = sistema.componentes.map(c => sistema.lugares[c.pieza]?.en).filter(Boolean) as Array<[number, number]>;
+    const pts = sistema.componentes.map(c => donde(c.pieza)).filter(Boolean) as Array<[number, number]>;
     if (!pts.length) return null;
     const cx = pts.reduce((a, p) => a + p[0], 0) / pts.length, cz = pts.reduce((a, p) => a + p[1], 0) / pts.length;
     const r = Math.max(...pts.map(([x, z]) => Math.hypot(x - cx, z - cz))) + 6;
     const d0 = Math.hypot(...v.pos), dist = Math.min(d0 * 0.9, Math.max(d0 * 0.58, d0 * 0.3 + r * 1.6));
     const [dx, dy, dz] = v.pos.map(n => n / d0);
     return { mirar: [cx, 1, cz] as [number, number, number], desde: [cx + dx * dist, 1 + dy * dist, cz + dz * dist] as [number, number, number] };
-  }, [sistema, escala]);
+  }, [sistema, escala, donde]);
   const claves = sistema ? sistema.componentes.map(c => `c:${c.pieza}`) : ORDEN_AREAS.filter(a => anclas[a]);
   const anclasEtiquetas = useMemo<Record<string, string[] | undefined>>(() => (sistema ? Object.fromEntries(sistema.componentes.map(c => [`c:${c.pieza}`, [c.pieza]])) : anclas), [sistema, anclas]);
   const resaltar = useMemo(() => (sistema ? new Set(sistema.componentes.map(c => c.pieza)) : null), [sistema]);
@@ -687,7 +699,7 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
                 </Selection>
               </Suspense>
               <Desplazar px={ancho ? colW : 0} />
-              {sistema && <Flujos sistema={sistema} escala={escala} />}
+              {sistema && !VISTA[escala].espacio && <Flujos sistema={sistema} escala={escala} donde={donde} />}
               <ColocarEtiquetas claves={claves} anclas={anclasEtiquetas} posiciones={posiciones} etiquetas={etiquetas} lineas={lineas} aviso={aviso} encima={encima}
                 derecha={ancho ? colW : 0} obstaculos={obstaculos} caja={caja} />
               <Camara escala={escala} mando={mando} enfoque={enfoque} />

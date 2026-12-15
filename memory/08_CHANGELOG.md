@@ -14589,3 +14589,20 @@ la atención en los componentes del sistema».
   a single-slope roof with two panels, a whole wall of glass lit warm from inside facing the person, high windows at
   the back, a deck with steps and a plant. Its solution now reads «Una tiny house: pequeña, cuadrada, bien aislada y
   muy luminosa…».
+
+## 2026-12-15 (17:17) · Diseño 5: Energía as a system at every scale
+Eugenio: «para pueblo… las comunidades energéticas y los coeficientes de reparto… ciudad… el autoconsumo remoto…
+hogar… la instalación de placas solares… país… autoconsumo remoto y mix energético conectado a red e intercambio de
+diferentes fuentes… continente… interconexiones… planeta… conexiones intercontinentales y… acceso universal a la
+energía… los proyectos internacionales… individuo… los sistemas de energía portátiles, sencillos».
+- Hand-drawn systems in `sistemas.ts` for the seven other scales, each with its middle, components, flows and texts:
+  individuo (panel plegable → batería portátil → luz, móvil y ordenador, velomóvil; saber instalar), hogar (placas →
+  inversor → casa, batería, contador y red, aerotermia, coche), pueblo (tejados → coeficientes de reparto → batería y
+  los vecinos de las aldeas; comunidad energética; minihidráulica; carga), ciudad (afueras → red de distribución →
+  barrios, centro de datos → red de calor; autoconsumo remoto; rehabilitar), país (solar, eólica, hidráulica y bombeo →
+  red nacional → ciudades; intercambio de fuentes; autoconsumo remoto), continente (eólica marina, sol del sur,
+  almacenamiento → superred → países; interconexiones), planeta (renovables → conexiones intercontinentales y
+  minirredes → la humanidad; acceso universal: 655 millones sin electricidad en 2024, Tracking SDG 7 2026; proyectos
+  internacionales: Mission 300, SEforALL, IRENA).
+- A component with no piece on the map (the inverter, the sharing coefficients) lives only in the circle; flows are
+  drawn on the map between pieces that are on it, and not on the globe. Every component has its own icon.
