@@ -29,6 +29,12 @@
       "ruta": "public/sw.js",
       "motivo": "contabilidad",
       "desde": "2026-12-15T13:05:50.073Z"
+    },
+    {
+      "agente": "prog1",
+      "ruta": "package.json",
+      "motivo": "contabilidad",
+      "desde": "2026-12-15T13:05:52.641Z"
     }
   ]
 }
