@@ -1,4 +1,4 @@
-// The door: which account is asking, and the code.
+// The door: the code, and nothing else. Only creating it the first time needs an administrator's account.
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { LockKeyhole } from 'lucide-react';
@@ -16,11 +16,10 @@ export default function Puerta({ acceso, entrado }: { acceso: Acceso; entrado: (
       </div>
     </main>
   );
-  if (!acceso.sesion) return marco(<><p className="mt-2 text-sm text-slate-600">Entra con tu cuenta de humanity.wiki y después escribe el código.</p><Link to="/login?volver=/contabilidad" className="mt-5 block rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800">Entrar con mi cuenta</Link></>);
-  if (!acceso.autorizado) return marco(<p className="mt-2 text-sm text-slate-600">La cuenta {acceso.email} no tiene acceso. Un administrador puede dárselo en Ajustes; el correo de la cuenta tiene que estar verificado.</p>);
+  if (!acceso.hayCodigo && !acceso.admin) return marco(<><p className="mt-2 text-sm text-slate-600">Todavía no hay código. Lo crea un administrador con su cuenta, una sola vez; después se entra solo con el código.</p><Link to="/login?volver=/contabilidad" className="mt-5 block rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800">Entrar con mi cuenta</Link></>);
   return marco(
     <form onSubmit={e => { e.preventDefault(); void hacer('entrar', async () => { if (crear) await llamar('/codigo', 'PUT', { codigo }); else await llamar('/entrar', 'POST', { codigo }); entrado(); }); }}>
-      <p className="mt-2 text-sm text-slate-600">{crear ? 'Es la primera vez que se abre. Crea el código con el que se entrará.' : 'Escribe el código.'}</p>
+      <p className="mt-2 text-sm text-slate-600">{crear ? 'Es la primera vez que se abre. Crea el código con el que se entrará, sin cuenta: cuanto más largo, más difícil de adivinar.' : 'Escribe el código.'}</p>
       <input value={codigo} onChange={e => setCodigo(e.target.value)} type="password" inputMode="numeric" autoComplete="off" autoFocus aria-label={crear ? 'Código nuevo' : 'Código'} className="mt-5 w-full rounded-xl border-2 border-slate-300 px-4 py-3 text-center text-2xl font-bold tracking-[0.4em] focus:border-emerald-600 focus:outline-none" />
       {error && <Aviso tono="rojo" className="mt-3 text-left">{error}</Aviso>}
       {!acceso.listo && <Aviso className="mt-3 text-left">En el servidor falta la llave de cifrado (CLAVE_MAESTRA): sin ella no se abre.</Aviso>}

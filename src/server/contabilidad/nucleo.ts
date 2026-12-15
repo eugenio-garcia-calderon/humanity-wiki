@@ -7,6 +7,7 @@ import { cuadra, type Apunte } from '../../utils/contabilidad/facturas.js';
 import { CUENTAS } from '../../utils/contabilidad/cuentas.js';
 import { anioDe, trimestreDe, rangoTrimestre } from '../../utils/contabilidad/fechas.js';
 import { cifrar, descifrar } from '../seguridad/cifrado.js';
+import { quien } from './acceso.js';
 
 /** An error whose text is for the person: the routes answer it with its status. Anything else is a 500 without detail. */
 export class Aviso extends Error { constructor(mensaje: string, public status = 400) { super(mensaje); } }
@@ -48,7 +49,7 @@ export const cerrar = (dato: any) => { const { paquete, llaveEnvuelta } = cifrar
 export function abrir(c: any): any { if (!c?.p || !c?.k) return null; try { return JSON.parse(descifrar(c.p, c.k)); } catch { return null; } }
 export async function secreto(db: any, nombre: 'drive' | 'certificado'): Promise<any> { return abrir((await db.execute(sql`SELECT secretos->${nombre} AS s FROM conta_ajustes WHERE id = 1`)).rows[0]?.s); }
 
-export const apuntar = (db: any, req: Request, accion: string, asunto?: string) => db.execute(sql`INSERT INTO conta_registro (accion, asunto, user_id) VALUES (${accion}, ${asunto ?? null}, ${req.user!.id})`);
+export const apuntar = (db: any, req: Request, accion: string, asunto?: string) => db.execute(sql`INSERT INTO conta_registro (accion, asunto, user_id) VALUES (${accion}, ${asunto ?? null}, ${quien(req)})`);
 
 // ── ENTRIES ─────────────────────────────────────────────────────────────────
 export async function sembrarCuentas(db: any) {
@@ -59,7 +60,7 @@ export async function asentar(tx: any, req: Request, a: { fecha: string; concept
   if (!a.apuntes.length) return null;
   if (!cuadra(a.apuntes)) throw new Aviso('El asiento no cuadra: la suma del debe y la del haber tienen que ser iguales.');
   const id = nuevoId('AS');
-  await tx.execute(sql`INSERT INTO conta_asientos (id, fecha, concepto, origen, origen_id, anula_id, created_by) VALUES (${id}, ${a.fecha}, ${a.concepto.slice(0, 300)}, ${a.origen}, ${a.origen_id ?? null}, ${a.anula_id ?? null}, ${req.user!.id})`);
+  await tx.execute(sql`INSERT INTO conta_asientos (id, fecha, concepto, origen, origen_id, anula_id, created_by) VALUES (${id}, ${a.fecha}, ${a.concepto.slice(0, 300)}, ${a.origen}, ${a.origen_id ?? null}, ${a.anula_id ?? null}, ${quien(req)})`);
   for (const p of a.apuntes) await tx.execute(sql`INSERT INTO conta_apuntes (asiento_id, cuenta, debe, haber, contacto_id, concepto) VALUES (${id}, ${p.cuenta}, ${p.debe}, ${p.haber}, ${p.contacto_id ?? null}, ${p.concepto ?? null})`);
   return id;
 }

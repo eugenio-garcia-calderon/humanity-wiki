@@ -133,7 +133,7 @@ Todas con clave primaria compuesta (`primaryKey({ columns: [...] })`), sin colum
 
 ## Contabilidad (0281, 2026-12-15)
 
-`conta_ajustes` (one row: settings, code hash, encrypted secrets), `conta_accesos`, `conta_registro`, `conta_contactos`,
+`conta_ajustes` (one row: settings, code hash, encrypted secrets), `conta_accesos` (unused since the door opens with the code alone), `conta_registro`, `conta_contactos`,
 `conta_cuentas`, `conta_asientos` + `conta_apuntes` (append-only, balance checked by a deferred trigger), `conta_facturas`
 (issued ones frozen by trigger), `conta_bancos`, `conta_movimientos`, `conta_cobros`, `conta_prestamos`,
 `conta_prestamo_pagos`, `conta_nominas`, `conta_presentaciones`, `conta_pasos`. Amounts in cents (`bigint`). Only raw SQL: not in

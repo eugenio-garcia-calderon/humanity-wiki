@@ -1,7 +1,7 @@
 // Loans owed and lent, their payments (with withholding) and the receipt for the lender.
 import type { Express, Request, Response, RequestHandler } from 'express';
 import { sql } from 'drizzle-orm';
-import { BASE } from './acceso.js';
+import { BASE, quien } from './acceso.js';
 import { abrir, ajustes, apuntar, asentar, Aviso, cerrar, deshacerAsiento, entero, filas, nuevoId, texto, una } from './nucleo.js';
 import { pdfRecibo } from './pdf.js';
 import { asientoAlta, asientoPago, cuentaPrestamo, METODOS } from '../../utils/contabilidad/prestamos.js';
@@ -32,7 +32,7 @@ async function crear(tx: any, req: Request, b: any, inicio: string) {
   // A loan from before the books began is already inside the opening entry: here it only goes on the list.
   const as = d.inicio >= inicio && b.asentar !== false ? await asentar(tx, req, { fecha: d.inicio, concepto: `Préstamo ${d.sentido === 'recibido' ? 'de' : 'a'} ${d.nombre}${d.proyecto ? ` · ${d.proyecto}` : ''}`, origen: 'prestamo', origen_id: id, apuntes: asientoAlta(d.sentido, cuentaPrestamo(d.sentido, d.vinculado), d.principal, '555') }) : null;
   await tx.execute(sql`INSERT INTO conta_prestamos (id, sentido, nombre, privado, proyecto, vinculado, residente, principal, amortizado, interes, retencion, inicio, meses, cada, metodo, notas, asiento_id, created_by)
-    VALUES (${id}, ${d.sentido}, ${d.nombre}, ${JSON.stringify(cerrar(d.privado))}::jsonb, ${d.proyecto || null}, ${d.vinculado}, ${d.residente}, ${d.principal}, ${d.amortizado}, ${d.interes}, ${d.retencion}, ${d.inicio}, ${d.meses}, ${d.cada}, ${d.metodo}, ${d.notas || null}, ${as}, ${req.user!.id})`);
+    VALUES (${id}, ${d.sentido}, ${d.nombre}, ${JSON.stringify(cerrar(d.privado))}::jsonb, ${d.proyecto || null}, ${d.vinculado}, ${d.residente}, ${d.principal}, ${d.amortizado}, ${d.interes}, ${d.retencion}, ${d.inicio}, ${d.meses}, ${d.cada}, ${d.metodo}, ${d.notas || null}, ${as}, ${quien(req)})`);
   return id;
 }
 /** A payment, from the bank (`m`) or typed. What leaves the bank must be exactly capital + interest − withholding. */

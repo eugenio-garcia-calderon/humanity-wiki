@@ -14569,6 +14569,7 @@ de facturas… un gestor de préstamos, nuestro balance de acreedores».
   of the AEAT's published example. A real CaixaBank statement was read whole. Every screen seen at 1440 and six at 390 px.
 - Not verified when written: sending to the AEAT (needs the certificate), the Drive script in a real Google account, the AI
   reading (no key here), the e-mail, and the installed app.
+
 ## 2026-12-15 (17:17) · Diseño 5: every area, at every scale, opens as a system
 Eugenio: «haz lo mismo que has hecho con energía para la aldea… para el resto de áreas»; «cuando pincho en un área de
 innovación… quiero que se haga un zoom… y se tienen que sombrear… más grises y apagados el resto de sistemas… focalizar
@@ -14580,6 +14581,7 @@ la atención en los componentes del sistema».
   middle, the area's solutions that stand on the map round it, and outside Soluciones (all of them, also those with no
   piece), Aprendizajes, Proveedores, Personas, Proyectos, Vídeos, Contenido. Derived from `CONTENIDO`
   (`derivarSistema`); an area with hand-drawn flows (`SISTEMAS`, Energía en la aldea) keeps them.
+
 
 ## 2026-12-15 (17:17) · Diseño 5: the aldea's hogares integrated; a tiny house for the individuo
 - **Aldea**: the hogares are larger (half the hogar's size instead of 0.4) and each keeps its own ring of trees as its
@@ -14616,3 +14618,12 @@ través de los botones laterales de las áreas de innovación».
   project chips). On a computer a column of area buttons stays at the side; on a phone they scroll in a row.
 - Choosing a scale or a solution takes the map up to that scale and area (and that piece), in its system mode. The
   derived system is worked out again 0.9 s after a scale changes, once its pieces have registered.
+
+## 2026-12-15 (18:30) · humanity.wiki/contabilidad — opens with the code alone, no account
+
+- The door asks only for the code. Creating it the first time, changing it, and everything in Ajustes still need an
+  administrator's account. The list «Quién entra» is gone.
+- Wrong codes: one count per address and one shared by all strangers (`probarCodigo` in `src/server/contabilidad/acceso.ts`).
+- What is written without an account is stored with no author.
+- Tests: `scripts/probar-contabilidad-servidor.ts` now has 125 checks, among them fifty addresses guessing at once. The door
+  and the settings seen at 390 and 1280 px with the production build.
