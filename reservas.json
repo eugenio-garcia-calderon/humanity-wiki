@@ -11,6 +11,12 @@
       "ruta": "src/server/utilidadPublica.ts",
       "motivo": "noindex de la página",
       "desde": "2026-12-15T12:19:36.381Z"
+    },
+    {
+      "agente": "prog1",
+      "ruta": "drizzle/0279_utilidad_publica_misiones.sql",
+      "motivo": "unificar misiones y papeles",
+      "desde": "2026-12-15T12:22:56.548Z"
     }
   ]
 }
