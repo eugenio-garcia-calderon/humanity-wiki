@@ -163,7 +163,7 @@ export const PROVEEDOR = Object.fromEntries(PROVEEDORES.map(p => [p.id, p])) as 
 // también, que puedan hacer un préstamo, como por ejemplo el de Asnuci… 2,5 % anual».
 export type Activo = 'alimento' | 'vivienda' | 'energia' | 'transporte' | 'banca';
 export const ACTIVOS: { id: Activo; nombre: string }[] = [
-  { id: 'energia', nombre: 'Energía' }, { id: 'alimento', nombre: 'Alimento' }, { id: 'transporte', nombre: 'Movilidad' }, { id: 'vivienda', nombre: 'Vivienda' }, { id: 'banca', nombre: 'Banca' },
+  { id: 'energia', nombre: 'Energía' }, { id: 'alimento', nombre: 'Alimento' }, { id: 'transporte', nombre: 'Movilidad' }, { id: 'vivienda', nombre: 'Vivienda' }, { id: 'banca', nombre: 'Préstamos sociales' },
 ];
 export type Participacion = {
   id: string; nombre: string; corto: string; activo: Activo; descripcion: string;
@@ -183,6 +183,10 @@ export type Participacion = {
   proveedores: string[];
   /** A real photograph: the network's own where there is one, otherwise a licensed one (FOTOS has the credits). */
   imagen: string;
+  /** What the photograph shows, when it is not the participation itself (shown under it in the detail). */
+  pie?: string;
+  /** Not offered any more, but kept so wallets that already hold it still read (fifth version: the acorn flour). */
+  oculta?: boolean;
 };
 export const PARTICIPACIONES: Participacion[] = [
   { id: 'energia', titulo: 'Participación en una comunidad energética', producto: 'Electricidad solar en remoto',
@@ -204,26 +208,29 @@ export const PARTICIPACIONES: Participacion[] = [
     nombre: 'Participación en producción de harina de bellota', corto: 'Bellota', activo: 'alimento',
     descripcion: 'Una parte de un encinar para la bellota.', unidad: '100 € de encinar',
     euros: 100, produce: { medida: 'bellota', cantidad: 1 }, uso: 'Te llega harina de bellota ecológica de cada cosecha.', proveedores: ['banco-encinar'],
-    imagen: '/uploads/2026/12/c1b22fea-3e1d-40ba-a9bf-ba4226eef7fc.jpg' },
+    imagen: '/uploads/2026/12/c1b22fea-3e1d-40ba-a9bf-ba4226eef7fc.jpg', oculta: true },
   { id: 'vivienda', titulo: 'Participación en una comunidad de vivienda', producto: 'Noches en las ecoaldeas de la red',
     nombre: 'Participación en producción de vivienda', corto: 'Vivienda', activo: 'vivienda',
     descripcion: 'Una parte de las viviendas ecológicas de las ecoaldeas de la red.', unidad: '1.000 € de vivienda',
     euros: 1000, produce: { medida: 'noche', cantidad: 4 }, uso: 'Puedes dormir esas noches en Ikigaia, Valdepiélagos u Oasis del Jarama.',
     proveedores: ['oasis-jarama', 'ikigaia', 'villabosque', 'valdepielagos'],
-    imagen: '/uploads/2026/10/6e43ab02-6c89-4834-984a-8425527e2add.jpg' },
+    imagen: '/uploads/2026/10/2abed583-ce6e-4cc9-a533-23621594de03.png' },
   { id: 'transporte', titulo: 'Participación en una comunidad de movilidad', producto: 'Kilómetros en un coche de la flota',
     nombre: 'Participación en producción de transporte', corto: 'Transporte', activo: 'transporte',
     descripcion: 'Una parte de la flota de coches de la red, para alquilar y usar.', unidad: '500 € de flota',
     euros: 500, produce: { medida: 'km', cantidad: 60 }, uso: 'Puedes recorrer esos kilómetros con un coche de la flota.', proveedores: ['flota'],
     imagen: '/uploads/2026/12/e407c028-bf2f-466f-8e61-73dfb0da6562.jpg' },
-  { id: 'banca-asnuci', titulo: 'Participación en una comunidad de banca', producto: 'Préstamo al Hogar de ASNUCI en Lepe',
+  { id: 'banca-asnuci', titulo: 'Participación en una comunidad de préstamos para proyectos sociales', producto: 'Préstamo al Hogar de ASNUCI en Lepe',
     nombre: 'Préstamo al Hogar de ASNUCI en Lepe', corto: 'Préstamo ASNUCI', activo: 'banca',
     descripcion: 'Un préstamo puente a la Asociación Nueva Ciudadanía por la Interculturalidad (ASNUCI) para una vivienda para personas sin hogar en Lepe (Huelva), hasta que llegue una subvención europea.',
     unidad: '100 € prestados', euros: 100,
     uso: 'Cada año recibes los intereses, y al final del plazo, lo que prestaste.',
     prestamo: { interes: 2.5, plazo: 'De 6 a 24 meses', entidad: 'ASNUCI (Asociación Nueva Ciudadanía por la Interculturalidad)', enlace: 'https://www.solarcrowd.com/prestamos/hogar-de-asnuci-en-lepe' },
     proveedores: ['asnuci'],
-    imagen: '/uploads/2026/11/a8bbacc5-75a2-4cb4-be71-271ef2b048d6.jpg' },
+    // Eugenio: «una imagen más alegre… de proyectos de energía renovable, de Colombia, que sea luminosa, con niños
+    // felices… de todos los proyectos que tenemos financiados de ese área». Luz de Guajira, a loan already repaid.
+    imagen: '/uploads/2026/11/notas/27-luz-de-guajira/608449f79c5e.jpg',
+    pie: 'En la foto, Luz de Guajira (Colombia), un préstamo social de SolarCrowd ya financiado.' },
 ];
 
 /** Years a participation is counted over to give a price per unit (Eugenio: «lo que obtienes por euro… el precio por
@@ -243,10 +250,9 @@ export function precioPorUnidad(p: Participacion): { euros: number; unidad: stri
 export const FOTOS: { donde: string; autor: string; licencia: string; enlace: string }[] = [
   { donde: 'Comunidad energética', autor: 'Archivo de Light for Humanity (Cañada Solar)', licencia: 'propia', enlace: 'https://luzhumanidad.com' },
   { donde: 'Vivienda', autor: 'Archivo de la Comunidad Oasis del Jarama', licencia: 'propia', enlace: 'https://luzhumanidad.com' },
-  { donde: 'Banca', autor: 'Archivo de ASNUCI y SolarCrowd', licencia: 'propia', enlace: 'https://www.solarcrowd.com' },
+  { donde: 'Préstamos sociales', autor: 'Archivo de Light for Humanity (Luz de Guajira, Colombia)', licencia: 'propia', enlace: 'https://www.solarcrowd.com' },
   { donde: 'Olivo', autor: 'Palauenc05', licencia: 'CC BY-SA 4.0', enlace: 'https://commons.wikimedia.org/wiki/File:Lun_olive_tree_1600_years.jpg' },
   { donde: 'Gallina', autor: 'Dominicus Johannes Bergsma', licencia: 'CC BY-SA 4.0', enlace: 'https://commons.wikimedia.org/wiki/File:Farm_Arpisson_(2327_m.)_Above_Gimillan_Cogne_Valley_(Italy)._Kippen_om_de_boerderij_02.jpg' },
-  { donde: 'Bellota de encina', autor: 'Basotxerri', licencia: 'CC BY-SA 4.0', enlace: 'https://commons.wikimedia.org/wiki/File:Jard%C3%ADn_Bot%C3%A1nico_Olarizu_-_Bellota_de_encina_01.jpg' },
   { donde: 'Coche', autor: 'Julian Herzog', licencia: 'CC BY 4.0', enlace: 'https://commons.wikimedia.org/wiki/File:Car2Go_Charging_Station_Stuttgart_2013_01.jpg' },
   { donde: 'Huevos', autor: 'George Chernilevsky', licencia: 'CC BY-SA 4.0', enlace: 'https://commons.wikimedia.org/wiki/File:Eggs_in_basket_2020_G1.jpg' },
 ];
@@ -268,39 +274,70 @@ export const HISTORICOS_DESTACADOS: Historico[] = [
     enlace: 'https://luzhumanidad.com/comunidad-villalbilla', imagen: '/uploads/2026/11/144a05f5-696a-4695-ad96-35c067d081d2.jpg' },
 ];
 /** The 17 loans SolarCrowd financed in full (database «Préstamos SolarCrowd»). Interest 0 where none was set. */
-export const PRESTAMOS_CERRADOS: { nombre: string; area: string; euros: number; inversores?: number; interes?: number; anio?: string; lugar: string }[] = [
-  { nombre: 'Luz de la Cañada', area: 'Energía', euros: 28850, inversores: 17, interes: 4, anio: '2021', lugar: 'Madrid (España)' },
-  { nombre: 'Luz de Honduras', area: 'Energía', euros: 41750, inversores: 40, interes: 8, anio: '2023', lugar: 'Honduras' },
-  { nombre: 'Luz de Kenia', area: 'Energía', euros: 26054, inversores: 56, interes: 6, anio: '2023', lugar: 'Kisumu (Kenia)' },
-  { nombre: 'Luz de Honduras II', area: 'Energía', euros: 25800, inversores: 52, interes: 6, anio: '2023', lugar: 'Yoro (Honduras)' },
-  { nombre: 'Luz del Amazonas', area: 'Energía', euros: 25000, interes: 4, lugar: 'Breves, Pará (Brasil)' },
-  { nombre: 'Luz de España', area: 'Energía', euros: 24600, inversores: 19, interes: 4.5, anio: '2023', lugar: 'España' },
-  { nombre: 'Luz de Lázaro', area: 'Energía', euros: 21913, inversores: 32, interes: 5, anio: '2023', lugar: 'Madrid (España)' },
-  { nombre: 'Villabosque', area: 'Vivienda', euros: 20000, lugar: 'Villaviciosa de Odón (Madrid)' },
-  { nombre: 'Luz de Kenia II', area: 'Energía', euros: 17879, inversores: 20, interes: 6, anio: '2023', lugar: 'Kisumu (Kenia)' },
-  { nombre: 'Luz de Guajira', area: 'Energía', euros: 13813, inversores: 36, interes: 4, anio: '2022', lugar: 'La Guajira (Colombia)' },
-  { nombre: 'Luz de Honduras III', area: 'Energía', euros: 12245, inversores: 17, interes: 6, anio: '2023', lugar: 'Yoro (Honduras)' },
-  { nombre: 'Luz de Guajira II', area: 'Energía', euros: 11200, inversores: 11, interes: 3, anio: '2023', lugar: 'La Guajira (Colombia)' },
-  { nombre: 'Luz de Sagunto', area: 'Energía', euros: 7230, inversores: 2, interes: 4, anio: '2022', lugar: 'Sagunto (Valencia)' },
-  { nombre: 'Oasis del Jarama', area: 'Vivienda', euros: 7000, lugar: 'Río Jarama (Madrid)' },
-  { nombre: 'Riego Solar Magunde', area: 'Energía', euros: 5630, inversores: 7, interes: 4, anio: '2021', lugar: 'Magunde (Mozambique)' },
-  { nombre: 'Luz de Lepe', area: 'Energía', euros: 4600, inversores: 3, interes: 4.5, anio: '2023', lugar: 'Lepe (Huelva)' },
-  { nombre: 'Luz de Zaqueo', area: 'Energía', euros: 4150, inversores: 7, interes: 2, anio: '2023', lugar: 'Toledo (España)' },
+export const PRESTAMOS_CERRADOS: { nombre: string; area: string; euros: number; inversores?: number; interes?: number; anio?: string; lugar: string; imagen?: string }[] = [
+  { nombre: 'Luz de la Cañada', area: 'Energía', euros: 28850, inversores: 17, interes: 4, anio: '2021', lugar: 'Madrid (España)', imagen: '/uploads/2026/10/ad965eff-f229-4a81-b606-bd11d341eb1d.jpg' },
+  { nombre: 'Luz de Honduras', area: 'Energía', euros: 41750, inversores: 40, interes: 8, anio: '2023', lugar: 'Honduras', imagen: '/uploads/2026/11/notas/30-luz-para-honduras/0d5712da3301.jpg' },
+  { nombre: 'Luz de Kenia', area: 'Energía', euros: 26054, inversores: 56, interes: 6, anio: '2023', lugar: 'Kisumu (Kenia)', imagen: '/uploads/2026/11/notas/18-luz-para-kenia/7ea9b46174ef.jpg' },
+  { nombre: 'Luz de Honduras II', area: 'Energía', euros: 25800, inversores: 52, interes: 6, anio: '2023', lugar: 'Yoro (Honduras)', imagen: '/uploads/2026/11/notas/30-luz-para-honduras/a4eeccd8bc0e.jpg' },
+  { nombre: 'Luz del Amazonas', area: 'Energía', euros: 25000, interes: 4, lugar: 'Breves, Pará (Brasil)', imagen: '/uploads/2026/11/notas/19-luz-del-amazonas/c97fc60214b4.jpg' },
+  { nombre: 'Luz de España', area: 'Energía', euros: 24600, inversores: 19, interes: 4.5, anio: '2023', lugar: 'España', imagen: '/uploads/2026/11/1daa947d-c315-492f-89bc-fb89173a1399.jpg' },
+  { nombre: 'Luz de Lázaro', area: 'Energía', euros: 21913, inversores: 32, interes: 5, anio: '2023', lugar: 'Madrid (España)', imagen: '/uploads/2026/11/notas/25-hogar-lazaro-solar/6241c75baed0.jpg' },
+  { nombre: 'Villabosque', area: 'Vivienda', euros: 20000, lugar: 'Villaviciosa de Odón (Madrid)', imagen: '/uploads/2026/11/8de0766d-b4f1-4b48-ba8b-f9ad11b01af6.jpg' },
+  { nombre: 'Luz de Kenia II', area: 'Energía', euros: 17879, inversores: 20, interes: 6, anio: '2023', lugar: 'Kisumu (Kenia)', imagen: '/uploads/2026/11/notas/18-luz-para-kenia/ea96adda2ca4.jpg' },
+  { nombre: 'Luz de Guajira', area: 'Energía', euros: 13813, inversores: 36, interes: 4, anio: '2022', lugar: 'La Guajira (Colombia)', imagen: '/uploads/2026/11/notas/27-luz-de-guajira/608449f79c5e.jpg' },
+  { nombre: 'Luz de Honduras III', area: 'Energía', euros: 12245, inversores: 17, interes: 6, anio: '2023', lugar: 'Yoro (Honduras)', imagen: '/uploads/2026/11/notas/30-luz-para-honduras/c8a33ea62e73.jpg' },
+  { nombre: 'Luz de Guajira II', area: 'Energía', euros: 11200, inversores: 11, interes: 3, anio: '2023', lugar: 'La Guajira (Colombia)', imagen: '/uploads/2026/11/notas/27-luz-de-guajira/4b98cef912c8.jpg' },
+  { nombre: 'Luz de Sagunto', area: 'Energía', euros: 7230, inversores: 2, interes: 4, anio: '2022', lugar: 'Sagunto (Valencia)', imagen: '/uploads/2026/11/notas/28-casa-nueva-sagunto/2db50c7a140e.jpg' },
+  { nombre: 'Oasis del Jarama', area: 'Vivienda', euros: 7000, lugar: 'Río Jarama (Madrid)', imagen: '/uploads/2026/10/6e43ab02-6c89-4834-984a-8425527e2add.jpg' },
+  { nombre: 'Riego Solar Magunde', area: 'Energía', euros: 5630, inversores: 7, interes: 4, anio: '2021', lugar: 'Magunde (Mozambique)', imagen: '/uploads/2026/10/1ea99ce3-e5bf-435c-a068-36bd9b553401.png' },
+  { nombre: 'Luz de Lepe', area: 'Energía', euros: 4600, inversores: 3, interes: 4.5, anio: '2023', lugar: 'Lepe (Huelva)', imagen: '/uploads/2026/11/a8bbacc5-75a2-4cb4-be71-271ef2b048d6.jpg' },
+  { nombre: 'Luz de Zaqueo', area: 'Energía', euros: 4150, inversores: 7, interes: 2, anio: '2023', lugar: 'Toledo (España)', imagen: '/uploads/2026/11/notas/29-centro-zaqueo-solar/1c4d68a28be8.jpg' },
 ];
 /** A loan's page on solarcrowd.com (route `prestamos/{Nombre}` of its database). */
 export const enlacePrestamo = (nombre: string) =>
   `https://www.solarcrowd.com/prestamos/${nombre.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`;
 
-export type Socio = { nombre: string; papel: string; enlace: string; valoracion?: { estrellas: number; resenas: number; fuente: string; fecha: string; enlace: string } };
+// Fifth version (2026-12-15, Eugenio): «quítalo de las reseñas de Google de Comunidad Solar y simplemente pon los logos
+// de Comunidad Solar, de Oasis del Jarama, de Ikigaya». Comunidad Solar's logo is the one its own website serves;
+// Oasis del Jarama and Ikigaia publish none we could find, so they are set as a wordmark until there is one.
+export type Socio = { nombre: string; papel: string; enlace: string; logo?: string };
 export const SOCIOS: Socio[] = [
-  { nombre: 'Comunidad Solar', papel: 'Desarrolla, cuida y gestiona las comunidades energéticas: la Hidroeléctrica del Pisuerga, Villalbilla, Cañada Solar, Mazarrón…',
-    enlace: 'https://comunidadsolar.es',
-    valoracion: { estrellas: 4.8, resenas: 409, fuente: 'Google', fecha: '15 de diciembre de 2026', enlace: 'https://www.google.com/maps/place/Comunidad+Solar/@40.5016009,-3.8755627,17z' } },
-  { nombre: 'Comunidad Oasis del Jarama', papel: 'Vivienda natural y olivos a orillas del Jarama', enlace: 'https://luzhumanidad.com/comunidad-oasis-del-jarama' },
-  { nombre: 'Comunidad Ikigaia', papel: 'Ecoaldea en Málaga', enlace: 'https://luzhumanidad.com/comunidad-ikigaia' },
-  { nombre: 'Ecoaldea Villabosque', papel: 'Ecoaldea en Villaviciosa de Odón', enlace: 'https://luzhumanidad.com/comunidad-y-ecoaldea-villabosque' },
-  { nombre: 'ASNUCI', papel: 'Vivienda y energía para personas sin hogar en Lepe', enlace: 'https://www.solarcrowd.com/prestamos/hogar-de-asnuci-en-lepe' },
+  { nombre: 'Comunidad Solar', papel: 'Comunidades energéticas y autoconsumo remoto', enlace: 'https://comunidadsolar.es', logo: 'https://comunidadsolar.es/comunidad-solar-logo.svg' },
+  { nombre: 'Oasis del Jarama', papel: 'Vivienda natural y olivos a orillas del Jarama', enlace: 'https://luzhumanidad.com/comunidad-oasis-del-jarama' },
+  { nombre: 'Ikigaia', papel: 'Ecoaldea en la Axarquía (Málaga)', enlace: 'https://luzhumanidad.com/comunidad-ikigaia' },
 ];
+
+// ── 5c. THE GALLERY OF CLOSED PROJECTS (fifth version, 2026-12-15, Eugenio) ───
+// «Métete en la página web de Comunidad Solar y agrega todos los proyectos de autoconsumo remoto que se han finalizado
+// en el pasado… proyectos cerrados, hazlo como si fuese un grid grande… con toda la información de cada proyecto».
+// Comunidad Solar's remote self-consumption plants marked «Completo» on comunidadsolar.es/autoconsumo-remoto on
+// 2026-12-15 (Chiva, still being built, is left out), plus the Villalbilla energy community and the SolarCrowd loans.
+export type Cerrado = { nombre: string; tipo: 'Autoconsumo remoto' | 'Comunidad energética' | 'Préstamo social'; lugar: string; anio?: string;
+  imagen?: string; enlace: string; estado: string; datos: [string, string][] };
+export const CERRADOS: Cerrado[] = [
+  { nombre: 'Central hidroeléctrica del Pisuerga', tipo: 'Autoconsumo remoto', lugar: 'Ligüérzana, Cervera de Pisuerga (Palencia)', anio: '2023',
+    imagen: '/uploads/2026/11/c6a50c7b-1ab1-441f-9e3d-66efa26eb68c.jpg', enlace: 'https://comunidadsolar.es/autoconsumo-remoto/liguerzana', estado: 'Completo · en funcionamiento',
+    datos: [['Potencia', '500 kW hidráulica'], ['Comuneros', '2.010'], ['Duración', '30 años']] },
+  { nombre: 'Torrontera I y II', tipo: 'Autoconsumo remoto', lugar: 'Región de Murcia', anio: '2023–2024',
+    imagen: 'https://comunidadsolar.es/media/torrontera.jpg', enlace: 'https://comunidadsolar.es/autoconsumo-remoto/torrontera', estado: 'Completo · en funcionamiento',
+    datos: [['Potencia', '≈ 2,06 MWp solar'], ['Paneles', '3.808'], ['Baterías', '4 MWh']] },
+  { nombre: 'Fuente Álamo I y II', tipo: 'Autoconsumo remoto', lugar: 'Fuente Álamo (Murcia)', anio: '2023',
+    imagen: 'https://comunidadsolar.es/media/fuente-alamo.jpeg', enlace: 'https://comunidadsolar.es/autoconsumo-remoto/fuente-alamo', estado: 'Completo · en funcionamiento',
+    datos: [['Potencia', '≈ 1,03 MWp solar'], ['Paneles', '1.903'], ['Seguimiento', 'a un eje']] },
+  { nombre: 'Comunidad energética de Villalbilla', tipo: 'Comunidad energética', lugar: 'Villalbilla (Madrid)', anio: '2026',
+    imagen: '/uploads/2026/11/144a05f5-696a-4695-ad96-35c067d081d2.jpg', enlace: 'https://luzhumanidad.com/comunidad-villalbilla', estado: 'En funcionamiento',
+    datos: [['Paneles', '422 en dos colegios'], ['Potencia', '255,32 kWp'], ['Ahorro', '23–44 %']] },
+  ...PRESTAMOS_CERRADOS.map((p): Cerrado => ({
+    nombre: p.nombre, tipo: 'Préstamo social', lugar: p.lugar, anio: p.anio, imagen: p.imagen, enlace: enlacePrestamo(p.nombre), estado: 'Financiado al 100 %',
+    datos: [['Prestado', `${fmt(p.euros)} €`], ...(p.inversores ? [['Personas', fmt(p.inversores)] as [string, string]] : []), ...(p.interes ? [['Interés', `${fmt(p.interes, p.interes % 1 ? 1 : 0)} % anual`] as [string, string]] : [])],
+  })),
+];
+/** The headline figures over the gallery. The euros are an ESTIMATE: Comunidad Solar publishes no total. 5.711 solar
+ *  panels sold as participations in Torrontera and Fuente Álamo, at ≈ 1.140 € each before VAT (a «mix energético» of a
+ *  540 W panel and a share of turbine, priced in Diariomotor's 2024 test), ≈ 6,5 M€; plus Villalbilla's 422 panels at
+ *  710 €, ≈ 0,3 M€; plus the SolarCrowd loans, ≈ 0,34 M€. Rounded down to «más de 7 millones». Change it here when
+ *  Comunidad Solar gives the real figure. */
+export const TOTALES_CERRADOS = { millones: 7, megavatios: '3,8', personas: 'Más de 3.500', estimado: true };
 
 export const PARTICIPACION = Object.fromEntries(PARTICIPACIONES.map(p => [p.id, p])) as Record<string, Participacion>;
 

@@ -1332,3 +1332,9 @@ re-read. The new cards add more bare `<button>` elements (chips, filters, galler
 `public/alberche/` is now ~11 MB (28 captures and two NNSS PDFs). Moving them to object storage is about an hour.
 Sentences on the page quote «4 de enero de 2027» (Ley LIDER entry into force) and say what Ley 9/2001 allowed «hasta
 el 3 de enero»: after that date they should be reread and the past-tense ones rewritten (~20 minutes).
+
+## 2026-12-15 — SolarCrowd gallery hotlinks comunidadsolar.es
+
+The Comunidad Solar logo and the Torrontera / Fuente Álamo photos load from comunidadsolar.es: the sandbox could not
+reach that host to copy them into `/uploads`. If that site renames a file, the card shows a grey box. Copying the three
+files is 10 minutes from a browser session. The «más de 7 millones» figure is an estimate, see `TOTALES_CERRADOS`.
