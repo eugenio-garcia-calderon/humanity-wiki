@@ -2808,6 +2808,13 @@ Eugenio wants to edit the texts and colours of «La pirámide del amor» and «L
   either a «solo miembros» rule on the page (`sitio_restricciones`, no code) or moving the notes out of `config`.
 - Leaflet, not Mapbox: it is already a dependency, needs no token, and WMS layers are first-class.
 
+## 2026-12-15 — An application as the home page of a custom domain
+
+Eugenio: «Esto en realidad va a ser solarcrowd.com». Options: (a) a block that embeds the app inside the site page,
+(b) a per-root map in `AplicacionDeDominio.tsx` that renders the app at `/` only. Chose (b): no new block type, the
+site's subpages keep working, and undoing it is one line. Cost: the map lives in code, not in the site's settings;
+moving it to a `config` field of the root page is ~1 h once a second site wants it.
+The Google rating (4,8 ★, 409) is hard-coded with its date in `SOCIOS`; it goes stale and must be refreshed by hand.
 ## 2026-12-15 · Utilidad pública: a shared access code instead of accounts
 
 Eugenio asked for a page anyone with a code can read and write («solo se pueda acceder con un código… permite al que
