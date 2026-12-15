@@ -2,21 +2,9 @@
   "reservas": [
     {
       "agente": "prog1",
-      "ruta": "drizzle/0273_alberche.sql",
-      "motivo": "proyecto Alberche (mapa de la finca)",
-      "desde": "2026-12-13T19:44:42.025Z"
-    },
-    {
-      "agente": "prog1",
-      "ruta": "src/server/modulos.ts",
-      "motivo": "proyecto Alberche (mapa de la finca)",
-      "desde": "2026-12-13T19:44:44.651Z"
-    },
-    {
-      "agente": "prog1",
-      "ruta": "src/pages/SubpaginaSitio.tsx",
-      "motivo": "proyecto Alberche (mapa de la finca)",
-      "desde": "2026-12-13T19:44:46.914Z"
+      "ruta": "drizzle/0273_red_intercambio.sql",
+      "motivo": "Red de Intercambio",
+      "desde": "2026-12-15T01:07:42.347Z"
     }
   ]
 }
