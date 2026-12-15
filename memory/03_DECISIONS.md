@@ -2807,3 +2807,26 @@ Eugenio wants to edit the texts and colours of «La pirámide del amor» and «L
   for speed and because every Luz & Humanidad project is public; the editor warns on screen. Making them private means
   either a «solo miembros» rule on the page (`sitio_restricciones`, no code) or moving the notes out of `config`.
 - Leaflet, not Mapbox: it is already a dependency, needs no token, and WMS layers are first-class.
+
+### 2026-12-15 — Diseño 5: each scale holds copies of the previous one (the Russian doll)
+Eugenio, 12:13: «haz que una escala esté dentro de la siguiente, como si fuese una muñeca rusa… en el perímetro aparece
+la escala anterior… en el centro cosas nuevas». `disenoCinco/munecas.tsx`.
+- **The centre stays, the ground grows.** Each scale's scene is unchanged; its island (or its land, for country and
+  continent) grows by a ring (`Ampliar` context, read by `Isla`, `Tierra` and `Agua`) and the copies stand on it. The
+  camera, zoom limits, shadow box and haze move out by `alejamiento()` (0.85 of the growth, so the centre keeps most of
+  its size). Rejected: shrinking the centre to fit the copies inside the old island — the centre's pieces already reach
+  its edge, and the labels were tuned for them.
+- **One level deep.** The copies are the previous scale's own scene, not its ring: a doll inside a doll would be a few
+  pixels across and would multiply the cost again.
+- **Drawn once, repeated by instancing.** Mounting the copies as real scenes cost 13,900 draw calls a frame in the town
+  and 15,300 in the city (251 for a plain map), measured in the harness. Now the previous scene is mounted once,
+  invisible, as a template; two frames later its meshes are merged by material and repeated with `InstancedMesh`, one
+  instance per copy (`repetir()`). Measured after: 666 (hogar), 2,136 (aldea), 2,384 (pueblo), 1,409 (ciudad), 972
+  (país), 1,292 (continente) — most of it the scale's own scene. Cost: the copies are still (no smoke, no moving bus).
+- **Miniature mode** (`EnMiniatura`): a `Punto` inside a copy registers no label and takes no pointer; `Isla` becomes a
+  plot (`Parcela`) with a light rim; `Agua` and `Nube` draw nothing; a country inside its continent gets its coast as
+  a border line. A copy is coloured as its own scale is (`enMarchaEn`), so pending pieces stay white models.
+- **A copy is one clickable thing**: an invisible drum takes the pointer (testing every instanced triangle on each move
+  would be slow), a yellow ring marks it on hover (the outline effect would light every copy at once, since they share
+  meshes), the note says «Un hogar · entrar», and a click goes to that scale.
+- What stood at sea in the country and continent (port, boats, offshore wind, cables) follows the wider coast.

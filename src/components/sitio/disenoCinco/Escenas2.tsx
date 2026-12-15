@@ -1,10 +1,10 @@
-import { useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useContext, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Stars } from '@react-three/drei';
 import * as THREE from 'three';
 import {
   Punto, Isla, Camino, Caja, Tejado2, Ventanas, Casa, Humo, Arbol, Arbusto, Coche, Velomovil, EnRuta, Persona, Nube,
-  LuzParpadeo, mat, matGrano, suave, COLORES,
+  LuzParpadeo, mat, matGrano, suave, COLORES, EnMiniatura, Ampliar,
 } from './piezas';
 import { Banco, Torre, Fuego, Cruz, Puesto, Triciclo, Domo } from './Escenas';
 
@@ -236,6 +236,10 @@ function Gente({ n, r, cx = 0, cz = 0 }: { n: number; r: number; cx?: number; cz
   );
 }
 function Agua({ radio, y = -1.2 }: { radio: number; y?: number }) {
+  // A country drawn inside its continent stands on land: no sea of its own.
+  const mini = useContext(EnMiniatura);
+  radio += useContext(Ampliar);
+  if (mini) return null;
   return (
     <group>
       <mesh rotation-x={-Math.PI / 2} position={[0, y, 0]} receiveShadow material={mat(COLORES.agua, { roughness: 0.1, metalness: 0.15 })}><circleGeometry args={[radio, 96]} /></mesh>
@@ -248,7 +252,11 @@ type Forma = (t: number) => number;
 const forma = (base: number, armonicos: Array<[number, number, number]>): Forma => t => base * (1 + armonicos.reduce((s, [k, a, f]) => s + a * Math.sin(k * t + f), 0));
 const dentro = (r: Forma, x: number, z: number, margen = 0) => Math.hypot(x, z) < r(Math.atan2(z, x)) - margen;
 /** A landmass: a flat-topped extruded shape, top at y = 0, standing in the sea. */
-function Tierra({ r, alto = 4 }: { r: Forma; alto?: number }) {
+function Tierra({ r: forma0, alto = 4 }: { r: Forma; alto?: number }) {
+  const mini = useContext(EnMiniatura), extra = useContext(Ampliar);
+  // The main land grows by the ring of smaller scales around it (the Russian doll); a doll keeps its own coast.
+  const r = useMemo<Forma>(() => (extra ? t => forma0(t) + extra : forma0), [forma0, extra]);
+  const borde = useMemo(() => (mini ? Array.from({ length: 73 }, (_, i) => { const t = (i / 72) * Math.PI * 2; return [r(t) * Math.cos(t), r(t) * Math.sin(t)] as [number, number]; }) : null), [mini, r]);
   const geo = useMemo(() => {
     const s = new THREE.Shape();
     const N = 180;
@@ -260,6 +268,8 @@ function Tierra({ r, alto = 4 }: { r: Forma; alto?: number }) {
     g.rotateX(-Math.PI / 2); g.translate(0, -alto, 0);
     return g;
   }, [r, alto]);
+  // A country inside its continent: its coast becomes a border, a light line like the continent's own frontiers.
+  if (borde) return <group><mesh geometry={geo} receiveShadow material={[matGrano(COLORES.hierba2, 1 / 14, 13), mat('#b39d78')]} /><Camino puntos={borde} ancho={7} color="#f4efe0" /></group>;
   return <mesh geometry={geo} receiveShadow castShadow material={[matGrano(COLORES.hierba, 1 / 14), mat('#b39d78')]} />;
 }
 function Montana({ en, alto, radio, nieve = true }: { en: [number, number, number]; alto: number; radio: number; nieve?: boolean }) {
@@ -734,7 +744,7 @@ export function Ciudad3D() {
 // ============================================================================
 // 6 · THE COUNTRY
 // ============================================================================
-const PAIS = forma(150, [[2, 0.08, 0.3], [3, 0.1, 1.2], [5, 0.05, 2], [7, 0.035, 0.7], [11, 0.02, 1.9]]);
+export const PAIS = forma(150, [[2, 0.08, 0.3], [3, 0.1, 1.2], [5, 0.05, 2], [7, 0.035, 0.7], [11, 0.02, 1.9]]);
 export function Pais3D() {
   const r = PAIS;
   const montes = useMemo(() => {
@@ -764,8 +774,11 @@ export function Pais3D() {
   }, [r]);
   const linea: Array<[number, number]> = [[-45, -50], [-35, -38], [-24, -26], [-12, -14], [0, -2], [10, 14], [20, 30], [28, 46], [34, 62], [40, 80]];
   const tren: Array<[number, number]> = [[-80, 30], [-52, -18], [-6, -10], [40, -48], [96, -20], [74, 40], [22, 30], [-30, 48]];
-  const t0 = rad(8), puerto: [number, number] = [r(t0) * Math.cos(t0) - 6, r(t0) * Math.sin(t0)];
-  const costa = useMemo(() => Array.from({ length: 10 }, (_, i) => { const t = rad(-10 + i * 6); return [(r(t) + 14) * Math.cos(t), (r(t) + 14) * Math.sin(t)] as [number, number]; }), [r]);
+  // The port and the boats stand on the coast as it is drawn: wider by the ring of cities round the country (the
+  // Russian doll, `munecas.tsx`), so they are not left on dry land.
+  const extra = useContext(Ampliar), mar = (t: number) => r(t) + extra;
+  const t0 = rad(8), puerto: [number, number] = [mar(t0) * Math.cos(t0) - 6, mar(t0) * Math.sin(t0)];
+  const costa = useMemo(() => Array.from({ length: 10 }, (_, i) => { const t = rad(-10 + i * 6); return [(mar(t) + 14) * Math.cos(t), (mar(t) + 14) * Math.sin(t)] as [number, number]; }), [r, extra]);
   return (
     <group>
       <Agua radio={250} />
@@ -864,7 +877,7 @@ export function Pais3D() {
 // ============================================================================
 // 7 · THE CONTINENT
 // ============================================================================
-const CONTINENTE = forma(185, [[2, 0.06, 0.5], [3, 0.12, 2.2], [4, 0.08, 0.4], [6, 0.07, 1.1], [9, 0.05, 2.7], [13, 0.03, 0.2]]);
+export const CONTINENTE = forma(185, [[2, 0.06, 0.5], [3, 0.12, 2.2], [4, 0.08, 0.4], [6, 0.07, 1.1], [9, 0.05, 2.7], [13, 0.03, 0.2]]);
 const CAPITALES: Array<[number, number]> = [[0, 0], [-92, -40], [-70, 72], [72, 62], [104, -40], [10, -108], [-132, 12], [40, 120]];
 export function Continente3D() {
   const r = CONTINENTE;
@@ -902,8 +915,12 @@ export function Continente3D() {
     return [...otras.map(c => [capitales[0], c] as const), ...otras.map((c, i) => [c, otras[(i + 1) % otras.length]] as const)];
   }, [capitales]);
   const tren = capitales.filter((_, i) => i > 0).sort((a, b) => Math.atan2(a[1], a[0]) - Math.atan2(b[1], b[0])).map(([x, z]) => [x * 0.98, z * 0.98] as [number, number]);
-  const norte = rad(-90), mar = r(norte);
-  const vuelta = useMemo(() => Array.from({ length: 30 }, (_, i) => { const t = (i / 30) * Math.PI * 2; return [(r(t) + 34) * Math.cos(t), (r(t) + 34) * Math.sin(t)] as [number, number]; }), [r]);
+  // What stands at sea or on the coast follows the coast as drawn, wider by the ring of countries (the Russian doll).
+  const extra = useContext(Ampliar), orilla = (t: number) => r(t) + extra;
+  const norte = rad(-90), mar = orilla(norte);
+  const vuelta = useMemo(() => Array.from({ length: 30 }, (_, i) => { const t = (i / 30) * Math.PI * 2; return [(orilla(t) + 34) * Math.cos(t), (orilla(t) + 34) * Math.sin(t)] as [number, number]; }), [r, extra]);
+  // The cables' landing and the data centre stay on the old west coast: pushed out with the ring they fell off a
+  // phone's screen and Informática lost its label there.
   const oeste = Math.PI, costaO = r(oeste);
   return (
     <group>

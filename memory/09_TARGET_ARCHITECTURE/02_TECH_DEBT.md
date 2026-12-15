@@ -1309,3 +1309,12 @@ Each deploy builds an image with only the new `dist/`, so a tab opened before it
 - `documentos.ts` quotes figures from `datos.ts` in prose (119,2 ha, 18 ha, 17 ha, 2.495 m², 12 ha, 35 ha). If the data
   is regenerated, the texts must be read again by hand (≈ 15 min to template them from `datos.ts`).
 - The parcel geometry is a snapshot of 2026-12-13. A cadastral change (segregation, regrouping) is not picked up.
+
+### 2026-12-15 — Diseño 5 Russian doll
+- The copies are merged once and never animate. If a still copy ever looks wrong (a bus frozen mid-road), the fix is to
+  leave moving pieces out of the template (≈ 30 min: a `quieto` flag on `EnRuta`).
+- The template mounts the whole previous scene, including its `useFrame` animations, every frame, invisibly. Cheap on
+  CPU today; unmounting it after the merge would save it (≈ 20 min, but the merge must be redone when the projects load).
+- `MUNECAS` in `munecas.tsx` holds hand-picked sizes and angles per scale (e.g. clear of the country's port at 8°). A
+  piece added later near a scale's edge can land under a copy: check the eight maps with
+  `scripts/diseno5/capturar.py … --escalas`.
