@@ -5,12 +5,6 @@
       "ruta": "src/components/sitio/CabeceraSitio.tsx",
       "motivo": "escaparate bar 25% smaller",
       "desde": "2026-12-15T10:40:39.979Z"
-    },
-    {
-      "agente": "prog1",
-      "ruta": "public/sw.js",
-      "motivo": "no guardar páginas .html estáticas como el shell",
-      "desde": "2026-12-15T11:08:35.244Z"
     }
   ]
 }
