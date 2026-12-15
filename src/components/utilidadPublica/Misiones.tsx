@@ -3,13 +3,16 @@ import { useState } from 'react';
 import { Check, Pencil, Trash2, Plus, CalendarDays, User, X } from 'lucide-react';
 import { Button } from '../ui/core';
 import { cn } from '../../utils/cn';
-import { type Tarea, fechaCorta, HOY } from './api';
+import { type Tarea, type Documento, type Borrador, type EstadoPapel, fechaCorta, HOY } from './api';
+import { FilaPapel } from './FilaPapel';
+import { VisorBorrador } from './Borrador';
 import { FASES } from './juego';
 
 type Cambios = Partial<Pick<Tarea, 'titulo' | 'detalle' | 'responsable' | 'fecha' | 'fase' | 'puntos'>>;
 
-export function Misiones({ fase, tareas, onMarcar, onGuardar, onCrear, onQuitar }: {
-  fase: number; tareas: Tarea[];
+export function Misiones({ fase, tareas, documentos, borradores, onSubir, onEstado, onMarcar, onGuardar, onCrear, onQuitar }: {
+  fase: number; tareas: Tarea[]; documentos: Documento[]; borradores: Borrador[];
+  onSubir: (d: Documento, f: File) => Promise<void>; onEstado: (d: Documento, e: EstadoPapel) => void;
   onMarcar: (t: Tarea, hecho: boolean) => void;
   onGuardar: (t: Tarea, c: Cambios) => Promise<void>;
   onCrear: (c: Cambios & { titulo: string; fase: number }) => Promise<void>;
@@ -17,6 +20,7 @@ export function Misiones({ fase, tareas, onMarcar, onGuardar, onCrear, onQuitar 
 }) {
   const f = FASES[fase - 1];
   const [editando, setEditando] = useState<number | 'nueva' | null>(null);
+  const [visor, setVisor] = useState<Borrador | null>(null);
   const lista = tareas.filter(t => t.fase === fase);
   const hechas = lista.filter(t => t.hecho).length;
 
@@ -44,6 +48,7 @@ export function Misiones({ fase, tareas, onMarcar, onGuardar, onCrear, onQuitar 
       <ul className="mt-4 space-y-2">
         {lista.map(t => {
           const tarde = !t.hecho && !!t.fecha && t.fecha < HOY();
+          const papeles = documentos.filter(d => d.tarea_id === t.id && !d.borrado);
           if (editando === t.id) return (
             <li key={t.id}><FormTarea inicial={t} onCancelar={() => setEditando(null)} onGuardar={async c => { await onGuardar(t, c); setEditando(null); }} /></li>
           );
@@ -63,7 +68,16 @@ export function Misiones({ fase, tareas, onMarcar, onGuardar, onCrear, onQuitar 
                   </span>
                   {t.responsable && <span className="inline-flex items-center gap-1 text-slate-500"><User className="h-3.5 w-3.5" /> {t.responsable}</span>}
                   <span className="rounded-full bg-amber-100 px-2 py-0.5 font-black text-amber-700">+{t.puntos} XP</span>
+                  {papeles.length > 0 && <span className="font-bold text-slate-500">📎 {papeles.filter(d => d.estado !== 'falta').length}/{papeles.length} papeles</span>}
                 </div>
+                {papeles.length > 0 && (
+                  <ul className="mt-2 space-y-1">
+                    {papeles.map(d => (
+                      <FilaPapel key={d.id} d={d} borrador={borradores.find(b => b.clave === d.borrador) || null}
+                        onSubir={onSubir} onEstado={onEstado} onVerBorrador={setVisor} />
+                    ))}
+                  </ul>
+                )}
               </div>
               <div className="flex shrink-0 flex-col gap-1 opacity-60 group-hover:opacity-100">
                 <Button variant="ghost" className="h-8 w-8 p-0" aria-label="Editar" onClick={() => setEditando(t.id)}><Pencil className="h-4 w-4" /></Button>
@@ -74,6 +88,7 @@ export function Misiones({ fase, tareas, onMarcar, onGuardar, onCrear, onQuitar 
         })}
         {!lista.length && <li className="rounded-2xl border-2 border-dashed border-slate-200 p-6 text-center text-sm text-slate-500">Esta fase no tiene misiones. Añade una.</li>}
       </ul>
+      {visor && <VisorBorrador b={visor} onCerrar={() => setVisor(null)} />}
     </section>
   );
 }
