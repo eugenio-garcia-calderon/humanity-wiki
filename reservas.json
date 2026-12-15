@@ -2,9 +2,9 @@
   "reservas": [
     {
       "agente": "prog1",
-      "ruta": "src/components/sitio/VistaProyectosSitio.tsx",
-      "motivo": "Diseño 5: knowledge reader",
-      "desde": "2026-12-15T01:07:58.502Z"
+      "ruta": "drizzle/0274_area_educacion_red_conocimiento.sql",
+      "motivo": "Educación area + Red de Conocimiento Ordenado project",
+      "desde": "2026-12-15T08:48:15.047Z"
     }
   ]
 }
