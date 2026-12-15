@@ -23,6 +23,12 @@
       "ruta": "drizzle/0277_estatutos_transparencia.sql",
       "motivo": "estatutos visibles: banda de transparencia antes del pie",
       "desde": "2026-12-15T11:07:16.469Z"
+    },
+    {
+      "agente": "prog1",
+      "ruta": "public/transparencia/estatutos.html",
+      "motivo": "estatutos visibles: banda de transparencia antes del pie",
+      "desde": "2026-12-15T11:07:18.733Z"
     }
   ]
 }
