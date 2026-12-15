@@ -1,5 +1,5 @@
 import { useId, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
-import { Car, ChevronDown, Egg, ExternalLink, Home, Layers, Leaf, PanelsTopLeft, Trees, Wheat, Zap } from 'lucide-react';
+import { Car, ChevronDown, Egg, ExternalLink, Home, Landmark, Layers, Leaf, PanelsTopLeft, Trees, Wheat, Zap } from 'lucide-react';
 import { cn } from '../../utils/cn';
 import { fmt, type Activo, type IdMedida } from '../../data/redIntercambio';
 
@@ -25,6 +25,7 @@ export const ACTIVO_ESTILO: Record<Activo, { Icono: typeof Zap; fondo: string; t
   alimento: { Icono: Wheat, fondo: 'bg-lime-100', texto: 'text-lime-800' },
   vivienda: { Icono: Home, fondo: 'bg-rose-100', texto: 'text-rose-700' },
   transporte: { Icono: Car, fondo: 'bg-sky-100', texto: 'text-sky-700' },
+  banca: { Icono: Landmark, fondo: 'bg-emerald-100', texto: 'text-emerald-700' },
 };
 export const MEDIDA_ESTILO: Record<IdMedida, { Icono: typeof Zap; activo: Activo }> = {
   kwh: { Icono: Zap, activo: 'energia' },

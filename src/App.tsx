@@ -38,6 +38,7 @@ const Competiciones = lazy(() => import('./pages/Competiciones'));
 const CalendarioArte = lazy(() => import('./pages/CalendarioArte'));
 const Aeromovil = lazy(() => import('./pages/Aeromovil'));
 const Redes = lazy(() => import('./pages/Redes'));
+const UtilidadPublica = lazy(() => import('./pages/UtilidadPublica'));
 const Conciencia = lazy(() => import('./pages/Conciencia'));
 const AgriculturaSintropica = lazy(() => import('./pages/AgriculturaSintropica'));
 const ModeloSocioeconomico = lazy(() => import('./pages/ModeloSocioeconomico'));
@@ -348,6 +349,9 @@ export default function App() {
               {/* Redes de Luz & Humanidad (2026-12-12, Eugenio): página PROPIA, fuera del Layout, solo
                   para la administración. Publicaciones, calendario, números y comunidad. */}
               <Route path="redes/*" element={<Redes />} />
+              {/* La gincana de María Roca (2026-12-15, Eugenio): página PROPIA, fuera del Layout, para pedir la
+                  utilidad pública. Se entra con un código, sin cuenta. Servidor: src/server/utilidadPublica.ts. */}
+              <Route path="utilidad-publica" element={<UtilidadPublica />} />
               <Route path="calendario-arte" element={<CalendarioArte />} />
               {/* Aeromóvil Gota: página PROPIA, fuera del Layout (2026-11-05,
                   Eugenio). Su menú es el del Aeromóvil (diseño 3D, tareas,

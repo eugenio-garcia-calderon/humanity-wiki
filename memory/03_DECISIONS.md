@@ -2808,6 +2808,27 @@ Eugenio wants to edit the texts and colours of «La pirámide del amor» and «L
   either a «solo miembros» rule on the page (`sitio_restricciones`, no code) or moving the notes out of `config`.
 - Leaflet, not Mapbox: it is already a dependency, needs no token, and WMS layers are first-class.
 
+## 2026-12-15 — An application as the home page of a custom domain
+
+Eugenio: «Esto en realidad va a ser solarcrowd.com». Options: (a) a block that embeds the app inside the site page,
+(b) a per-root map in `AplicacionDeDominio.tsx` that renders the app at `/` only. Chose (b): no new block type, the
+site's subpages keep working, and undoing it is one line. Cost: the map lives in code, not in the site's settings;
+moving it to a `config` field of the root page is ~1 h once a second site wants it.
+The Google rating (4,8 ★, 409) is hard-coded with its date in `SOCIOS`; it goes stale and must be refreshed by hand.
+## 2026-12-15 · Utilidad pública: a shared access code instead of accounts
+
+Eugenio asked for a page anyone with a code can read and write («solo se pueda acceder con un código… permite al que
+meta la contraseña borrar documentos o subir documentos»), so María can manage it without an account.
+
+- **Chosen**: a code whose scrypt hash lives in `up_ajustes`, set only by a level-4 admin from the page; a random session
+  token (SHA-256 stored) in an httpOnly, SameSite=Strict cookie scoped to `/api/utilidad-publica`, 30 days; wrong codes
+  go through the house limiter (`frenos`, 3 free tries, then 10 s doubling to 1 h, per IP); files under
+  `/uploads/privado/` served only through the gated route; deletes go to a bin first. Admins enter without the code.
+- **Rejected**: the code in an environment variable (no way to set GitHub secrets from here, and changing it would need
+  a deploy); the code in the repository (CLAUDE.md rule 4); requiring an account (what Eugenio explicitly did not want).
+- **Known weakness, stated to Eugenio**: the code he chose has two digits. With the limiter a single IP needs hours to
+  try all 100; many IPs need much less. The page tells the admin, and the code can be changed from it in one step
+  (changing it closes every open session).
 ### 2026-12-15 — Diseño 5: each scale holds copies of the previous one (the Russian doll)
 Eugenio, 12:13: «haz que una escala esté dentro de la siguiente, como si fuese una muñeca rusa… en el perímetro aparece
 la escala anterior… en el centro cosas nuevas». `disenoCinco/munecas.tsx`.
