@@ -14538,3 +14538,6 @@ tamaño de la letra un poco más pequeña o más compacto… la ventana… un po
   in every area of the aldea (the firewood shows «Bosque comestible» and «Buena nutrición»), and the suppliers.
 - **Compact panel** in every area: a smaller header (title 17 px), the motto at 16–17 px, solution cards at 15/13 px
   with projects as a row (thumbnail and title) instead of large covers, the collapsible calls at 52 px.
+- Same day, after checking in production: in a 1280-px window the scale menu in the bar needed 889 px and had 683
+  («Continente» and «Planeta» were cut). Now whole from 1500 px, a size smaller from 1280 (653 px), and below 1280
+  only the chosen scale keeps its name (the others show their icon, with the name on hover).
