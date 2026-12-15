@@ -87,10 +87,11 @@ const APLICACIONES: Record<string, (p: { inicio: string; conBarra: boolean; pagi
 // for the bar in its own heights (see `conBarra` in Conciencia.tsx).
 // The observatorio too (2026-11-12, Eugenio: «pon el menú superior en el observatorio de polarización»).
 // Política, not any more (2026-11-18, Eugenio: «quita el menú de Luz & Humanidad»): its footer names Luz & Humanidad instead.
-const CON_BARRA = new Set(['conciencia', 'sol-solidario', 'cadena-solar', 'calefaccion-renovable', 'piramide-amor', 'escalera-consciencia', 'red-intercambio']);
-// PILOTS (2026-12-15, Eugenio, Red de Intercambio): «Pon bien grande un banner arriba del todo, arriba del menú… web piloto
-// en pruebas. La información que se ofrece es ilustrativa, no real». Above the site's bar, before anything else.
-const PILOTOS = new Set(['red-intercambio']);
+const CON_BARRA = new Set(['conciencia', 'sol-solidario', 'cadena-solar', 'calefaccion-renovable', 'piramide-amor', 'escalera-consciencia']);
+// PILOTS: the pilot banner above everything. Empty since the Red de Intercambio's second version (2026-12-15, Eugenio:
+// «No hace falta que aparezca… el menú superior. Luego, la web piloto en pruebas… ponlo como un mensaje flotando abajo
+// a la derecha en pequeño»): that page carries its own floating note. Kept for the next pilot that wants the banner.
+const PILOTOS = new Set<string>([]);
 // EMBEDDED IN THE PAGE (2026-11-12, Eugenio: «que el modelo socioeconómico esté
 // embebido en la página de luzhumanidad.com, que aparezca el menú de Luz &
 // Humanidad arriba, y que se pueda expandir a pantalla completa y salir»).

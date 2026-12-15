@@ -8,30 +8,46 @@
 // reference values, inside a transaction that locks the buyer's wallet (and the seller's, on the resale market), so
 // two clicks cannot spend the same points twice.
 //
+// Second version (same day, Eugenio): participations are bought in EUROS (simulated in this pilot: nothing is charged)
+// and produce every year a quantity of one measure; what their owner does not use is a surplus, which becomes points;
+// points buy other measures from the network or from other people. No time bank.
+//
 // Routes (`/api/red/…`):
-//   GET  estado            reference values, catalogue prices, open market, time bank, and — with a session — the
-//                          wallet (created with the gift on the first call), holdings and last movements
-//   POST comprar           { producto, lotes }                        buy from the catalogue
-//   POST ofertas           { producto, unidades, precio }             put own units on sale (they are set aside)
-//   POST ofertas/:id/comprar                                          buy someone's offer; the seller gets it minus the commission
-//   DELETE ofertas/:id                                                withdraw an own offer (units come back)
-//   POST tiempo            { tipo, texto, horas }                     time bank
-//   DELETE tiempo/:id                                                 own entry, or any as administrator
-//   POST proveedores       { tipo, texto }                            «vendo una finca…»
-//   GET  proveedores                                                  administrators only
-//   PUT  ajustes           Ajustes                                    administrators only
-//   GET  divisas                                                      the ECB's euro reference rates, last 90 days
+//   GET  estado            reference values, the open market, and — with a session — the wallet (created with the gift
+//                          on the first call), participations, production not yet used, and last movements
+//   POST comprar           { participacion, unidades }            buy participations (simulated payment in euros)
+//   POST excedente         { medida, cantidad }                   turn part of one's production into points
+//   POST intercambiar      { medida, cantidad }                   get production from the network with points (+ commission)
+//   POST ofertas           { medida, cantidad, precio }           put part of one's production on sale for points
+//   POST ofertas/:id/comprar                                      buy someone's offer; the seller gets it minus the commission
+//   DELETE ofertas/:id                                            withdraw an own offer (the production comes back)
+//   POST proveedores       { tipo, texto }                        «vendo una finca…»
+//   GET  proveedores                                              administrators only
+//   PUT  ajustes           Ajustes                                administrators only
+//   GET  divisas                                                  the ECB's euro reference rates, last 90 days
 import type { Express, Request, Response } from 'express';
 import { sql } from 'drizzle-orm';
 import { ROLE } from './auth.js';
 import {
-  PRODUCTO, PRODUCTOS, limpiarAjustes, precioProducto, redondear, valorPunto, type Ajustes,
+  MEDIDA, PARTICIPACION, limpiarAjustes, puntosDeExcedente, puntosDeIntercambio, redondear, type Ajustes, type IdMedida,
 } from '../data/redIntercambio';
 
 const REGALO = 100;
-const MAX_TIEMPO_ABIERTAS = 10;     // per person, open entries in the time bank
 const MAX_PROVEEDORES_DIA = 5;      // per person and day
-const MAX_LOTES = 100;
+const MAX_UNIDADES = 20;          // participations per purchase
+const esMedida = (m: unknown): m is IdMedida => typeof m === 'string' && m in MEDIDA;
+
+/** Adds (or, negative, takes) production of one measure; false if there is not enough. Inside a transaction. */
+async function moverExistencias(tx: any, userId: string, medida: IdMedida, cantidad: number): Promise<boolean> {
+  if (cantidad >= 0) {
+    await tx.execute(sql`INSERT INTO red_existencias (user_id, medida, cantidad) VALUES (${userId}, ${medida}, ${cantidad})
+      ON CONFLICT (user_id, medida) DO UPDATE SET cantidad = red_existencias.cantidad + EXCLUDED.cantidad, updated_at = now()`);
+    return true;
+  }
+  const r = filas(await tx.execute(sql`UPDATE red_existencias SET cantidad = cantidad + ${cantidad}, updated_at = now()
+    WHERE user_id = ${userId} AND medida = ${medida} AND cantidad >= ${-cantidad} RETURNING cantidad`));
+  return r.length > 0;
+}
 
 const err = (res: Response, estado: number, error: string) => res.status(estado).json({ error });
 const esAdmin = (req: Request) => (req.user?.roleLevel ?? 0) >= ROLE.ADMIN;
@@ -79,88 +95,120 @@ export function registrarRedIntercambio(app: Express, db: any) {
   app.get('/api/red/estado', async (req: Request, res: Response) => {
     try {
       const a = await leerAjustes(db);
-      const euroPunto = valorPunto(a).euros;
-      const precios = Object.fromEntries(PRODUCTOS.map(p => [p.id, precioProducto(p, a, euroPunto)]));
-      const [mercado, tiempo] = await Promise.all([
+      const [mercado] = await Promise.all([
         db.execute(sql`
           SELECT o.id, o.producto_id, o.unidades, o.precio, o.created_at, o.vendedor_id = ${req.user?.id ?? ''} AS mia,
                  COALESCE(NULLIF(u.display_name, ''), split_part(u.name, ' ', 1), 'Alguien de la red') AS vendedor
             FROM red_ofertas o LEFT JOIN users u ON u.id = o.vendedor_id
            WHERE o.estado = 'abierta' ORDER BY o.created_at DESC LIMIT 60`),
-        db.execute(sql`
-          SELECT t.id, t.tipo, t.texto, t.horas, t.created_at, t.user_id = ${req.user?.id ?? ''} AS mia,
-                 CASE WHEN t.user_id IS NULL THEN 'Ejemplo de la red' ELSE COALESCE(NULLIF(u.display_name, ''), split_part(u.name, ' ', 1), 'Alguien de la red') END AS autor
-            FROM red_tiempo t LEFT JOIN users u ON u.id = t.user_id
-           WHERE t.archived_at IS NULL ORDER BY t.created_at DESC LIMIT 100`),
       ]);
       let yo: any = null;
       if (req.user) {
         const puntos = await cartera(db, req.user.id);
-        const [ten, mov] = await Promise.all([
-          db.execute(sql`SELECT producto_id, unidades FROM red_tenencias WHERE user_id = ${req.user.id} AND unidades > 0 ORDER BY updated_at DESC`),
-          db.execute(sql`SELECT tipo, puntos, producto_id, cantidad, detalle, created_at FROM red_movimientos WHERE user_id = ${req.user.id} ORDER BY created_at DESC, id DESC LIMIT 30`),
+        const [ten, ex, mov] = await Promise.all([
+          db.execute(sql`SELECT producto_id, unidades FROM red_tenencias WHERE user_id = ${req.user.id} AND unidades > 0`),
+          db.execute(sql`SELECT medida, cantidad FROM red_existencias WHERE user_id = ${req.user.id} AND cantidad > 0`),
+          db.execute(sql`SELECT tipo, puntos, euros, producto_id, cantidad, detalle, created_at FROM red_movimientos WHERE user_id = ${req.user.id} ORDER BY created_at DESC, id DESC LIMIT 30`),
         ]);
         yo = {
           nombre: req.user.displayName || req.user.name || '',
           admin: esAdmin(req),
           puntos,
-          tenencias: filas(ten).map(t => ({ producto: t.producto_id, unidades: n(t.unidades) })),
-          movimientos: filas(mov).map(m => ({ ...m, puntos: n(m.puntos), cantidad: m.cantidad == null ? null : n(m.cantidad) })),
+          participaciones: filas(ten).filter(t => PARTICIPACION[t.producto_id]).map(t => ({ id: t.producto_id, unidades: n(t.unidades) })),
+          existencias: filas(ex).filter(e => esMedida(e.medida)).map(e => ({ medida: e.medida, cantidad: n(e.cantidad) })),
+          movimientos: filas(mov).map(m => ({ ...m, puntos: n(m.puntos), euros: m.euros == null ? null : n(m.euros), cantidad: m.cantidad == null ? null : n(m.cantidad) })),
         };
       }
       res.set('Cache-Control', 'no-store');
       res.json({
-        ajustes: a, precios, yo,
-        mercado: filas(mercado).map(o => ({ ...o, unidades: n(o.unidades), precio: n(o.precio) })),
-        tiempo: filas(tiempo).map(t => ({ ...t, horas: n(t.horas) })),
+        ajustes: a, yo,
+        mercado: filas(mercado).filter(o => esMedida(o.producto_id)).map(o => ({ id: o.id, medida: o.producto_id, cantidad: n(o.unidades), precio: n(o.precio), mia: o.mia, vendedor: o.vendedor, created_at: o.created_at })),
       });
     } catch (e: any) { console.error('red/estado', e); err(res, 500, 'No se ha podido cargar la red.'); }
   });
 
-  // ── Buy from the catalogue ──
+  // ── Buy participations (simulated payment in euros) ──
   app.post('/api/red/comprar', async (req: Request, res: Response) => {
     if (!req.user) return err(res, 401, 'Inicia sesión para comprar.');
-    const p = PRODUCTO[String(req.body?.producto || '')];
-    const lotes = Math.floor(Number(req.body?.lotes ?? 1));
-    if (!p) return err(res, 400, 'Ese producto no existe.');
-    if (!(lotes >= 1 && lotes <= MAX_LOTES)) return err(res, 400, `Puedes comprar entre 1 y ${MAX_LOTES} a la vez.`);
+    const p = PARTICIPACION[String(req.body?.participacion || '')];
+    const unidades = Math.floor(Number(req.body?.unidades ?? 1));
+    if (!p) return err(res, 400, 'Esa participación no existe.');
+    if (!(unidades >= 1 && unidades <= MAX_UNIDADES)) return err(res, 400, `Puedes comprar entre 1 y ${MAX_UNIDADES} a la vez.`);
+    try {
+      await cartera(db, req.user.id);
+      const produce = redondear(p.produce.cantidad * unidades);
+      await db.transaction(async (tx: any) => {
+        await tx.execute(sql`INSERT INTO red_tenencias (user_id, producto_id, unidades) VALUES (${req.user!.id}, ${p.id}, ${unidades})
+          ON CONFLICT (user_id, producto_id) DO UPDATE SET unidades = red_tenencias.unidades + EXCLUDED.unidades, updated_at = now()`);
+        await moverExistencias(tx, req.user!.id, p.produce.medida, produce);
+        await tx.execute(sql`INSERT INTO red_movimientos (user_id, tipo, puntos, euros, producto_id, cantidad, detalle)
+          VALUES (${req.user!.id}, 'compra', 0, ${p.euros * unidades}, ${p.id}, ${unidades}, ${p.nombre})`);
+      });
+      res.json({ ok: true });
+    } catch (e: any) { console.error('red/comprar', e); err(res, 500, 'No se ha podido completar la compra.'); }
+  });
+
+  // ── Surplus → points ──
+  app.post('/api/red/excedente', async (req: Request, res: Response) => {
+    if (!req.user) return err(res, 401, 'Inicia sesión.');
+    const medida = req.body?.medida; const cantidad = redondear(Number(req.body?.cantidad));
+    if (!esMedida(medida)) return err(res, 400, 'Esa medida no existe.');
+    if (!(cantidad > 0)) return err(res, 400, 'Indica cuánto te sobra.');
     try {
       const a = await leerAjustes(db);
-      const precio = redondear(precioProducto(p, a).total * lotes);
-      const unidades = redondear(p.cantidad * lotes);
+      const puntos = puntosDeExcedente(medida, cantidad, a);
+      await cartera(db, req.user.id);
+      const ok = await db.transaction(async (tx: any) => {
+        if (!(await moverExistencias(tx, req.user!.id, medida, -cantidad))) return false;
+        await tx.execute(sql`UPDATE red_carteras SET puntos = puntos + ${puntos}, updated_at = now() WHERE user_id = ${req.user!.id}`);
+        await tx.execute(sql`INSERT INTO red_movimientos (user_id, tipo, puntos, producto_id, cantidad, detalle)
+          VALUES (${req.user!.id}, 'excedente', ${puntos}, ${medida}, ${cantidad}, ${'Excedente: ' + MEDIDA[medida].corta})`);
+        return true;
+      });
+      if (!ok) return err(res, 409, 'No tienes tanto de eso.');
+      res.json({ ok: true, puntos });
+    } catch (e: any) { console.error('red/excedente', e); err(res, 500, 'No se ha podido convertir.'); }
+  });
+
+  // ── Points → production from the network ──
+  app.post('/api/red/intercambiar', async (req: Request, res: Response) => {
+    if (!req.user) return err(res, 401, 'Inicia sesión para intercambiar.');
+    const medida = req.body?.medida; const cantidad = redondear(Number(req.body?.cantidad));
+    if (!esMedida(medida)) return err(res, 400, 'Esa medida no existe.');
+    if (!(cantidad > 0 && cantidad <= 100000)) return err(res, 400, 'Indica cuánto quieres.');
+    try {
+      const a = await leerAjustes(db);
+      const precio = puntosDeIntercambio(medida, cantidad, a);
       await cartera(db, req.user.id);
       const r = await db.transaction(async (tx: any) => {
         const c = filas(await tx.execute(sql`SELECT puntos FROM red_carteras WHERE user_id = ${req.user!.id} FOR UPDATE`))[0];
         if (!c || n(c.puntos) < precio) return { falta: true, saldo: n(c?.puntos) };
         await tx.execute(sql`UPDATE red_carteras SET puntos = puntos - ${precio}, updated_at = now() WHERE user_id = ${req.user!.id}`);
-        await tx.execute(sql`INSERT INTO red_tenencias (user_id, producto_id, unidades) VALUES (${req.user!.id}, ${p.id}, ${unidades})
-          ON CONFLICT (user_id, producto_id) DO UPDATE SET unidades = red_tenencias.unidades + EXCLUDED.unidades, updated_at = now()`);
+        await moverExistencias(tx, req.user!.id, medida, cantidad);
         await tx.execute(sql`INSERT INTO red_movimientos (user_id, tipo, puntos, producto_id, cantidad, detalle)
-          VALUES (${req.user!.id}, 'compra', ${-precio}, ${p.id}, ${unidades}, ${p.nombre})`);
+          VALUES (${req.user!.id}, 'intercambio', ${-precio}, ${medida}, ${cantidad}, ${'Intercambio: ' + MEDIDA[medida].corta})`);
         return { falta: false, saldo: redondear(n(c.puntos) - precio) };
       });
       if (r.falta) return err(res, 409, `No tienes puntos suficientes: cuesta ${precio} y tienes ${r.saldo}.`);
       res.json({ ok: true, puntos: r.saldo });
-    } catch (e: any) { console.error('red/comprar', e); err(res, 500, 'No se ha podido completar la compra.'); }
+    } catch (e: any) { console.error('red/intercambiar', e); err(res, 500, 'No se ha podido intercambiar.'); }
   });
 
   // ── Resale market ──
   app.post('/api/red/ofertas', async (req: Request, res: Response) => {
     if (!req.user) return err(res, 401, 'Inicia sesión para vender.');
-    const p = PRODUCTO[String(req.body?.producto || '')];
-    const unidades = redondear(Number(req.body?.unidades));
+    const medida = req.body?.medida;
+    const unidades = redondear(Number(req.body?.cantidad));
     const precio = redondear(Number(req.body?.precio));
-    if (!p) return err(res, 400, 'Ese producto no existe.');
-    if (!(unidades > 0)) return err(res, 400, 'Indica cuántas unidades vendes.');
+    if (!esMedida(medida)) return err(res, 400, 'Esa medida no existe.');
+    if (!(unidades > 0)) return err(res, 400, 'Indica cuánto vendes.');
     if (!(precio > 0 && precio <= 1_000_000)) return err(res, 400, 'Indica un precio en puntos mayor que cero.');
     try {
       const id = await db.transaction(async (tx: any) => {
-        const t = filas(await tx.execute(sql`SELECT unidades FROM red_tenencias WHERE user_id = ${req.user!.id} AND producto_id = ${p.id} FOR UPDATE`))[0];
-        if (!t || n(t.unidades) < unidades) return null;
-        await tx.execute(sql`UPDATE red_tenencias SET unidades = unidades - ${unidades}, updated_at = now() WHERE user_id = ${req.user!.id} AND producto_id = ${p.id}`);
-        return filas(await tx.execute(sql`INSERT INTO red_ofertas (vendedor_id, producto_id, unidades, precio) VALUES (${req.user!.id}, ${p.id}, ${unidades}, ${precio}) RETURNING id`))[0].id;
+        if (!(await moverExistencias(tx, req.user!.id, medida, -unidades))) return null;
+        return filas(await tx.execute(sql`INSERT INTO red_ofertas (vendedor_id, producto_id, unidades, precio) VALUES (${req.user!.id}, ${medida}, ${unidades}, ${precio}) RETURNING id`))[0].id;
       });
-      if (!id) return err(res, 409, 'No tienes tantas unidades de esa participación.');
+      if (!id) return err(res, 409, 'No tienes tanto de eso.');
       res.json({ ok: true, id });
     } catch (e: any) { console.error('red/ofertas', e); err(res, 500, 'No se ha podido poner a la venta.'); }
   });
@@ -183,12 +231,11 @@ export function registrarRedIntercambio(app: Express, db: any) {
         await tx.execute(sql`SELECT 1 FROM red_carteras WHERE user_id IN (${ids[0]}, ${ids[1]}) ORDER BY user_id FOR UPDATE`);
         const c = filas(await tx.execute(sql`SELECT puntos FROM red_carteras WHERE user_id = ${req.user!.id}`))[0];
         if (!c || n(c.puntos) < precio) return { error: `No tienes puntos suficientes: cuesta ${precio}.`, estado: 409 };
-        const nombre = PRODUCTO[o.producto_id]?.nombre || o.producto_id;
+        const nombre = MEDIDA[o.producto_id as IdMedida]?.corta || o.producto_id;
         await tx.execute(sql`UPDATE red_carteras SET puntos = puntos - ${precio}, updated_at = now() WHERE user_id = ${req.user!.id}`);
         await tx.execute(sql`INSERT INTO red_carteras (user_id, puntos) VALUES (${o.vendedor_id}, 0) ON CONFLICT (user_id) DO NOTHING`);
         await tx.execute(sql`UPDATE red_carteras SET puntos = puntos + ${redondear(precio - comision)}, updated_at = now() WHERE user_id = ${o.vendedor_id}`);
-        await tx.execute(sql`INSERT INTO red_tenencias (user_id, producto_id, unidades) VALUES (${req.user!.id}, ${o.producto_id}, ${o.unidades})
-          ON CONFLICT (user_id, producto_id) DO UPDATE SET unidades = red_tenencias.unidades + EXCLUDED.unidades, updated_at = now()`);
+        await moverExistencias(tx, req.user!.id, o.producto_id, n(o.unidades));
         await tx.execute(sql`UPDATE red_ofertas SET estado = 'vendida', comprador_id = ${req.user!.id}, cerrada_at = now() WHERE id = ${id}`);
         await tx.execute(sql`INSERT INTO red_movimientos (user_id, tipo, puntos, producto_id, cantidad, detalle) VALUES
           (${req.user!.id}, 'compra_mercado', ${-precio}, ${o.producto_id}, ${o.unidades}, ${nombre}),
@@ -209,43 +256,12 @@ export function registrarRedIntercambio(app: Express, db: any) {
         const o = filas(await tx.execute(sql`SELECT * FROM red_ofertas WHERE id = ${id} AND vendedor_id = ${req.user!.id} AND estado = 'abierta' FOR UPDATE`))[0];
         if (!o) return false;
         await tx.execute(sql`UPDATE red_ofertas SET estado = 'retirada', cerrada_at = now() WHERE id = ${id}`);
-        await tx.execute(sql`INSERT INTO red_tenencias (user_id, producto_id, unidades) VALUES (${req.user!.id}, ${o.producto_id}, ${o.unidades})
-          ON CONFLICT (user_id, producto_id) DO UPDATE SET unidades = red_tenencias.unidades + EXCLUDED.unidades, updated_at = now()`);
+        await moverExistencias(tx, req.user!.id, o.producto_id, n(o.unidades));
         return true;
       });
       if (!ok) return err(res, 404, 'No hay ninguna oferta tuya abierta con ese número.');
       res.json({ ok: true });
     } catch (e: any) { console.error('red/ofertas/retirar', e); err(res, 500, 'No se ha podido retirar.'); }
-  });
-
-  // ── Time bank ──
-  app.post('/api/red/tiempo', async (req: Request, res: Response) => {
-    if (!req.user) return err(res, 401, 'Inicia sesión para publicar.');
-    const tipo = String(req.body?.tipo || '');
-    const texto = String(req.body?.texto || '').replace(/\s+/g, ' ').trim();
-    const horas = redondear(Number(req.body?.horas));
-    if (tipo !== 'necesito' && tipo !== 'ofrezco') return err(res, 400, 'Elige «Necesito» u «Ofrezco».');
-    if (texto.length < 3 || texto.length > 300) return err(res, 400, 'Describe lo que necesitas u ofreces (de 3 a 300 letras).');
-    if (!(horas > 0 && horas <= 1000)) return err(res, 400, 'Indica las horas estándar, entre 0,5 y 1.000.');
-    try {
-      const abiertas = n(filas(await db.execute(sql`SELECT count(*)::int AS n FROM red_tiempo WHERE user_id = ${req.user.id} AND archived_at IS NULL`))[0]?.n);
-      if (abiertas >= MAX_TIEMPO_ABIERTAS) return err(res, 429, `Tienes ${abiertas} anuncios abiertos: retira alguno antes de publicar otro.`);
-      await db.execute(sql`INSERT INTO red_tiempo (user_id, tipo, texto, horas) VALUES (${req.user.id}, ${tipo}, ${texto}, ${horas})`);
-      res.json({ ok: true });
-    } catch (e: any) { console.error('red/tiempo', e); err(res, 500, 'No se ha podido publicar.'); }
-  });
-
-  app.delete('/api/red/tiempo/:id', async (req: Request, res: Response) => {
-    if (!req.user) return err(res, 401, 'Inicia sesión.');
-    const id = Number(req.params.id);
-    if (!Number.isInteger(id)) return err(res, 400, 'Anuncio no válido.');
-    try {
-      const r = filas(await db.execute(esAdmin(req)
-        ? sql`UPDATE red_tiempo SET archived_at = now() WHERE id = ${id} AND archived_at IS NULL RETURNING id`
-        : sql`UPDATE red_tiempo SET archived_at = now() WHERE id = ${id} AND user_id = ${req.user.id} AND archived_at IS NULL RETURNING id`));
-      if (!r.length) return err(res, 404, 'No hay ningún anuncio tuyo con ese número.');
-      res.json({ ok: true });
-    } catch (e: any) { console.error('red/tiempo/borrar', e); err(res, 500, 'No se ha podido retirar.'); }
   });
 
   // ── Providers: «we buy farms, olive groves, solar surplus, used vehicles» ──

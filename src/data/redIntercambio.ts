@@ -10,7 +10,8 @@
 // tenemos que podemos poner a la venta.»
 //
 // Shared by the page (src/pages/RedIntercambio.tsx) and the server (src/server/redIntercambio.ts): the server prices
-// every purchase with these same functions, so the price a person sees is the price they pay.
+// every purchase and exchange with these same functions, so the price a person sees is the price they pay.
+// Second version, same day: participations in euros, points only for surpluses, no time bank (Eugenio: «quítalo»).
 // EVERYTHING HERE IS A PILOT WITH ILLUSTRATIVE DATA: the page says so in a banner above the site's menu.
 
 // ── 1. THE STANDARD MEASURES («medidas de valor estandarizadas») ─────────────
@@ -150,40 +151,81 @@ export const PROVEEDORES: Proveedor[] = [
 ];
 export const PROVEEDOR = Object.fromEntries(PROVEEDORES.map(p => [p.id, p])) as Record<string, Proveedor>;
 
-// ── 5. THE CATALOGUE ─────────────────────────────────────────────────────────
-// Each product is a participation: a quantity of one standard measure, backed by one provider. Its price in points is
-// the measure's value plus the network's commission (`precioProducto`).
-export type Categoria = 'energia' | 'olivos' | 'aldeas' | 'encinares' | 'flotas' | 'bosque' | 'alimentos' | 'materiales';
-export const CATEGORIAS: { id: Categoria; nombre: string }[] = [
-  { id: 'energia', nombre: 'Energía' }, { id: 'olivos', nombre: 'Olivos' }, { id: 'aldeas', nombre: 'Aldeas' },
-  { id: 'encinares', nombre: 'Encinares' }, { id: 'flotas', nombre: 'Flotas de vehículos' }, { id: 'bosque', nombre: 'Bosque' },
-  { id: 'alimentos', nombre: 'Alimentos' }, { id: 'materiales', nombre: 'Materiales' },
+// ── 5. THE PARTICIPATIONS (2026-12-15, second version) ───────────────────────
+// Eugenio, the morning after: «pon una participación por categoría… participación en producción de energía,
+// participación en producción de aceite, participación en producción de vivienda… En vez del valor en puntos, todos
+// los valores ponlos en euros… Eso de las 4 docenas de huevos es el equivalente y el sistema de puntos. Pero eso es para
+// gestionar los excedentes». So: a participation is bought in euros and produces every year a quantity of one measure;
+// what its owner does not use is a surplus, which becomes points, and points buy other measures.
+// Prices and yields are ILLUSTRATIVE (a return of roughly 10 % a year in product at the reference prices).
+export type Activo = 'alimento' | 'vivienda' | 'energia' | 'transporte';
+export const ACTIVOS: { id: Activo; nombre: string }[] = [
+  { id: 'alimento', nombre: 'Alimento' }, { id: 'vivienda', nombre: 'Vivienda' }, { id: 'energia', nombre: 'Energía' }, { id: 'transporte', nombre: 'Transporte' },
 ];
-export type Producto = { id: string; nombre: string; descripcion: string; categoria: Categoria; medida: IdMedida; cantidad: number; proveedor: string };
-export const PRODUCTOS: Producto[] = [
-  { id: 'kwh-150', nombre: 'Participación en el banco de energía: 150 kWh', descripcion: 'Energía solar de las comunidades de autoconsumo remoto, para tu casa aunque no tengas tejado.', categoria: 'energia', medida: 'kwh', cantidad: 150, proveedor: 'comunidad-solar' },
-  { id: 'kwh-1500', nombre: 'Participación en el banco de energía: 1.500 kWh', descripcion: 'Alrededor de medio año de la electricidad de un hogar medio, de origen renovable.', categoria: 'energia', medida: 'kwh', cantidad: 1500, proveedor: 'comunidad-solar' },
-  { id: 'olivo-oasis', nombre: 'Un olivo durante una cosecha', descripcion: 'La participación en un olivo del Oasis del Jarama: su aceite de una cosecha, unos 4 litros de AOVE ecológico.', categoria: 'olivos', medida: 'aove', cantidad: 4, proveedor: 'oasis-jarama' },
-  { id: 'aove-5', nombre: '5 litros de AOVE ecológico', descripcion: 'Aceite de los olivos tokenizados de la red.', categoria: 'olivos', medida: 'aove', cantidad: 5, proveedor: 'oasis-jarama' },
-  { id: 'noche-oasis', nombre: 'Una noche en una habitación del Oasis del Jarama', descripcion: 'María ofrece una habitación en la ecoaldea, a orillas del Jarama.', categoria: 'aldeas', medida: 'noche', cantidad: 1, proveedor: 'oasis-jarama' },
-  { id: 'noche-ikigaia', nombre: 'Una noche en la ecoaldea Ikigaia', descripcion: 'Una cama una noche para una persona en la comunidad Ikigaia.', categoria: 'aldeas', medida: 'noche', cantidad: 1, proveedor: 'ikigaia' },
-  { id: 'noche-valdepielagos', nombre: 'Una noche en la aldea de Valdepiélagos', descripcion: 'Una cama una noche para una persona.', categoria: 'aldeas', medida: 'noche', cantidad: 1, proveedor: 'valdepielagos' },
-  { id: 'noche-villabosque', nombre: 'Una noche en la ecoaldea Villabosque', descripcion: 'Una cama una noche para una persona en Villaviciosa de Odón.', categoria: 'aldeas', medida: 'noche', cantidad: 1, proveedor: 'villabosque' },
-  { id: 'bellota-5', nombre: 'Participación en encinares: 5 kg de harina de bellota', descripcion: 'Harina de bellota ecológica de los encinares de la red.', categoria: 'encinares', medida: 'bellota', cantidad: 5, proveedor: 'banco-encinar' },
-  { id: 'km-500', nombre: 'Participación en la flota: 500 km', descripcion: '50 tramos de 10 km en un coche estándar de la flota, para alquilar y usar.', categoria: 'flotas', medida: 'km', cantidad: 50, proveedor: 'flota' },
-  { id: 'km-100', nombre: 'Participación en la flota: 100 km', descripcion: '10 tramos de 10 km en un coche estándar de la flota.', categoria: 'flotas', medida: 'km', cantidad: 10, proveedor: 'flota' },
-  { id: 'madera-500', nombre: 'Participación en el bosque: 500 kg de madera de pino', descripcion: 'Madera de las 40 hectáreas forestales del banco de madera.', categoria: 'bosque', medida: 'madera', cantidad: 500, proveedor: 'banco-madera' },
-  { id: 'huevos-4', nombre: 'Cuatro docenas de huevos', descripcion: 'Huevos de gallinas en libertad.', categoria: 'alimentos', medida: 'huevos', cantidad: 4, proveedor: 'granja' },
-  { id: 'cristal-2', nombre: '2 m² de cristal', descripcion: 'Para invernaderos, ventanas y casas ecológicas.', categoria: 'materiales', medida: 'cristal', cantidad: 2, proveedor: 'cristal' },
+export type Participacion = {
+  id: string; nombre: string; corto: string; activo: Activo; descripcion: string;
+  /** What one participation is, in words. */
+  unidad: string;
+  /** Price of one participation, in euros. */
+  euros: number;
+  /** What one participation produces in a year. */
+  produce: { medida: IdMedida; cantidad: number };
+  /** What its owner does with that production before any surplus. */
+  uso: string;
+  proveedores: string[];
+};
+export const PARTICIPACIONES: Participacion[] = [
+  { id: 'energia', nombre: 'Participación en producción de energía', corto: 'Energía', activo: 'energia',
+    descripcion: 'Un kilovatio de placas solares en una comunidad de autoconsumo remoto.', unidad: '1 kWp solar',
+    euros: 1000, produce: { medida: 'kwh', cantidad: 1500 }, uso: 'Esos kWh entran en tu factura de la luz a 0 €.', proveedores: ['comunidad-solar'] },
+  { id: 'aceite', nombre: 'Participación en producción de aceite', corto: 'Aceite', activo: 'alimento',
+    descripcion: 'Un olivo ecológico tokenizado y auditado.', unidad: '1 olivo',
+    euros: 300, produce: { medida: 'aove', cantidad: 4 }, uso: 'Te llega su aceite de oliva virgen extra de cada cosecha.', proveedores: ['oasis-jarama'] },
+  { id: 'huevos', nombre: 'Participación en producción de huevos', corto: 'Huevos', activo: 'alimento',
+    descripcion: 'Una parte de una granja de gallinas en libertad.', unidad: '100 € de granja',
+    euros: 100, produce: { medida: 'huevos', cantidad: 2 }, uso: 'Te llegan sus huevos cada año.', proveedores: ['granja'] },
+  { id: 'bellota', nombre: 'Participación en producción de harina de bellota', corto: 'Bellota', activo: 'alimento',
+    descripcion: 'Una parte de un encinar para la bellota.', unidad: '100 € de encinar',
+    euros: 100, produce: { medida: 'bellota', cantidad: 1 }, uso: 'Te llega harina de bellota ecológica de cada cosecha.', proveedores: ['banco-encinar'] },
+  { id: 'vivienda', nombre: 'Participación en producción de vivienda', corto: 'Vivienda', activo: 'vivienda',
+    descripcion: 'Una parte de las viviendas ecológicas de las ecoaldeas de la red.', unidad: '1.000 € de vivienda',
+    euros: 1000, produce: { medida: 'noche', cantidad: 3 }, uso: 'Puedes dormir esas noches en Ikigaia, Valdepiélagos u Oasis del Jarama.',
+    proveedores: ['oasis-jarama', 'ikigaia', 'villabosque', 'valdepielagos'] },
+  { id: 'transporte', nombre: 'Participación en producción de transporte', corto: 'Transporte', activo: 'transporte',
+    descripcion: 'Una parte de la flota de coches de la red, para alquilar y usar.', unidad: '500 € de flota',
+    euros: 500, produce: { medida: 'km', cantidad: 50 }, uso: 'Puedes recorrer esos kilómetros con un coche de la flota.', proveedores: ['flota'] },
 ];
-export const PRODUCTO = Object.fromEntries(PRODUCTOS.map(p => [p.id, p])) as Record<string, Producto>;
+export const PARTICIPACION = Object.fromEntries(PARTICIPACIONES.map(p => [p.id, p])) as Record<string, Participacion>;
 
-/** What a product is worth in points, the commission on top, and what the buyer pays. */
-export function precioProducto(p: Producto, a: Ajustes, euroPunto = valorPunto(a).euros) {
-  const valor = p.cantidad * puntosPorUnidad(p.medida, a, euroPunto);
-  const comision = valor * a.comision;
-  return { valor: redondear(valor), comision: redondear(comision), total: redondear(valor + comision) };
+/** Euros a year that a participation's production is worth at the reference prices, and that as a return. */
+export function rendimiento(p: Participacion, a: Ajustes) {
+  const euros = p.produce.cantidad * a.euros[p.produce.medida];
+  return { euros, porcentaje: p.euros > 0 ? (euros / p.euros) * 100 : 0 };
 }
+
+/** Points a quantity of a measure becomes when its owner turns a surplus into points (its full equivalence). */
+export const puntosDeExcedente = (medida: IdMedida, cantidad: number, a: Ajustes) => redondear(cantidad * puntosPorUnidad(medida, a));
+/** Points a quantity of a measure costs from the network: its equivalence plus the commission. */
+export const puntosDeIntercambio = (medida: IdMedida, cantidad: number, a: Ajustes) => redondear(cantidad * puntosPorUnidad(medida, a) * (1 + a.comision));
+
+/** The measures anybody can get from the network with points, with a usual quantity (Eugenio: «puede intercambiarlos
+ *  también por huevos, por aceite, por vivienda»). Shown in «Vender e intercambiar» as examples. */
+export const INTERCAMBIOS: { medida: IdMedida; cantidad: number; proveedor: string }[] = [
+  { medida: 'huevos', cantidad: 2, proveedor: 'granja' },
+  { medida: 'aove', cantidad: 1, proveedor: 'oasis-jarama' },
+  { medida: 'noche', cantidad: 1, proveedor: 'oasis-jarama' },
+  { medida: 'kwh', cantidad: 150, proveedor: 'comunidad-solar' },
+  { medida: 'bellota', cantidad: 1, proveedor: 'banco-encinar' },
+  { medida: 'km', cantidad: 10, proveedor: 'flota' },
+];
+
+/** Examples of people selling a surplus, for the first visit (they are the network's, bought like an exchange). */
+export const EJEMPLOS_VENTA: { quien: string; medida: IdMedida; cantidad: number; texto: string }[] = [
+  { quien: 'Un vecino de la comunidad solar', medida: 'kwh', cantidad: 300, texto: 'Me sobran 300 kWh este invierno' },
+  { quien: 'Una socia del olivar', medida: 'aove', cantidad: 3, texto: 'Vendo 3 litros de aceite de esta cosecha' },
+  { quien: 'Una familia de la granja', medida: 'huevos', cantidad: 4, texto: '4 docenas de huevos que no vamos a usar' },
+  { quien: 'Un socio de la flota', medida: 'km', cantidad: 20, texto: '200 km que no voy a recorrer este mes' },
+];
 
 // ── 6. HOW MANY POINTS THE NETWORK CAN PUT ON SALE ───────────────────────────
 // Each bank's stock in its measure, its value in points, the commission on top, and the totals. A point is only put on
@@ -223,11 +265,11 @@ export function dispersion(a: Ajustes): number {
   return r.length ? Math.max(...r) / Math.min(...r) : 1;
 }
 
-// ── 7. THE TIME BANK ─────────────────────────────────────────────────────────
-export const EJEMPLOS_TIEMPO: { tipo: 'necesito' | 'ofrezco'; texto: string; horas: number }[] = [
-  { tipo: 'necesito', texto: 'Necesito carpintero para arreglar una puerta', horas: 15 },
-  { tipo: 'ofrezco', texto: 'Ofrezco mantenimiento del aceite del coche', horas: 2 },
-];
+/** A quantity of a measure in words, singular when it is one («1 noche», «1 docena de huevos»). */
+export function cantidadMedida(id: IdMedida, n: number): string {
+  const corta = n === 1 ? MEDIDA[id].corta.replace(/^noches$/, 'noche').replace(/^docenas/, 'docena').replace(/^tramos/, 'tramo') : MEDIDA[id].corta;
+  return `${fmt(n, n % 1 ? 2 : 0)} ${corta}`;
+}
 
 /** Spanish number, with a fixed number of decimals (none by default). */
 export function fmt(n: number, dec = 0): string {
