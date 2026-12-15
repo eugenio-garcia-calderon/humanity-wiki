@@ -8,12 +8,6 @@
     },
     {
       "agente": "prog1",
-      "ruta": "public/transparencia/estatutos.html",
-      "motivo": "estatutos visibles: banda de transparencia antes del pie",
-      "desde": "2026-12-15T11:07:18.733Z"
-    },
-    {
-      "agente": "prog1",
       "ruta": "public/sw.js",
       "motivo": "no guardar páginas .html estáticas como el shell",
       "desde": "2026-12-15T11:08:35.244Z"
