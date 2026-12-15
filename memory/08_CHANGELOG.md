@@ -14545,3 +14545,27 @@ tamaño de la letra un poco más pequeña o más compacto… la ventana… un po
 ## 2026-12-15 (17:11) · Diseño 5: no first-time banner
 Eugenio: «quita el banner que pone pulsa un objeto o un nombre para ver sus soluciones». The map no longer shows it
 (nor its touch version, «Toca un nombre para ver sus soluciones»); the `tocado` state, which only fed it, is gone.
+
+## 2026-12-15 (13:06) · humanity.wiki/contabilidad — the association's accounting programme
+
+Eugenio: «Quiero generar en humanity.wiki una web que se llame contabilidad y que se pueda acceder con el código… que
+aparezca la contabilidad de la asociación y podamos subir ahí las facturas, conectarnos con la API de Hacienda y presentar
+los impuestos… los bancos… cuadrar cuentas… tan sofisticado como Holded, pero propio nuestro… indica los pasos… un emisor
+de facturas… un gestor de préstamos, nuestro balance de acreedores».
+
+- New standalone page `/contabilidad/*` (`src/pages/Contabilidad.tsx`, `src/components/contabilidad/`): Resumen, Facturas,
+  Banco, Préstamos, Impuestos, Libros, Pasos pendientes, Ajustes.
+- Server `src/server/contabilidad/` (registered in `modulos.ts`), behind an authorised account AND a code. Migration
+  `0281_contabilidad.sql`: 16 `conta_*` tables; entries must balance and cannot be edited, issued invoices neither (triggers).
+- Invoices issued with consecutive numbers, VERI*FACTU record and hash chain, PDF, e-mail and corrective invoices. Received
+  ones from PDF or photo (several at once), read by the AI, which only proposes. Both go to Drive if it is connected.
+- Bank: CaixaBank's Excel, any bank's Excel/CSV with headers, Norma 43. Matching with invoices, loans or a category.
+- Loans both ways with schedule, withholding, receipt in PDF, creditors' balance in Excel and import from Excel.
+- Forms 303, 390, 111, 190, 115, 180, 123, 193, 216, 296, 349, 347, 202 and an estimate of the 200, with calendar.
+- `public/sw.js`: `/api/contabilidad/` is never stored on the device. `seguridad/transparencia.ts`: the `conta_*` tables are
+  closed in the generic database browser.
+- Tests: `scripts/probar-contabilidad.ts` (42 checks, no database) and `scripts/probar-contabilidad-servidor.ts` (99, over
+  HTTP against a scratch Postgres). The engine gave the same 303, 123 and 202 the association filed for 1T 2026, and the hash
+  of the AEAT's published example. A real CaixaBank statement was read whole. Every screen seen at 1440 and six at 390 px.
+- Not verified when written: sending to the AEAT (needs the certificate), the Drive script in a real Google account, the AI
+  reading (no key here), the e-mail, and the installed app.

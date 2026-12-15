@@ -90,7 +90,8 @@ const MAX_DATOS = 200;
 // La identidad se pregunta siempre, o no se pregunta. Sin conexión no hace
 // falta respuesta guardada: `AuthContext` ya trata el fallo como «todavía no lo
 // sé», que es la verdad.
-const PUBLICO = ["/api/publicar/", "/api/auth/"];
+// `/api/contabilidad/` (2026-12-15): people's tax numbers and bank accounts. Never on the disk of a phone or a shared computer.
+const PUBLICO = ["/api/publicar/", "/api/auth/", "/api/contabilidad/"];
 // Images, styles and fonts only, and no more than this many. Enough for the
 // icons and the maps you actually opened; not enough to quietly eat a phone.
 const MAX_MEDIA = 60;

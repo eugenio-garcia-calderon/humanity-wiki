@@ -2907,3 +2907,29 @@ Replaces the 12:13 layout (copies shrunk to fit a ring). `munecas.tsx`:
 - `PanelSistema` draws the system as one SVG (480 units): flows from `sistemas.ts` (piece to piece as a curve, piece
   to the middle as a straight arrow, one per pair and kind), CSS-animated dashes (off with reduced motion). The detail
   under the circle reuses `BloqueAprender` (cloned with `abierto`) and the panel's people chips.
+
+## 2026-12-15 · Contabilidad: the code is the second key, not the only one
+
+- Eugenio asked for a page that opens with a short code. `/utilidad-publica` (same day) opens with a code alone. This one
+  asks first for an account: an administrator, or a verified e-mail an administrator has put on the list. Why the difference:
+  it holds the tax numbers and bank accounts of lenders, it issues invoices, and a short code with a limiter per IP
+  does not hold. For whoever is already signed in the experience is the one he described: type the code, and in.
+- The code is not in the repository (public). An administrator types it the first time.
+- Alternative kept open: a long code alone, as in `/utilidad-publica` (≈ 30 min: a session table instead of `autorizado`).
+
+## 2026-12-15 · Contabilidad: forms are filed on the AEAT's site; only VERI*FACTU is an API
+
+- The AEAT publishes no API to file a 303, 111 or 200 from a third-party programme. What exists: its web form, importing a
+  file with the official layout, or software that signs with the client's certificate imitating the browser. We compute
+  every box and link to the form. Writing the BOE file for the 303 is the next step (≈ 1 day per form, and the layout changes
+  every year); automating the browser with the association's certificate on the server was rejected: that certificate signs
+  anything before any administration.
+- VERI*FACTU has a web service. The client is built, off by default, and «real» only opens after the test environment has
+  accepted a record. In law the duty starts on 2027-01-01 for the association's economic activity; the postponement to
+  October 2028 was announced on 2026-10-05 and was not in the BOE on 2026-12-03.
+- Money in integer cents, never floats. Shared pure functions (`src/utils/contabilidad/`) so the screen and the server cannot
+  disagree. The books are append-only: a mistake is undone with the opposite entry.
+- Google Drive through an Apps Script of the association, not our OAuth app: reading folders people already use needs the
+  restricted `drive` scope, which requires a paid security assessment.
+- Bank by statement file, not by API: PSD2 access goes through licensed aggregators; the free tiers exclude continued
+  business use.
