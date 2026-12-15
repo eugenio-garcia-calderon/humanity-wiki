@@ -2765,3 +2765,11 @@ Eugenio wants to edit the texts and colours of «La pirámide del amor» and «L
   sheet portalled to <body>, without shadow, with an opaque canvas: the band showed the section's background). The
   map now shrinks to 52svh while an area is open and the panel follows in the page; the camera re-frames once when the
   map's shape changes. Alternative: keep the sheet and render the canvas into an offscreen buffer (heavier, untested).
+
+## 2026-12-15 · Red de Intercambio: test points are not the platform's points
+
+- **Decision**: the demo's wallet is its own table (`red_carteras`), not `puntos`. The platform's points can be bought with Stripe; a demo that spent or granted them would let a «test purchase» move value people paid for. Nothing converts between the two, and the page says so.
+- **Prices are computed on the server** with the same functions the page uses (`src/data/redIntercambio.ts`); the browser only sends the product and the number of lots.
+- **The reference values are saved by an administrator; anybody can try others in the page** without saving (Eugenio: «que estos valores de referencia se puedan ajustar»).
+- **Bank values are shown at market price, not as points × the point's average value.** With Eugenio's four references the point is 1,50 € through kWh and 12 € through acorn flour; multiplying stock points by the 4,63 € average would show 355.550 € of backing where the stock is worth 124.200 €. The page warns when the references differ by more than 1,5×.
+- **Banner placement**: above the site's menu, as «arriba del todo, arriba del menú» says; the message also mentioned «está el menú y luego pon un mensaje», read as the order of the page as a whole.
