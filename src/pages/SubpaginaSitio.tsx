@@ -45,6 +45,7 @@ const DemocraciaOrganica = lazy(() => import('./DemocraciaOrganica'));
 const CalefaccionRenovable = lazy(() => import('./CalefaccionRenovable'));
 const PiramideAmor = lazy(() => import('./PiramideAmor'));
 const EscaleraConsciencia = lazy(() => import('./EscaleraConsciencia'));
+const Alberche = lazy(() => import('./Alberche'));
 const RedIntercambio = lazy(() => import('./RedIntercambio'));
 const APLICACIONES: Record<string, (p: { inicio: string; conBarra: boolean; pagina: DatosPagina }) => ReactNode> = {
   // 2026-12-15 (Eugenio): «crea un nuevo proyecto que se llame Red de Intercambio… el Amazon de las participaciones».
@@ -79,6 +80,10 @@ const APLICACIONES: Record<string, (p: { inicio: string; conBarra: boolean; pagi
   // 2026-12-12 (Eugenio): «crea un proyecto que sea la escalera de la consciencia… dentro de innovación de la
   // consciencia». luzhumanidad.com/conciencia/escalera-de-la-consciencia (migration 0259). Same editing.
   'escalera-consciencia': ({ inicio, pagina }) => <EscaleraConsciencia inicio={inicio} pagina={pagina} />,
+  // 2026-12-13 (Eugenio): «crea un proyecto… que se llame Alberche… haz un mapita mirando el catastro, todas las 9
+  // parcelas… y hazlo en un mapa interactivo donde podamos agregar la información de interés». luzhumanidad.com/alberche
+  // (migration 0276). Shared notes in `config.alberche`, edited by whoever can edit the page (/api/alberche).
+  alberche: ({ pagina }) => <Alberche pagina={pagina} />,
 };
 // Apps that sit under the site's own top bar, like any other page of the site
 // (2026-11-12, Eugenio on the consciousness map: «haz que aparezca el menú
@@ -87,7 +92,7 @@ const APLICACIONES: Record<string, (p: { inicio: string; conBarra: boolean; pagi
 // for the bar in its own heights (see `conBarra` in Conciencia.tsx).
 // The observatorio too (2026-11-12, Eugenio: «pon el menú superior en el observatorio de polarización»).
 // Política, not any more (2026-11-18, Eugenio: «quita el menú de Luz & Humanidad»): its footer names Luz & Humanidad instead.
-const CON_BARRA = new Set(['conciencia', 'sol-solidario', 'cadena-solar', 'calefaccion-renovable', 'piramide-amor', 'escalera-consciencia']);
+const CON_BARRA = new Set(['conciencia', 'sol-solidario', 'cadena-solar', 'calefaccion-renovable', 'piramide-amor', 'escalera-consciencia', 'alberche']);
 // PILOTS: the pilot banner above everything. Empty since the Red de Intercambio's second version (2026-12-15, Eugenio:
 // «No hace falta que aparezca… el menú superior. Luego, la web piloto en pruebas… ponlo como un mensaje flotando abajo
 // a la derecha en pequeño»): that page carries its own floating note. Kept for the next pilot that wants the banner.

@@ -1302,3 +1302,10 @@ Each deploy builds an image with only the new `dist/`, so a tab opened before it
   the cost grows with the review workflow built around the files, not with the number of texts.
 - The two Esencial texts were checked by the same session that wrote them; the `verificador-saber` agent (an
   independent check) has not run on them yet. Running it is ≈ 30 min per area.
+
+### 2026-12-13 — Alberche page
+- Like the other project pages (CalefaccionRenovable…), it uses bare `<button>` (≈ 25) and Tailwind colour classes,
+  and `components/alberche/colores.ts` holds 18 hex colours for Leaflet. Moving the buttons to `ui/core` is ≈ 40 min.
+- `documentos.ts` quotes figures from `datos.ts` in prose (119,2 ha, 18 ha, 17 ha, 2.495 m², 12 ha, 35 ha). If the data
+  is regenerated, the texts must be read again by hand (≈ 15 min to template them from `datos.ts`).
+- The parcel geometry is a snapshot of 2026-12-13. A cadastral change (segregation, regrouping) is not picked up.
