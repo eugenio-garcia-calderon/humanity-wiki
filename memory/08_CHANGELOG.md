@@ -14580,3 +14580,12 @@ la atención en los componentes del sistema».
   middle, the area's solutions that stand on the map round it, and outside Soluciones (all of them, also those with no
   piece), Aprendizajes, Proveedores, Personas, Proyectos, Vídeos, Contenido. Derived from `CONTENIDO`
   (`derivarSistema`); an area with hand-drawn flows (`SISTEMAS`, Energía en la aldea) keeps them.
+
+## 2026-12-15 (17:17) · Diseño 5: the aldea's hogares integrated; a tiny house for the individuo
+- **Aldea**: the hogares are larger (half the hogar's size instead of 0.4) and each keeps its own ring of trees as its
+  plot; they stand right against the aldea's pieces, joined to its middle by paths, with fields between them. The
+  aldea's own ring of pines, which walled it off from them, is drawn only when the aldea is a copy inside a town.
+- **Individuo**: the minimal home is a tiny house after the Nordic micro-cabins: one square volume in light timber,
+  a single-slope roof with two panels, a whole wall of glass lit warm from inside facing the person, high windows at
+  the back, a deck with steps and a plant. Its solution now reads «Una tiny house: pequeña, cuadrada, bien aislada y
+  muy luminosa…».

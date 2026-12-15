@@ -305,6 +305,51 @@ function ciudadEn(cx: number, cz: number, radio: number, n: number, semilla: num
 // ============================================================================
 // 1 · THE INDIVIDUAL
 // ============================================================================
+
+const VIDRIO = new THREE.MeshStandardMaterial({ color: '#fff4d8', emissive: '#ffd27a', emissiveIntensity: 0.55, roughness: 0.15, metalness: 0.1 });
+/** The minimal viable home of one person (2026-12-15, 17:17, Eugenio: «una vivienda… que sea cuadrada, en vez de
+ *  yurta, que sea como una especie de tiny house, como muy luminosa. Cógete de las mejores referencias»). After the
+ *  Nordic micro-cabins: one square volume in light timber on a low plinth, a single-slope roof with two panels, a
+ *  whole wall of glass lit warm from inside, a strip of high windows at the back, and a small deck with steps. Its
+ *  front (the glass) is local +z; about 4.4 × 2.6 × 3.2, a person beside it is 1.9. */
+function TinyHouse() {
+  const madera = '#d2a272', oscuro = '#2f3236';
+  return (
+    <group>
+      {/* Plinth and body */}
+      <mesh position={[0, 0.17, 0]} castShadow receiveShadow material={mat('#55585c')}><boxGeometry args={[4.5, 0.34, 2.7]} /></mesh>
+      <mesh position={[0, 1.55, -0.05]} castShadow receiveShadow material={mat(madera)}><boxGeometry args={[4.4, 2.42, 2.5]} /></mesh>
+      {/* Vertical boards, a hint of cladding on the sides */}
+      {[-1.6, -0.8, 0, 0.8, 1.6].map(x => (
+        <mesh key={x} position={[x, 1.55, -1.31]} material={mat('#bf8f61')}><boxGeometry args={[0.05, 2.42, 0.02]} /></mesh>
+      ))}
+      {/* The single-slope roof, higher over the glass, with its overhang and two panels */}
+      <group position={[0, 2.98, 0.05]} rotation-x={-0.16}>
+        <mesh castShadow receiveShadow material={mat(oscuro)}><boxGeometry args={[4.9, 0.14, 3.2]} /></mesh>
+        {[-1.05, 1.05].map(x => (
+          <mesh key={x} position={[x, 0.1, -0.1]} rotation-x={-Math.PI / 2} material={mat('#1d3b6e')}><planeGeometry args={[1.8, 2.3]} /></mesh>
+        ))}
+      </group>
+      {/* The glass wall: three panes and a glass door, in thin dark frames, warm inside */}
+      <mesh position={[0, 1.5, 1.21]} material={VIDRIO}><planeGeometry args={[3.9, 2.1]} /></mesh>
+      {[-1.97, -0.65, 0.65, 1.97].map(x => (
+        <mesh key={x} position={[x, 1.5, 1.23]} material={mat(oscuro)}><boxGeometry args={[0.07, 2.16, 0.05]} /></mesh>
+      ))}
+      {[0.45, 2.56].map(y => (
+        <mesh key={y} position={[0, y, 1.23]} material={mat(oscuro)}><boxGeometry args={[4.0, 0.07, 0.05]} /></mesh>
+      ))}
+      {/* High windows at the back */}
+      <mesh position={[0, 2.45, -1.32]} rotation-y={Math.PI} material={VIDRIO}><planeGeometry args={[3.4, 0.38]} /></mesh>
+      {/* The deck, its steps and a plant */}
+      <mesh position={[0, 0.3, 1.95]} castShadow receiveShadow material={mat('#b07d4c')}><boxGeometry args={[4.4, 0.12, 1.4]} /></mesh>
+      {[0, 1].map(i => (
+        <mesh key={i} position={[1.3, 0.2 - i * 0.12, 2.8 + i * 0.3]} receiveShadow material={mat('#a07045')}><boxGeometry args={[1.1, 0.1, 0.32]} /></mesh>
+      ))}
+      <mesh position={[-1.6, 0.55, 2.2]} castShadow material={mat('#8a5a3c')}><cylinderGeometry args={[0.22, 0.18, 0.38, 10]} /></mesh>
+      <mesh position={[-1.6, 0.95, 2.2]} castShadow material={mat('#5f9a4a')}><sphereGeometry args={[0.36, 10, 8]} /></mesh>
+    </group>
+  );
+}
 export function Individuo3D() {
   const en = (g: number, r = 7.2): [number, number, number] => [Math.cos(rad(g)) * r, 0, Math.sin(rad(g)) * r];
   // Eleven places around the person since 2026-12-15 (Educación's books joined the ring).
@@ -403,11 +448,9 @@ export function Individuo3D() {
         <group position={[0, 0.33, 0]}><Cruz y={0} z={0.29} /></group>
         <mesh position={[-1.1, 0, 0]} castShadow material={mat('#e63946')}><sphereGeometry args={[0.45, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2]} /></mesh>
       </Punto>
-      <Punto id="refugio" en={en(A(8), 7.8)} alto={4.6} etiqueta="Vivienda mínima">
-        <group rotation-y={rad(A(8)) + Math.PI / 2}>
-          <Tejado2 ancho={3.2} fondo={3.4} alto={3.4} color="#9c6b43" y={0} />
-          <mesh position={[1.92, 0.75, 0]} rotation-y={Math.PI / 2} material={mat('#6b4a32')}><planeGeometry args={[0.8, 1.5]} /></mesh>
-        </group>
+      <Punto id="refugio" en={en(A(8), 8.2)} alto={4.6} etiqueta="Vivienda mínima">
+        {/* Its glass wall faces the person in the middle. */}
+        <group rotation-y={Math.atan2(-Math.cos(rad(A(8))), -Math.sin(rad(A(8))))} scale={0.82}><TinyHouse /></group>
       </Punto>
       <Punto id="urna" en={en(A(9))} alto={2.8} etiqueta="Entender la política">
         <Caja tam={[1.2, 0.5, 1]} color="#8b5e3c" />

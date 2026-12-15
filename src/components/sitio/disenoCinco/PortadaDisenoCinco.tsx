@@ -506,7 +506,7 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
     if (!pts.length) return null;
     const cx = pts.reduce((a, p) => a + p[0], 0) / pts.length, cz = pts.reduce((a, p) => a + p[1], 0) / pts.length;
     const r = Math.max(...pts.map(([x, z]) => Math.hypot(x - cx, z - cz))) + 6;
-    const d0 = Math.hypot(...v.pos), dist = Math.min(d0 * 0.9, Math.max(d0 * 0.45, d0 * 0.3 + r * 1.6));
+    const d0 = Math.hypot(...v.pos), dist = Math.min(d0 * 0.9, Math.max(d0 * 0.58, d0 * 0.3 + r * 1.6));
     const [dx, dy, dz] = v.pos.map(n => n / d0);
     return { mirar: [cx, 1, cz] as [number, number, number], desde: [cx + dx * dist, 1 + dy * dist, cz + dz * dist] as [number, number, number] };
   }, [sistema, escala]);
