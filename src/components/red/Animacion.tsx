@@ -5,9 +5,9 @@ import { FOTO_HUEVOS, PARTICIPACION } from '../../data/redIntercambio';
 // each with one sentence. The only motion is a slow zoom on hover, and none with reduced motion.
 
 const PASOS = [
-  { foto: PARTICIPACION.energia.imagen, titulo: 'Participas en una comunidad', texto: 'Desde 100 €, en una comunidad que produce energía, alimentos, vivienda o transporte.' },
+  { foto: PARTICIPACION.energia.imagen, titulo: 'Participas en una comunidad', texto: 'Desde 100 €, en una comunidad que produce energía, alimentos, vivienda o movilidad, o que presta a proyectos sociales.' },
   { foto: PARTICIPACION.vivienda.imagen, titulo: 'Usas lo que produce', texto: 'Su energía entra en tu factura de la luz a 0 €; su aceite, en tu cocina; sus noches, en tus vacaciones.' },
-  { foto: FOTO_HUEVOS, titulo: 'Lo que te sobra, en puntos', texto: 'Lo que no uses se convierte en puntos, y con ellos consigues huevos, aceite o noches de otras comunidades.' },
+  { foto: FOTO_HUEVOS, titulo: 'Sabes quién lo cuida', texto: 'Cada comunidad la desarrolla y la gestiona un socio productor, con nombre y cara, al que puedes visitar.' },
 ];
 
 export function ComoFunciona() {

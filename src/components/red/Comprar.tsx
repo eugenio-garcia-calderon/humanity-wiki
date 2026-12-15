@@ -78,6 +78,7 @@ function Detalle({ p, c, cerrar }: { p: Participacion; c: Comun; cerrar: () => v
         className="max-h-[calc(100dvh-2rem)] w-full max-w-3xl overflow-y-auto rounded-t-3xl bg-white outline-none sm:rounded-3xl">
         <div className="relative h-36 bg-slate-200 sm:h-44">
           <img src={p.imagen} alt="" className="h-full w-full object-cover" />
+          {p.pie && <p className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/70 to-transparent px-4 pb-2 pt-6 text-xs text-white/90">{p.pie}</p>}
           <Accion tono="claro" aria-label="Cerrar" onClick={cerrar} className="absolute right-3 top-3 h-10 w-10 p-0"><X className="h-5 w-5" /></Accion>
         </div>
         <div className="grid gap-6 p-5 sm:grid-cols-[minmax(0,1fr)_16rem] sm:p-7">
@@ -103,7 +104,7 @@ function Detalle({ p, c, cerrar }: { p: Participacion; c: Comun; cerrar: () => v
             <ul className="mt-3 space-y-1.5 text-sm text-slate-700">
               {p.produce
                 ? <>
-                  <li>• Recibes su producción cada año; lo que no uses lo pasas a puntos o lo vendes en «Vender e intercambiar».</li>
+                  <li>• Recibes su producción cada año, durante toda la vida de la comunidad.</li>
                   <li>• Puedes revender tu participación a otra persona de la red.</li>
                   <li>• Los precios y la producción de esta web piloto son ilustrativos.</li>
                 </>
@@ -154,7 +155,7 @@ export function Comprar({ c }: { c: Comun }) {
   return (
     <>
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-        {PARTICIPACIONES.map(p => <Tarjeta key={p.id} p={p} abrir={() => setAbierta(p)} tengo={c.estado.yo?.participaciones.find(x => x.id === p.id)?.unidades ?? 0} />)}
+        {PARTICIPACIONES.filter(p => !p.oculta).map(p => <Tarjeta key={p.id} p={p} abrir={() => setAbierta(p)} tengo={c.estado.yo?.participaciones.find(x => x.id === p.id)?.unidades ?? 0} />)}
       </ul>
       {abierta && <Detalle p={abierta} c={c} cerrar={() => setAbierta(null)} />}
     </>
