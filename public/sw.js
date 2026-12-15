@@ -327,6 +327,10 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(req)
         .then((res) => {
+          // A static document page (`/transparencia/estatutos.html`, the studies under `public/`) is
+          // not the app: keeping it as the shell would open THAT page the next time the app starts
+          // offline (2026-12-15).
+          if (/\.html?$/i.test(url.pathname)) return res;
           const copy = res.clone();
           event.waitUntil(caches.open(SHELL).then((c) => c.put("/", copy)).catch(() => {}));
           return res;
