@@ -8,6 +8,7 @@ import { Camino } from '../components/utilidadPublica/Camino';
 import { Misiones } from '../components/utilidadPublica/Misiones';
 import { Papeles } from '../components/utilidadPublica/Papeles';
 import { Calendario } from '../components/utilidadPublica/Calendario';
+import { BotonFeedback } from '../components/utilidadPublica/Feedback';
 
 // ============================================================================
 // humanity.wiki/utilidad-publica — LA GINCANA DE MARÍA ROCA (2026-12-15)
@@ -142,7 +143,7 @@ function Gincana({ acceso, onSalir }: { acceso: Acceso; onSalir: () => void }) {
   if (!estado) return <Pantalla>{error ? <p className="text-sm text-red-700">{error}</p> : <Loader2 className="h-6 w-6 animate-spin text-amber-500" />}</Pantalla>;
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-sky-100 via-amber-50 to-emerald-50 pb-16">
+    <div className="min-h-screen bg-gradient-to-b from-sky-100 via-amber-50 to-emerald-50 pb-28">
       {/* THE SCOREBOARD */}
       <header className="sticky top-0 z-30 border-b-4 border-amber-300 bg-white/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2 sm:px-6">
@@ -219,6 +220,8 @@ function Gincana({ acceso, onSalir }: { acceso: Acceso; onSalir: () => void }) {
 
         {acceso.admin && <CambiarCodigo />}
       </main>
+
+      <BotonFeedback />
 
       {aviso && (
         <div className="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex justify-center px-4">
