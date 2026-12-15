@@ -14315,9 +14315,12 @@ red de intercambio esté en todas las escalas. Dentro del área de economía.»
 - **The circle alone and still**: no title, question, subtitle or legend; it fills the column (`cqw`/`cqh`) and the
   column does not scroll. Only an open area's panel scrolls. The legend components are gone.
 - **Scale menu**: icon and name only (the people count is in the button's tooltip). Eight icons in one family
-  (`disenoCinco/iconosEscala.tsx`): a person, a house, a hamlet, a town with its tower, a skyline, a folded map, a land
-  with its network, the planet with its orbit. Reviewed by a blind icon reviewer (`.claude/agents/evaluador-iconos.md`)
-  on a sheet made by `scripts/diseno5/iconos.py`.
+  (`disenoCinco/iconosEscala.tsx`): a person, a house, a hamlet with a poplar, a town with its clock tower, a skyline,
+  a territory with its capital, a land of three countries, the Earth with its lands. Reviewed by a blind icon reviewer
+  (`.claude/agents/evaluador-iconos.md`) on a sheet made by `scripts/diseno5/iconos.py`: round 1 scored 5/10 (a halo
+  over the person, a cross on the town, a folded map that read «ver mapa», a paper plane, Saturn) and round 2 applies
+  its corrections: two weights only (1.6 / 1.3), no translucent lines, everything standing on y = 20, the active
+  pill's soft fill in white (`--icono-relleno`) instead of a muddy yellow, icon and word in the same colour.
 - **Site bar 25 % smaller** from `sm` (the showcase bar of luzhumanidad.com): search, logo and Participa drawn at
   0.75 with `zoom`, the menus that open from them drawn back at full size. Phones keep their one-line bar.
 - **«Aprendizajes»**: a collapsed call at the top of the area's panel that opens the three levels in place
