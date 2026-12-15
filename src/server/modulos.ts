@@ -111,6 +111,7 @@ import { registrarAdjuntosAeromovil } from './aeromovilAdjuntos.js';
 import { registrarExpedienteAeromovil } from './aeromovilExpediente.js';
 import { registerConcienciaRoutes } from './conciencia.js';
 import { registrarPiramides } from './piramides.js';
+import { registrarAlberche } from './alberche.js';
 import { registerBuzonProyectosRoutes } from './buzonProyectos.js';
 import { registerPersonasRoutes } from './personas.js';
 import { registerGuardarRoutes } from './guardar.js';
@@ -533,6 +534,12 @@ export const MODULOS: Modulo[] = [
     montar: (app, db) => registrarPiramides(app, db),
     nota: 'Pirámide del amor y escalera de la consciencia (2026-12-12, luzhumanidad.com/conciencia/…): guardar su contenido en '
         + '`config.piramide` de su página. Quien puede editar la página (lee req.user), así que va después de la autenticación.',
+  },
+  {
+    nombre: 'alberche',
+    montar: (app, db) => registrarAlberche(app, db),
+    nota: 'Proyecto Alberche (2026-12-13, luzhumanidad.com/alberche): guardar las notas compartidas del mapa de la finca (puntos, '
+        + 'notas de cada parcela, estado de cada documento) en `config.alberche` de su página. Quien puede editar la página.',
   },
   // EL ÚLTIMO A PROPÓSITO: su ampliación de la página tiene que pasar después de la
   // ficha de producto y de las valoraciones, que en un escaparate no aplican.

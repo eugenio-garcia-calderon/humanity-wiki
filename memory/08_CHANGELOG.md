@@ -14300,6 +14300,35 @@ circulitos… dale más protagonismo a la elección de individuo, familia, aldea
 - **Photos**: the network's own (Cañada Solar for energy, Viviendas Mínimas Viables for housing) and five from Wikimedia Commons (olive tree, hen, holm-oak acorn, car charging, eggs), CC BY-SA 4.0 / CC BY 4.0, uploaded to `/uploads/2026/12/` through the platform's upload endpoint from Eugenio's session and credited at the foot of the page (`FOTOS`).
 - **Cómo funciona** (`Animacion.tsx`): three photographs with one sentence each (participas · usas lo que produce · lo que te sobra, en puntos); the scripted animation is gone. The «lo que entra en la red» chips and the category filter are gone too.
 - Selling blocks in three columns on wide screens.
+
+### 2026-12-13 (night) — Proyecto Alberche: the estate on a map (luzhumanidad.com/alberche)
+- Eugenio (20:32): «crea un proyecto… que se llame Alberche… haz un mapita mirando el catastro, todas las 9 parcelas…
+  la especial protección… zona verde… zona salmón… en un mapa interactivo donde podamos agregar la información de
+  interés… para poder saber qué tipo de documentación podemos ir recopilando», with the team's Notion folder.
+- Migration 0276: page `KWALBERCHE0001` (`config.aplicacion = 'alberche'`, slug `alberche`) and its row in «Proyectos»
+  (`BDFALBERCHE0001`, area found by name «Vivienda…», team Eugenio), guarded like 0241.
+- `src/pages/Alberche.tsx` + `src/components/alberche/`: three tabs. «Mapa» (Leaflet: PNOA orthophoto or OSM; the nine
+  parcels from the Catastro; the A/B/C zones of the Alberche–Cofio Red Natura management plan; live WMS from IDEM —
+  forest map, montes preservados, habitats, streams, drove roads — and the Catastro; a side panel per parcel).
+  «Las 9 parcelas» (findings and a table). «Documentación» (20 documents in 5 groups, each with why, who issues it,
+  which parcels, state, link and note; the team can add more).
+- Data (`datos.ts`): geometry, surface, crops and buildings read from the Catastro on 2026-12-13; zones intersected
+  exactly with shapely; forest map, montes preservados, habitats, streams and the Cordel de las Merinas rasterised at
+  1 m per parcel (±1 %). Notable: ~17 ha of parcel 19-2 burnt («temporalmente desarbolado»), ~18 ha of monte preservado
+  (14-4, 15-177), 2.495 m² built (19-1, 19-2, 19-28), everything in coto M-10254.
+- Shared notes (points on the map, a note per parcel, document states) in `config.alberche`, saved by
+  `PUT /api/alberche/:pagina` (`src/server/alberche.ts`, `puedeEditarPagina`). The page is public; the editor says not
+  to write prices or personal data.
+- Checked in a local harness (Vite, headless Chrome, permission and save endpoints stubbed) at 1440 and 390 px: map,
+  parcel panel, adding a point, table, checklist. The IGN tiles and the IDEM/Catastro WMS could not load from the
+  build machine (network); not seen with real tiles before the deploy.
+
+### 2026-12-15 — luzhumanidad.com: the association's statutes, public and one click from every page
+- Eugenio: check whether the statutes are on the web and make them much more visible, «un banner antes del footer de transparencia». Checked in the browser: they were not anywhere (no Transparencia section on «Quiénes somos», no link in the footer).
+- `public/transparencia/estatutos.html` + `estatutos-light-for-humanity.pdf`: a transcription of the statutes approved on 17/03/2025, with the entity's data, an index and the registry history (2018 ZIMA PROJECT, 2021 Soberanía Energética, 2024 Light for Humanity). Not the signed PDF: its digital signatures carry the president's and the secretary's ID numbers.
+- `MenuSitio.tsx`: an escaparate with `titular.estatutos` shows a «Transparencia» band above the footer (read / PDF) and an «Estatutos» link in the legal line. `Titular` gains `estatutos` and `estatutosPdf`. `0277_estatutos_transparencia.sql` sets them, and the registry number, for the luzhumanidad.com root (idempotent, tested twice on a scratch Postgres 16).
+- `public/sw.js`: a navigation to a static `.html` page is no longer stored as the app shell (it would have opened as the app the next time it started offline).
+- Not verified: production after deploy, the installed app, the migration on the real DB.
 ## 2026-12-15 (11:35–11:43) · Diseño 5 more integrated: no white band, a still circle, scale icons, a 25 % smaller bar, «Aprendizajes», the Red de Intercambio at every scale
 
 Eugenio: «Hay una franja blanca debajo del menú superior… elimínalo y haz que esté todavía más integrado… el círculo de la

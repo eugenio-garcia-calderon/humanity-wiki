@@ -75,15 +75,15 @@ function FilaAnuncio({ x, c }: { x: Anuncio; c: Comun }) {
     await c.recargar();
   };
   return (
-    <li className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2 py-3 sm:grid-cols-[auto_1fr_auto_auto]">
+    <li className="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-2 py-3">
       <IconoMedida m={x.medida} />
       <div className="min-w-0">
         <p className="font-semibold leading-snug text-slate-950">{x.titulo}</p>
         <p className="text-[13px] text-slate-500">{x.quien}{x.ejemplo && <span className="ml-1.5 rounded-full bg-slate-100 px-1.5 py-px text-[11px] font-semibold text-slate-600">Ejemplo</span>}</p>
         <Aviso texto={msg?.t ?? null} bien={msg?.bien} />
       </div>
-      <span className="col-start-2 whitespace-nowrap font-bold tabular-nums text-slate-950 sm:col-start-auto sm:text-right">{puntos(x.precio)}</span>
-      <Accion tono={x.mia ? 'suave' : 'principal'} onClick={comprarlo} disabled={ocupado || (!x.mia && !!c.estado.yo && saldo < x.precio)} className="col-start-2 justify-self-start px-4 py-2 sm:col-start-auto">
+      <span className="col-start-2 whitespace-nowrap font-bold tabular-nums text-slate-950">{puntos(x.precio)}</span>
+      <Accion tono={x.mia ? 'suave' : 'principal'} onClick={comprarlo} disabled={ocupado || (!x.mia && !!c.estado.yo && saldo < x.precio)} className="col-start-3 justify-self-end px-4 py-2">
         {x.mia ? 'Retirar' : !c.estado.yo ? 'Entrar' : saldo < x.precio ? 'Faltan puntos' : 'Comprar'}
       </Accion>
     </li>

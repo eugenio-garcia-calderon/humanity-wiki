@@ -2797,3 +2797,13 @@ Eugenio wants to edit the texts and colours of «La pirámide del amor» and «L
   sector takes the area and the icon; the Cultura sector gets the icon «Cultura». `areaDeIcono` now asks the title
   first (cultura → conciencia) and then the icon (educa → educacion), so both read right before and after 0275 runs.
   Alternative: keep the old icon on Cultura and give Educación another one (no data change, but an icon name that lies).
+
+### 2026-12-13 — Alberche: fixed parcel data in code, live official layers, notes in the page
+- What the public maps say about each parcel is computed once and shipped in `components/alberche/datos.ts` (29 kB),
+  because the side panel needs numbers (zone %, forest %, montes preservados) that a WMS image cannot give. The layers
+  themselves are shown live from their owners (IDEM, Catastro, IGN), so the picture is always current. Alternative:
+  query WFS from the browser (IDEM has no CORS headers for us to rely on, and the panel would wait on a 1.4 MB request).
+- Team notes go in `config.alberche` (the pattern of `config.piramide`), which makes them public with the page. Chosen
+  for speed and because every Luz & Humanidad project is public; the editor warns on screen. Making them private means
+  either a «solo miembros» rule on the page (`sitio_restricciones`, no code) or moving the notes out of `config`.
+- Leaflet, not Mapbox: it is already a dependency, needs no token, and WMS layers are first-class.
