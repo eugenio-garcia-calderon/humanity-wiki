@@ -1,14 +1,17 @@
-import type { Ajustes } from '../../data/redIntercambio';
+import type { Ajustes, IdMedida } from '../../data/redIntercambio';
 
 // The Red de Intercambio's calls to the server (src/server/redIntercambio.ts and the platform's own login). Every call
 // says what went wrong in Spanish, ready to show; none throws.
 
-export type Precio = { valor: number; comision: number; total: number };
-export type Oferta = { id: number; producto_id: string; unidades: number; precio: number; created_at: string; mia: boolean; vendedor: string };
-export type Anuncio = { id: number; tipo: 'necesito' | 'ofrezco'; texto: string; horas: number; created_at: string; mia: boolean; autor: string };
-export type Movimiento = { tipo: string; puntos: number; producto_id: string | null; cantidad: number | null; detalle: string | null; created_at: string };
-export type Yo = { nombre: string; admin: boolean; puntos: number; tenencias: { producto: string; unidades: number }[]; movimientos: Movimiento[] };
-export type Estado = { ajustes: Ajustes; precios: Record<string, Precio>; yo: Yo | null; mercado: Oferta[]; tiempo: Anuncio[] };
+export type Oferta = { id: number; medida: IdMedida; cantidad: number; precio: number; created_at: string; mia: boolean; vendedor: string };
+export type Movimiento = { tipo: string; puntos: number; euros: number | null; producto_id: string | null; cantidad: number | null; detalle: string | null; created_at: string };
+export type Yo = {
+  nombre: string; admin: boolean; puntos: number;
+  participaciones: { id: string; unidades: number }[];
+  existencias: { medida: IdMedida; cantidad: number }[];
+  movimientos: Movimiento[];
+};
+export type Estado = { ajustes: Ajustes; yo: Yo | null; mercado: Oferta[] };
 export type Divisas = { fuente: string; datos: { fecha: string; tasas: Record<string, number> }[] };
 
 type Res<T> = { ok: true; datos: T; error?: undefined } | { ok: false; error: string; datos?: undefined };
@@ -25,12 +28,12 @@ const json = (metodo: string, cuerpo: unknown): RequestInit => ({ method: metodo
 
 export const leerEstado = () => pedir<Estado>('/api/red/estado');
 export const leerDivisas = () => pedir<Divisas>('/api/red/divisas');
-export const comprar = (producto: string, lotes: number) => pedir<{ puntos: number }>('/api/red/comprar', json('POST', { producto, lotes }));
-export const ponerALaVenta = (producto: string, unidades: number, precio: number) => pedir<{ id: number }>('/api/red/ofertas', json('POST', { producto, unidades, precio }));
+export const comprar = (participacion: string, unidades: number) => pedir<unknown>('/api/red/comprar', json('POST', { participacion, unidades }));
+export const aPuntos = (medida: IdMedida, cantidad: number) => pedir<{ puntos: number }>('/api/red/excedente', json('POST', { medida, cantidad }));
+export const intercambiar = (medida: IdMedida, cantidad: number) => pedir<{ puntos: number }>('/api/red/intercambiar', json('POST', { medida, cantidad }));
+export const ponerALaVenta = (medida: IdMedida, cantidad: number, precio: number) => pedir<{ id: number }>('/api/red/ofertas', json('POST', { medida, cantidad, precio }));
 export const comprarOferta = (id: number) => pedir<unknown>(`/api/red/ofertas/${id}/comprar`, { method: 'POST' });
 export const retirarOferta = (id: number) => pedir<unknown>(`/api/red/ofertas/${id}`, { method: 'DELETE' });
-export const publicarTiempo = (tipo: string, texto: string, horas: number) => pedir<unknown>('/api/red/tiempo', json('POST', { tipo, texto, horas }));
-export const retirarTiempo = (id: number) => pedir<unknown>(`/api/red/tiempo/${id}`, { method: 'DELETE' });
 export const enviarProveedor = (tipo: string, texto: string) => pedir<unknown>('/api/red/proveedores', json('POST', { tipo, texto }));
 export const guardarAjustes = (a: Ajustes) => pedir<{ ajustes: Ajustes }>('/api/red/ajustes', json('PUT', a));
 
