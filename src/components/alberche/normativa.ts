@@ -30,12 +30,16 @@ export type Norma = {
 const BOE = (id: string, a: string) => `https://www.boe.es/buscar/act.php?id=${id}#${a}`;
 const PLAN = 'https://www.bocm.es/boletin/CM_Orden_BOCM/2017/03/17/BOCM-20170317-15.PDF';
 export const NNSS_PDF = '/alberche/documentos/normas-subsidiarias-aldea-del-fresno-1997-cap7-10.pdf';
+export const NNSS_PDF_1 = '/alberche/documentos/normas-subsidiarias-aldea-del-fresno-1997-cap1-6.pdf';
+const LIDER = 'https://noticias.juridicas.com/base_datos/CCAA/1022528-l-10-2026-de-30-nov-ca-madrid-impulso-y-desarrollo-equilibrado-de-la-region.html';
+const SIT = 'https://idem.madrid.org/cartografia/sitcm/html/visor.htm';
 const img = (n: string) => `/alberche/normativa/${n}.jpg`;
 
 export const DOCUMENTOS_NORMA: { id: string; nombre: string; corto: string; quien: string; enlace: string; color: string }[] = [
   { id: 'nnss', corto: 'Normas 1997', nombre: 'Normas Subsidiarias de Aldea del Fresno (1997)', quien: 'Ayuntamiento · aprobadas por la Comunidad de Madrid', enlace: NNSS_PDF, color: 'violet' },
+  { id: 'lider', corto: 'Ley LIDER', nombre: 'Ley 10/2026 de Impulso y Desarrollo Equilibrado de la Región (Ley LIDER)', quien: 'BOCM de 4 de diciembre de 2026 · en vigor el 4 de enero de 2027 · sustituye a la Ley 9/2001', enlace: LIDER, color: 'sky' },
   { id: 'plan', corto: 'Plan de Gestión', nombre: 'Plan de Gestión de la ZEC y ZEPA del Alberche y el Cofio (Decreto 26/2017)', quien: 'BOCM nº 65, 17 de marzo de 2017', enlace: PLAN, color: 'emerald' },
-  { id: 'suelo', corto: 'Ley del Suelo', nombre: 'Ley 9/2001 del Suelo de la Comunidad de Madrid', quien: 'Texto consolidado del BOE y BOCM de 27-12-2024', enlace: BOE('BOE-A-2001-18984', 'a29'), color: 'sky' },
+  { id: 'suelo', corto: 'Ley del Suelo', nombre: 'Ley 9/2001 del Suelo de la Comunidad de Madrid', quien: 'Vigente hasta el 3 de enero de 2027 · texto consolidado del BOE y BOCM de 27-12-2024', enlace: BOE('BOE-A-2001-18984', 'a29'), color: 'sky' },
   { id: 'forestal', corto: 'Ley Forestal', nombre: 'Ley 16/1995 Forestal y de Protección de la Naturaleza de Madrid', quien: 'Texto consolidado del BOE', enlace: BOE('BOE-A-1995-19108', 'a20'), color: 'green' },
   { id: 'montes', corto: 'Ley de Montes', nombre: 'Ley 43/2003 de Montes', quien: 'Texto consolidado del BOE', enlace: BOE('BOE-A-2003-21339', 'a50'), color: 'red' },
   { id: 'aguas', corto: 'Ley de Aguas', nombre: 'Texto refundido de la Ley de Aguas (RDL 1/2001)', quien: 'Texto consolidado del BOE', enlace: BOE('BOE-A-2001-14276', 'a6'), color: 'cyan' },
@@ -62,6 +66,28 @@ export const NORMAS: (Norma & { doc: string })[] = [
   { doc: 'nnss', id: 'nnss-forestal', documento: 'Normas Subsidiarias de Aldea del Fresno', ref: 'Art. 10.6.3, Clase II (espacios forestales)',
     significa: 'En los espacios forestales los usos propios son el forestal y la conservación. Una construcción exige una parcela mínima de 30 ha, sin afectar al arbolado, y la vivienda solo puede ser para guarda forestal.',
     imagen: img('nnss-10-6-clase-ii-forestal'), foco: 25, enlace: NNSS_PDF },
+  { doc: 'nnss', id: 'nnss-clase-v', documento: 'Normas Subsidiarias de Aldea del Fresno', ref: 'Art. 10.6.6, Clase V (interés edafológico)',
+    significa: 'La clase de casi toda la finca (73 ha). Usos propios: agricultura de secano y regadío y forestal. Caben construcciones de apoyo a la explotación agrícola y equipamientos colectivos que no ocupen grandes superficies. Prohibidos la vivienda y la ganadería; riego nuevo, siempre eficiente.',
+    imagen: img('nnss-10-6-clase-v-edafologico'), foco: 0, enlace: NNSS_PDF },
+  { doc: 'nnss', id: 'nnss-clase-iii', documento: 'Normas Subsidiarias de Aldea del Fresno', ref: 'Art. 10.6.4, Clase III (interés forestal y paisajístico)',
+    significa: 'Unas 4 ha de la parcela 15-177. Usos propios forestales, cinegéticos y ganadería extensiva; caben equipamientos culturales y de educación medioambiental que necesiten este suelo.',
+    imagen: img('nnss-10-6-clase-iii-forestal-paisajistico'), foco: 0, enlace: NNSS_PDF },
+  { doc: 'nnss', id: 'nnss-fuera-ordenacion', documento: 'Normas Subsidiarias de Aldea del Fresno', ref: 'Art. 2.4.3 (edificios fuera de ordenación)',
+    significa: 'Un edificio que no cumple las Normas solo admite obras de seguridad, salubridad y conservación, y de consolidación si lo prevé su ficha del inventario. Nunca ampliar volumen ni poner baños de vivienda en un edificio que no lo es.',
+    imagen: img('nnss-2-4-fuera-de-ordenacion'), foco: 0, enlace: NNSS_PDF_1 },
+  { doc: 'nnss', id: 'sit-clase', documento: 'Visor SIT de la Comunidad de Madrid', ref: 'Ficha de clasificación (la que nos pasaron)',
+    significa: 'La ficha oficial del visor confirma la clase de suelo: no urbanizable Clase V de interés edafológico, que la Ley del Suelo trata como suelo no urbanizable de protección.',
+    chip: 'Visor SIT · ficha de la finca', imagen: img('sit-visor-clase-v'), foco: 100, enlace: SIT },
+  // Ley LIDER
+  { doc: 'lider', id: 'lider-43', documento: 'Ley 10/2026 (Ley LIDER)', ref: 'Art. 43 (usos excepcionales en suelo rural)', chip: 'Ley LIDER · art. 43',
+    significa: 'Desde el 4 de enero de 2027 se pueden autorizar en suelo rural el turismo rural, las actividades docentes y divulgativas con alojamiento y la rehabilitación de edificios existentes para usos turísticos, culturales, dotacionales o residenciales, aunque estén fuera de ordenación, salvo que la legislación sectorial lo prohíba.',
+    imagen: img('lider-art43'), foco: 0, enlace: LIDER },
+  { doc: 'lider', id: 'lider-44', documento: 'Ley 10/2026 (Ley LIDER)', ref: 'Art. 44.4 (autorización excepcional municipal)', chip: 'Ley LIDER · art. 44',
+    significa: 'Esos usos se autorizan con una autorización excepcional del Ayuntamiento: un mes de información pública, audiencia a los vecinos, informes sectoriales y el procedimiento ambiental. Sustituye a la calificación urbanística.',
+    imagen: img('lider-art44'), foco: 0, enlace: LIDER },
+  { doc: 'lider', id: 'lider-dt3', documento: 'Ley 10/2026 (Ley LIDER)', ref: 'Disposición transitoria 3.ª', chip: 'Ley LIDER · DT 3.ª',
+    significa: 'Las Normas de 1997 siguen vigentes; el suelo no urbanizable de protección pasa a ser suelo rural protegido. El protegido por valor agrícola en planes sin evaluación ambiental, como la Clase V, podrá reclasificarse en un plan nuevo.',
+    imagen: img('lider-dt3'), foco: 0, enlace: LIDER },
   // Plan de Gestión
   { doc: 'plan', id: 'plan-p163', documento: 'Plan de Gestión del Alberche y el Cofio', ref: 'Apartado 5.1.1 · BOCM pág. 163',
     significa: 'Las construcciones auxiliares nuevas solo caben en parcelas con la unidad mínima de cultivo. Pasar monte a cultivo necesita autorización expresa de Medio Ambiente. Los fitosanitarios se aplican a más de 10 m del agua.',
@@ -74,13 +100,13 @@ export const NORMAS: (Norma & { doc: string })[] = [
     imagen: img('plan-gestion-p203-zona-b-c'), foco: 25, enlace: PLAN },
   // Ley del Suelo
   { doc: 'suelo', id: 'suelo-29-arquitectos', documento: 'BOCM nº 308, 27 de diciembre de 2024', ref: 'Art. 29 de la Ley 9/2001, tras la reforma de 2024',
-    significa: 'La captura que subrayaron los arquitectos: turismo rural en edificios tradicionales rehabilitados y rehabilitación de edificios existentes, incluso para vivienda u hostelería y aunque estén fuera de ordenación.',
+    significa: 'La captura que subrayaron los arquitectos: turismo rural en edificios tradicionales rehabilitados y rehabilitación de edificios existentes, incluso para vivienda u hostelería y aunque estén fuera de ordenación. Desde el 4 de enero de 2027 lo sustituye el art. 43 de la Ley LIDER, que lo amplía al suelo protegido.',
     imagen: img('bocm-2024-omnibus-art29'), foco: 75, enlace: 'https://www.bocm.es/boletin/CM_Orden_BOCM/2024/12/27/BOCM-20241227-1.PDF', autor: 'arquitectos', chip: 'BOCM 2024 · art. 29 (arquitectos)' },
   { doc: 'suelo', id: 'suelo-29-1', documento: 'Ley 9/2001 del Suelo de Madrid', ref: 'Art. 29.1',
     significa: 'Ojo: donde hay protección sectorial (aquí, Red Natura y monte), solo se autoriza lo que prevea esa legislación sectorial. Para la finca, la referencia es el Plan de Gestión.',
     imagen: img('ley9-2001-art29-1'), foco: 0, enlace: BOE('BOE-A-2001-18984', 'a29') },
   { doc: 'suelo', id: 'suelo-29-3', documento: 'Ley 9/2001 del Suelo de Madrid', ref: 'Art. 29.3',
-    significa: 'Los usos del apartado 3 (turismo rural, rehabilitación con destino residencial u hostelero) están escritos para suelo protegido «sin protección sectorial». Hay que confirmar con el arquitecto cómo se aplican aquí.',
+    significa: 'Los usos del apartado 3 (turismo rural, rehabilitación con destino residencial u hostelero) están escritos para suelo protegido «sin protección sectorial», que no es el caso de la finca. Vale hasta el 3 de enero de 2027; después rige la Ley LIDER.',
     imagen: img('ley9-2001-art29-3'), foco: 0, enlace: BOE('BOE-A-2001-18984', 'a29') },
   { doc: 'suelo', id: 'suelo-29-4', documento: 'Ley 9/2001 del Suelo de Madrid', ref: 'Art. 29.4',
     significa: 'No necesitan calificación urbanística las casetas de aperos de hasta 15 m², plantar cualquier cultivo, vallar, hacer sondeos de agua o poner huertos, si la normativa sectorial no lo prohíbe.',
@@ -121,5 +147,8 @@ export const norma = (id: string) => NORMAS.find(n => n.id === id);
 export function etiquetaCorta(n: Norma & { doc: string }) {
   if (n.chip) return n.chip;
   const doc = DOCUMENTOS_NORMA.find(d => d.id === n.doc)?.corto || n.documento;
-  return `${doc} · ${n.ref.replace(/ \(.*\)$/, '').replace(/BOCM pág\./, 'pág.').replace(/^Apartado 5\.1\.1 · /, '')}`;
+  const corta = (r: string) => r.replace(/ \(.*\)$/, '').replace(/BOCM pág\./, 'pág.').replace(/^Apartado 5\.1\.1 · /, '');
+  // Keep the bracket when two captures of one document share the same article («Art. 10.4»).
+  const repetida = NORMAS.some(m => m !== n && m.doc === n.doc && corta(m.ref) === corta(n.ref));
+  return `${doc} · ${repetida ? n.ref : corta(n.ref)}`;
 }

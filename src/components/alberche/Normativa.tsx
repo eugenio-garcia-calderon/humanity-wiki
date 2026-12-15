@@ -2,7 +2,7 @@
 // the important lines in yellow, grouped by document, plus a viewer to read one large. Data: normativa.ts.
 import { useEffect } from 'react';
 import { Download, ExternalLink, Highlighter, X } from 'lucide-react';
-import { DOCUMENTOS_NORMA, NNSS_PDF, NORMAS, etiquetaCorta, norma } from './normativa';
+import { DOCUMENTOS_NORMA, NNSS_PDF, NNSS_PDF_1, NORMAS, etiquetaCorta, norma } from './normativa';
 import { NOTION_RAIZ } from './documentos';
 import { cn } from '../../utils/cn';
 
@@ -72,7 +72,10 @@ export default function Normativa({ onVer }: { onVer: (id: string) => void }) {
           <p className="text-sm text-slate-600">Cada captura es el texto oficial con lo que afecta a la finca en amarillo. Pincha para verla grande y abrir la fuente.</p>
         </div>
         <a href={NNSS_PDF} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-full bg-violet-600 px-3 py-2 text-xs font-bold text-white hover:bg-violet-700">
-          <Download className="h-3.5 w-3.5" /> Normas Subsidiarias 1997 (cap. 7 a 10, PDF)
+          <Download className="h-3.5 w-3.5" /> Normas 1997 · cap. 7 a 10 (PDF)
+        </a>
+        <a href={NNSS_PDF_1} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-full bg-violet-600 px-3 py-2 text-xs font-bold text-white hover:bg-violet-700">
+          <Download className="h-3.5 w-3.5" /> Normas 1997 · cap. 1 a 6 (PDF)
         </a>
         <a href={NOTION_RAIZ} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">
           Carpeta legal en Notion <ExternalLink className="h-3 w-3" />

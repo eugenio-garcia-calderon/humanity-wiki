@@ -14380,3 +14380,18 @@ with the architects' highlighted BOCM page: the same treatment for every regulat
 - Header KPI «Documentación» now counts resolved (revisado / no aplica), not received.
 - Checked before shipping: production `config.alberche` had never been saved, so the new default states reach
   everybody; once someone saves, the saved states win (see decisions).
+
+## 2026-12-15 (later) — Alberche: soil classes, Ley LIDER, architect's notes checked, SWOT
+
+- **Soil class of every parcel** from the Comunidad de Madrid's planning service (WFS `idem.comunidad.madrid/geosrvg`,
+  `vpla:VPLA_V_CLASIFICACION`, NNSS of 24-04-1997; the 2025 consolidated layer agrees, no modifications) crossed with
+  the parcels: Clase V edafológico 73 ha, Clase I.2 cauces 24 ha, Clase II forestal 17 ha, Clase III 4 ha. In
+  `datos.ts` (`SUELO`, `CLASES_SUELO`), shown in the parcel panel, the table, the dashboard and as a live map layer.
+- **Ley 10/2026 (LIDER)**, BOCM 4-12-2026, in force 4-1-2027, replaces Ley 9/2001: captures of art. 43 (usos
+  excepcionales: rehabilitation even fuera de ordenación, docentes con alojamiento, turismo rural), art. 44.4
+  (autorización excepcional municipal) and DT 3.ª. Texts that said «calificación urbanística» now say until when.
+- New NNSS captures: Clase V (10.6.6), Clase III (10.6.4), fuera de ordenación (2.4.3, from chapters 1-6, now attached
+  as a PDF), and the SIT viewer sheet Eugenio sent.
+- «Situación» opens with a **DAFO**, adds the soil-class block and «Notas del arquitecto, cotejadas»: eleven points of
+  the visiting architect's notes, each marked coincide / con matices / a corregir with its source. The architect is
+  not named on the page (public).

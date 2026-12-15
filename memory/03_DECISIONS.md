@@ -2820,3 +2820,10 @@ official source, and the NNSS are a scan anyway.
 only uses a default when nothing has been saved for that document; the first save writes every state. So any
 later change of defaults does not reach a page that has been saved — that is intended (the team's record wins), and
 a future «this is now resolved» must be done by editing the page, not the defaults.
+
+## 2026-12-15 — Alberche: soil classes are a fixed snapshot, the map layer is live
+
+The class of each parcel is stored in `datos.ts` (read once from the SIT WFS and crossed on a 10 m grid) because the
+panel, table and dashboard need numbers; the map shows the same layer live from the Comunidad's WMS. If the
+municipality modifies its planning, the map changes and the numbers do not: re-run the crossing. The architect's
+notes are paraphrased and checked on the public page without his name.

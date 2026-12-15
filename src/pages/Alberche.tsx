@@ -5,8 +5,8 @@ import Ficha, { Barra, ha, miles } from '../components/alberche/Ficha';
 import Documentacion from '../components/alberche/Documentacion';
 import Normativa, { VisorNorma } from '../components/alberche/Normativa';
 import Situacion from '../components/alberche/Situacion';
-import { PARCELAS } from '../components/alberche/datos';
-import { COLOR_PUNTO, COLOR_ZONA, FORESTAL } from '../components/alberche/colores';
+import { CLASES_SUELO, PARCELAS, SUELO, type ClaseSuelo } from '../components/alberche/datos';
+import { COLOR_PUNTO, COLOR_SUELO, COLOR_ZONA, FORESTAL } from '../components/alberche/colores';
 import { DOCUMENTOS, NOTION_RAIZ } from '../components/alberche/documentos';
 import { TIPOS_PUNTO, nuevoId, type Notas, type Punto } from '../components/alberche/notas';
 import { useNotas } from '../components/alberche/useNotas';
@@ -311,6 +311,7 @@ function TablaParcelas({ resumen, total, onParcela }: { resumen: Record<string, 
       <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
         <h2 className="text-base font-black">Lo que dicen los datos</h2>
         <ul className="mt-2 grid gap-2 text-sm leading-relaxed text-slate-700 md:grid-cols-2">
+          <li><b>Las Normas de 1997 la clasifican como suelo no urbanizable protegido:</b> sobre todo Clase V de interés edafológico (agricultura, sin vivienda), con la franja del río y los arroyos en Clase I.2 y el encinar en Clases II y III.</li>
           <li><b>Toda la finca está en Red Natura 2000</b> (ZEC y ZEPA del Alberche y el Cofio). El plan de gestión la reparte así: {ha(resumen.B, 1)} ha en zona B, {ha(resumen.C, 1)} ha en zona C y {ha(resumen.A, 1)} ha en zona A, junto al río.</li>
           <li><b>Según el Catastro</b> hay {ha(vina, 1)} ha de viña de secano, {ha(regadio, 1)} ha de regadío, {ha(encinar, 1)} ha de encinar y el resto pastos y labor de secano, con {miles(resumen.construido)} m² construidos en las parcelas 19-1, 19-2 y 19-28.</li>
           <li><b>El encinar de las parcelas 14-4 y 15-177 es monte preservado</b> ({ha(resumen.preservado, 1)} ha) y dehesa de encina, un hábitat protegido.</li>
@@ -321,11 +322,11 @@ function TablaParcelas({ resumen, total, onParcela }: { resumen: Record<string, 
       </section>
 
       <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
-        <table className="w-full min-w-[860px] text-sm">
+        <table className="w-full min-w-[1000px] text-sm">
           <thead className="bg-slate-50 text-left text-[11px] font-black uppercase tracking-wide text-slate-500">
             <tr>
               <th className="px-3 py-2">Parcela</th><th className="px-3 py-2">Paraje</th><th className="px-3 py-2 text-right">Hectáreas</th>
-              <th className="px-3 py-2">Zonas Red Natura</th><th className="px-3 py-2">Mapa forestal</th>
+              <th className="px-3 py-2">Clase de suelo (1997)</th><th className="px-3 py-2">Zonas Red Natura</th><th className="px-3 py-2">Mapa forestal</th>
               <th className="px-3 py-2 text-right">Monte preservado</th><th className="px-3 py-2 text-right">Construido</th><th className="px-3 py-2">Agua y vías</th>
             </tr>
           </thead>
@@ -337,6 +338,10 @@ function TablaParcelas({ resumen, total, onParcela }: { resumen: Record<string, 
                   <td className="px-3 py-2"><div className="font-black">{p.poligono}-{p.parcela}</div><div className="font-mono text-[10px] text-slate-400">{p.ref}</div></td>
                   <td className="px-3 py-2">{p.paraje}</td>
                   <td className="px-3 py-2 text-right font-bold tabular-nums">{ha(p.superficie)}</td>
+                  <td className="w-40 px-3 py-2">
+                    <Barra partes={(Object.entries(SUELO[p.ref] || {}) as [ClaseSuelo, number][]).map(([k, v]) => ({ pct: v, color: COLOR_SUELO[k], nombre: CLASES_SUELO[k].nombre }))} />
+                    <div className="mt-0.5 text-[10px] text-slate-500">{(Object.entries(SUELO[p.ref] || {}) as [ClaseSuelo, number][]).filter(([, v]) => v >= 2).map(([k, v]) => `${k === 'I2' ? 'I.2' : k} ${v} %`).join(' · ')}</div>
+                  </td>
                   <td className="w-40 px-3 py-2">
                     <Barra partes={(['A', 'B', 'C'] as const).map(z => ({ pct: p.zonas[z] || 0, color: COLOR_ZONA[z].relleno, nombre: COLOR_ZONA[z].nombre }))} />
                     <div className="mt-0.5 text-[10px] text-slate-500">{(['A', 'B', 'C'] as const).filter(z => (p.zonas[z] || 0) >= 1).map(z => `${z} ${Math.round(p.zonas[z] || 0)} %`).join(' · ')}</div>
