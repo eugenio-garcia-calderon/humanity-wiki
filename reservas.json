@@ -2,12 +2,6 @@
   "reservas": [
     {
       "agente": "prog1",
-      "ruta": "src/components/utilidadPublica",
-      "motivo": "humanity.wiki/utilidad-publica: la gincana de María",
-      "desde": "2026-12-15T11:46:04.051Z"
-    },
-    {
-      "agente": "prog1",
       "ruta": "src/components/sitio/VistaProyectosSitio.tsx",
       "motivo": "Diseño 5: pass raizId to the map (Energía menu: videos and press)",
       "desde": "2026-12-15T12:05:35.409Z"
