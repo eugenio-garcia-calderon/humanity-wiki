@@ -113,6 +113,7 @@ import { registerConcienciaRoutes } from './conciencia.js';
 import { registrarPiramides } from './piramides.js';
 import { registrarAlberche } from './alberche.js';
 import { registrarUtilidadPublica } from './utilidadPublica.js';
+import { registrarContabilidad } from './contabilidad/index.js';
 import { registerBuzonProyectosRoutes } from './buzonProyectos.js';
 import { registerPersonasRoutes } from './personas.js';
 import { registerGuardarRoutes } from './guardar.js';
@@ -541,6 +542,13 @@ export const MODULOS: Modulo[] = [
     montar: (app, db) => registrarAlberche(app, db),
     nota: 'Proyecto Alberche (2026-12-13, luzhumanidad.com/alberche): guardar las notas compartidas del mapa de la finca (puntos, '
         + 'notas de cada parcela, estado de cada documento) en `config.alberche` de su página. Quien puede editar la página.',
+  },
+  {
+    nombre: 'contabilidad',
+    montar: (app, db) => registrarContabilidad(app, db),
+    nota: 'La contabilidad de la asociación (2026-12-15, humanity.wiki/contabilidad, migración 0281): facturas, banco, préstamos, '
+        + 'impuestos y libros. Entra una cuenta autorizada (administración o correo en `conta_accesos`) Y con el código; pone una puerta '
+        + '(`app.use`) delante de todo `/api/contabilidad`, así que va después de la autenticación.',
   },
   {
     nombre: 'utilidadPublica',

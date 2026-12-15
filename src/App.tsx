@@ -39,6 +39,7 @@ const CalendarioArte = lazy(() => import('./pages/CalendarioArte'));
 const Aeromovil = lazy(() => import('./pages/Aeromovil'));
 const Redes = lazy(() => import('./pages/Redes'));
 const UtilidadPublica = lazy(() => import('./pages/UtilidadPublica'));
+const Contabilidad = lazy(() => import('./pages/Contabilidad'));
 const Conciencia = lazy(() => import('./pages/Conciencia'));
 const AgriculturaSintropica = lazy(() => import('./pages/AgriculturaSintropica'));
 const ModeloSocioeconomico = lazy(() => import('./pages/ModeloSocioeconomico'));
@@ -352,6 +353,9 @@ export default function App() {
               {/* La gincana de María Roca (2026-12-15, Eugenio): página PROPIA, fuera del Layout, para pedir la
                   utilidad pública. Se entra con un código, sin cuenta. Servidor: src/server/utilidadPublica.ts. */}
               <Route path="utilidad-publica" element={<UtilidadPublica />} />
+              {/* La contabilidad de la asociación (2026-12-15, Eugenio): página PROPIA, fuera del Layout. Se entra con una
+                  cuenta autorizada y el código. Servidor: src/server/contabilidad/. */}
+              <Route path="contabilidad/*" element={<Contabilidad />} />
               <Route path="calendario-arte" element={<CalendarioArte />} />
               {/* Aeromóvil Gota: página PROPIA, fuera del Layout (2026-11-05,
                   Eugenio). Su menú es el del Aeromóvil (diseño 3D, tareas,
