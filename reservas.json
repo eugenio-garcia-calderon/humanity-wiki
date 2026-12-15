@@ -8,12 +8,6 @@
     },
     {
       "agente": "prog1",
-      "ruta": "src/components/sitio/sitioWeb.ts",
-      "motivo": "estatutos visibles: banda de transparencia antes del pie",
-      "desde": "2026-12-15T11:07:14.144Z"
-    },
-    {
-      "agente": "prog1",
       "ruta": "drizzle/0277_estatutos_transparencia.sql",
       "motivo": "estatutos visibles: banda de transparencia antes del pie",
       "desde": "2026-12-15T11:07:16.469Z"
