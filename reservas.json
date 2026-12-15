@@ -23,6 +23,12 @@
       "ruta": "src/server/modulos.ts",
       "motivo": "contabilidad",
       "desde": "2026-12-15T13:05:47.791Z"
+    },
+    {
+      "agente": "prog1",
+      "ruta": "public/sw.js",
+      "motivo": "contabilidad",
+      "desde": "2026-12-15T13:05:50.073Z"
     }
   ]
 }
