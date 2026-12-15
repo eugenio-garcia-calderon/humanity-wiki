@@ -14541,3 +14541,7 @@ tamaño de la letra un poco más pequeña o más compacto… la ventana… un po
 - Same day, after checking in production: in a 1280-px window the scale menu in the bar needed 889 px and had 683
   («Continente» and «Planeta» were cut). Now whole from 1500 px, a size smaller from 1280 (653 px), and below 1280
   only the chosen scale keeps its name (the others show their icon, with the name on hover).
+
+## 2026-12-15 (17:11) · Diseño 5: no first-time banner
+Eugenio: «quita el banner que pone pulsa un objeto o un nombre para ver sus soluciones». The map no longer shows it
+(nor its touch version, «Toca un nombre para ver sus soluciones»); the `tocado` state, which only fed it, is gone.

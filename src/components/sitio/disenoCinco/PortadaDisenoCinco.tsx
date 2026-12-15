@@ -5,7 +5,7 @@ import { CameraControls, CameraControlsImpl, Environment, Lightformer, Line } fr
 import { EffectComposer, N8AO, Outline, Selection, ToneMapping } from '@react-three/postprocessing';
 import { ToneMappingMode } from 'postprocessing';
 import * as THREE from 'three';
-import { ArrowLeft, ArrowUp, ArrowUpRight, Check, Clock, Hand, Home as Casa, MapPin, Minus, Plus, Users } from 'lucide-react';
+import { ArrowLeft, ArrowUp, ArrowUpRight, Check, Clock, Home as Casa, MapPin, Minus, Plus, Users } from 'lucide-react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { CONTENIDO, ESCALAS, NOMBRE_AREA, ORDEN_AREAS, areasDePieza, type IdArea, type IdEscala } from './escalas';
 import { esNivel, nivelesDe, type Nivel } from './saber';
@@ -449,7 +449,6 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
   const lineas = useRef<Record<string, SVGGElement | null>>({});
   const aviso = useRef<HTMLDivElement>(null);
   const obstaculos = useRef<Array<HTMLElement | null>>([]);
-  const [tocado, setTocado] = useState(false);
   const caja = useRef<HTMLElement>(null);
   const columna = useRef<HTMLElement>(null);
   const bajo = useRef<HTMLDivElement>(null);
@@ -496,20 +495,19 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
   const anclasEtiquetas = useMemo<Record<string, string[] | undefined>>(() => (sistema ? Object.fromEntries(sistema.componentes.map(c => [`c:${c.pieza}`, [c.pieza]])) : anclas), [sistema, anclas]);
   const resaltar = useMemo(() => (sistema ? new Set(sistema.componentes.map(c => c.pieza)) : null), [sistema]);
   /** A component's name on the map: its piece is chosen (the panel opens «Sistemas» on it) and the area stays. */
-  const elegirComponente = (id: string) => { setTocado(true); setPieza(p => (p === id ? null : id)); };
+  const elegirComponente = (id: string) => { setPieza(p => (p === id ? null : id)); };
   const elegir = useCallback((id: string) => {
-    setTocado(true);
-    setPieza(id);
+        setPieza(id);
     const suyas = areasDePieza(escala, id);
     setArea(a => (a && suyas.includes(a) ? a : suyas[0] || null));
   }, [escala]);
   const elegirArea = (a: IdArea | null) => {
-    setTocado(true); setArea(a); setPieza(null); setEncima(null); setAreaEncima(null);
+    setArea(a); setPieza(null); setEncima(null); setAreaEncima(null);
     // On a phone the circle is under the map: when an area is chosen there, the map comes back into view so the lit
     // pieces are seen above the sheet.
     if (a && !ancho && caja.current && caja.current.getBoundingClientRect().top < -40) caja.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
-  const irA = (e: IdEscala) => { setTocado(true); if (e !== escala) posiciones.current.clear(); setEscala(e); setPieza(null); setEncima(null); setAreaEncima(null); };
+  const irA = (e: IdEscala) => { if (e !== escala) posiciones.current.clear(); setEscala(e); setPieza(null); setEncima(null); setAreaEncima(null); };
   useEffect(() => {
     if (!area) return;
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { setArea(null); setPieza(null); } };
@@ -579,8 +577,7 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
     const q = new URLSearchParams(params); q.set('diseno', '5'); q.set('saber', `${e}/${a}/${n}`);
     if (e !== escala) { posiciones.current.clear(); setEscala(e); }
     if (a !== area) setArea(a);
-    setTocado(true);
-    setParams(q, { state: { saber: true } });
+        setParams(q, { state: { saber: true } });
   };
   const cambiarNivel = (n: Nivel) => {
     const q = new URLSearchParams(params); q.set('saber', `${escala}/${area}/${n}`);
@@ -603,7 +600,7 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
   const columnaContenido = area
     ? <Panel {...{ escala, area, pieza, cargando, proyectosDe, enlaceProyecto, enlacePersona, personas, sistema }} participa={participa || null} raizId={raizId || null}
         aprender={<BloqueAprender escala={escala} area={area} docs={docs} abrir={n => abrir(n)} abrirOtro={(e, a) => abrir('esencial', e, a)} />}
-        volver={() => elegirArea(null)} elegir={elegir} elegirPieza={id => { setTocado(true); setPieza(id); }} subir={siguiente ? () => irA(siguiente.id) : null} siguiente={siguiente?.nombre || null} />
+        volver={() => elegirArea(null)} elegir={elegir} elegirPieza={id => { setPieza(id); }} subir={siguiente ? () => irA(siguiente.id) : null} siguiente={siguiente?.nombre || null} />
     : <CirculoAreas escala={escala} elegir={a => elegirArea(a)} logo={imagenLogo} marca={marca || ''} oscuro={!!VISTA[escala].espacio && ancho} />;
 
   const menuEscalas = (enBarra: boolean) => (
@@ -751,16 +748,6 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
               <button key={b.txt} type="button" onClick={b.f} aria-label={b.txt} title={b.txt}
                 className="grid h-11 w-11 place-items-center rounded-full bg-white/95 text-slate-800 shadow-md transition-colors hover:bg-white">{b.icono}</button>
             ))}
-          </div>
-        )}
-
-        {/* FIRST-TIME HINT */}
-        {gl && !tocado && (
-          <div className={`pointer-events-none absolute left-1/2 z-30 -translate-x-1/2 ${ranuraBarra ? 'top-4' : 'top-24 lg:top-[100px]'}`} style={ancho ? { left: `calc((100% - ${colW}px) / 2)` } : undefined}>
-            <p className="flex max-w-[calc(100vw-32px)] items-center gap-2 rounded-full bg-[var(--morado)]/90 px-4 py-2 text-left text-[13px] font-black text-white shadow-xl sm:whitespace-nowrap sm:text-sm">
-              <Hand className="h-4 w-4 shrink-0 text-[var(--amarillo)]" />
-              {tactil ? 'Toca un nombre para ver sus soluciones' : 'Pulsa un nombre o un objeto para ver sus soluciones'}
-            </p>
           </div>
         )}
 
