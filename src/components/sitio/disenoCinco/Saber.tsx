@@ -247,7 +247,10 @@ export function Lector({ escala, area, nivel, docs, fallo, cambiar, cerrar, part
 
   // The page opens at its top, and again whenever the level changes.
   useEffect(() => { raiz.current?.scrollIntoView({ block: 'start' }); }, [nivel]);
+  // The tab's title names the text while it is open, and gives the page its own title back when it closes.
+  const tituloPagina = useRef(typeof document !== 'undefined' ? document.title : '');
   useEffect(() => { document.title = `${titulo} · ${NIVELES.find(n => n.id === nivel)!.nombre}`; }, [titulo, nivel]);
+  useEffect(() => { const antes = tituloPagina.current; return () => { document.title = antes; }; }, []);
   // The section being read, lit in the index.
   useEffect(() => {
     if (!doc) return;

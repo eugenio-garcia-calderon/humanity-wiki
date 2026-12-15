@@ -14290,3 +14290,4 @@ circulitos… dale más protagonismo a la elección de individuo, familia, aldea
 - Checked: `tsc`, `build`, the migration twice on stub tables, the parser on both texts, and the capture script (now
   also the reader, its real case, its decisions, «back» and Educación) at 1440 and 390 px: 12 of 12 labels, no overlap
   except one on the phone's half-height map with Educación open.
+- Follow-up: closing the reader gives the browser tab its page title back (it kept «Energía en la aldea · Esencial», seen in production).
