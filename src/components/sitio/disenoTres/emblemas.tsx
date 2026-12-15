@@ -190,10 +190,24 @@ function Relaciones() {
   );
 }
 
+/** Educación: three levels of knowledge joined above the word, an open book below. */
+function Educacion() {
+  const nodos: Array<[number, number, number, string]> = [[0, -33, 3.4, FY], [-11, -24, 2.8, FM], [11, -24, 2.8, FM], [-18, -15.5, 2.3, FB], [-4, -15.5, 2.3, FB], [4, -15.5, 2.3, FB], [18, -15.5, 2.3, FB]];
+  return (
+    <g>
+      <path d="M0,-33 L-11,-24 M0,-33 L11,-24 M-11,-24 L-18,-15.5 M-11,-24 L-4,-15.5 M11,-24 L4,-15.5 M11,-24 L18,-15.5" fill="none" className={M} strokeWidth={1.8} strokeLinecap="round" />
+      {nodos.map(([x, y, r, f]) => <circle key={`${x},${y}`} cx={x} cy={y} r={r} className={`${f} ${M}`} strokeWidth={1.6} />)}
+      <path d="M0,17 C-6,13.5 -15,13.2 -22,15 L-22,27 C-15,25.2 -6,25.5 0,29 C6,25.5 15,25.2 22,27 L22,15 C15,13.2 6,13.5 0,17 Z" className={`${FB} ${M}`} {...trazo} />
+      <path d="M0,17 L0,29" className={M} {...trazo} />
+      <path d="M-17,19 C-12,18.2 -7,18.6 -4,20 M17,19 C12,18.2 7,18.6 4,20" fill="none" className={M} strokeWidth={1.4} strokeLinecap="round" opacity={0.6} />
+    </g>
+  );
+}
+
 const EMBLEMAS: Record<string, () => ReactElement> = {
   energia: Energia, movilidad: Movilidad, politica: Politica, economia: Economia, vivienda: Vivienda,
   agricultura: Agricultura, salud: Salud, conciencia: Conciencia, seguridad: Seguridad, informatica: Informatica,
-  relaciones: Relaciones,
+  relaciones: Relaciones, educacion: Educacion,
 };
 
 /** The emblem of an area, filling its (square) box. The word is not here: it is written on top, in HTML. */

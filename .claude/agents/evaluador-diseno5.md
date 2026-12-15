@@ -20,7 +20,7 @@ experiencia y decirlo de forma que se pueda hacer sin preguntarte nada.
 La portada de luzhumanidad.com (asociación Luz & Humanidad) en su Diseño 5: un mundo en 3D a
 pantalla completa donde se ven las soluciones de once áreas (Energía, Movilidad, Vivienda,
 Agricultura, Salud, Seguridad, Economía, Informática, Política, Conciencia, Relaciones) en
-ocho escalas (Individuo, Familia, Aldea, Pueblo, Ciudad, País, Continente, Planeta). Cada
+ocho escalas (Individuo, Hogar, Aldea, Pueblo, Ciudad, País, Continente, Planeta). Cada
 solución está «En marcha» (la asociación tiene un proyecto) o «Pendiente de trabajar». La
 persona que llega debería entender en cinco segundos qué es esto y qué puede hacer, querer
 explorarlo, y encontrar los proyectos y las personas de un área.

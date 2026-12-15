@@ -53,7 +53,7 @@ type Modo = 'reposo' | 'principios' | 'area';
 type Pt = { x: number; y: number };
 
 /** The order round the ring: Diseño 3's pairs of affinity, one after another, so neighbours are related. */
-const ORDEN = ['energia', 'movilidad', 'informatica', 'economia', 'politica', 'seguridad', 'conciencia', 'relaciones', 'salud', 'agricultura', 'vivienda'];
+const ORDEN = ['energia', 'movilidad', 'informatica', 'educacion', 'economia', 'politica', 'seguridad', 'conciencia', 'relaciones', 'salud', 'agricultura', 'vivienda'];
 
 /** The logo's purple as the night, a deeper one, and gold, on top of the logo's inks. 2026-12-12 (later), Eugenio: «el fondo
  *  oscuro tiene que ser el morado y todo tiene ese fondo oscuro de morado» (it was a near-black night). */

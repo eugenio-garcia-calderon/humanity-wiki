@@ -14245,3 +14245,48 @@ personas… van apareciendo ramas… energía… movilidad… economía… comun
 - **Server**: `comprar` (simulated euro payment, adds the first year's production), `excedente` (production → points), `intercambiar` (points → production, +10 %), offers now of production for points; time-bank routes removed (`red_tiempo` stays, unused). All exercised against the scratch DB.
 - **Page**: `src/pages/RedIntercambio.tsx` rewritten; blocks `Animacion`, `Comprar`, `Vender`, `Cartera` (floating wallet + pilot note), `Proveedores`, `Valor` inside collapsibles. Site menu and top banner removed for this page (`CON_BARRA`, `PILOTOS` in `SubpaginaSitio.tsx`).
 - **Design evaluator**: `.claude/agents/evaluador-red.md` (blind, judges screenshots against a neobank bar). Round 1: 5,9/10; round 2 after its fixes: 6,9/10. Applied after round 2: «Tu producción de este año» with the energy row explained, clearer block names, wallet labels, pilot note inside the wallet pill on phones, no broken prices. Not applied: one segmented control for the three selling blocks, and a bottom sheet per surplus row.
+
+## 2026-12-15 · Diseño 5: knowledge in three levels, «Hogar», the Educación area and the «Red de Conocimiento Ordenado»
+
+Eugenio, 02:00: «En cada una de las escalas tiene que haber una parte pedagógica… no solo de proyectos, sino conocimiento
+esencial de ese tema a esa escala… En vez de familia, llámalo hogar… lo básico… lo avanzado (10 veces mayor)… maestra…
+Esos 3 niveles tienen que estar en todas las áreas… divídelo en agentes… empieza por una, por ejemplo la de Aldea…
+energía en la aldea y política en la aldea. Lo esencial, lo profundo y la maestría.» 02:13: «Todo esto también tiene
+que estar integrado en un proyecto que sea de educación y que esté en todas las escalas… "Red de Conocimiento
+Ordenado"… en el área de innovación en educación. Si ese área todavía no existe, crea ese área.» 09:59: «Ese mensaje de
+abajo a la izquierda, quítalo… la rueda de la derecha… quita el fondo morado y deja solo morado los pequeños
+circulitos… dale más protagonismo a la elección de individuo, familia, aldea, pueblo… centrado».
+
+- **Knowledge per scale and area** (`disenoCinco/saber.ts`, `Saber.tsx`, texts in `disenoCinco/saber/<escala>/<area>/<nivel>.md`):
+  - Three levels: Esencial (anyone), Profundo (whoever runs the project), Maestría (whoever designs the models). Each
+    text has the same nine sections: why it matters, how it works, how it evolved, the challenges, what works in the
+    world, a real example, Spain, «Para decidir bien» and numbered sources; every figure carries its `[n]`.
+  - The aldea's example is **Lakabe** (Navarra), as Spain will be the country's.
+  - Written now: **Energía en la aldea** and **Política en la aldea**, level Esencial (≈ 1.600 words each, 15 and 23
+    sources, every citation matched to its source and every source cited). Profundo and Maestría show «en preparación».
+  - The panel of an area starts with «Aprender»: the three levels with their reading time. The reader takes the map's
+    place (the map stays mounted and hidden, its render loop stops), with an index, level tabs, cards for the real case,
+    Spain and the decisions, sources with anchors, and «Siguiente nivel». Its address is `?diseno=5&saber=aldea/energia/esencial`,
+    so a level can be shared and «back» closes it. Each text is its own chunk (≈ 6 kB gzip), fetched when its area opens.
+  - Agents `redactor-saber` and `verificador-saber` (`.claude/agents/`) define how the remaining texts are written and
+    checked. The two writers launched tonight were stopped without leaving text; the two Esencial texts were written
+    and checked against their sources in the main session.
+- **«Familia» is «Hogar»** in Diseño 5 (scale id `hogar`; `?saber=familia/…` still opens it): menu, texts, solutions and
+  the 3D labels. The other pages with their own scale lists (Sociedad, Economía pública) are unchanged.
+- **Educación, a twelfth area** (migration 0275): sector «Innovación en Educación» after «Innovación en Cultura», which
+  loses the area Educación and the icon «Educación» (now «Cultura»); «Cursos Instaladores Solares» and «Divulgación en
+  Colegios» move with their area. Project **Red de Conocimiento Ordenado** (`/red-conocimiento-ordenado`, En curso,
+  2026) with a page explaining the network and links to both texts. Key `educacion` in every design (orange in Diseños
+  1–2, a book under three levels of nodes in Diseños 3–5); Diseño 4 has twelve circles.
+- **Educación in every Diseño 5 scale**, the project first: new pieces for its label (books on the individual's ring,
+  now 11 places; a study corner in the home; a library on the planet), and the school-type solutions moved from
+  Conciencia (aldea school and library, town school, university, public education, student exchange). Conciencia got
+  «Espacios de silencio» (país) and «Diálogo entre tradiciones» (continente), each with a dome. Its panel lists what the
+  network already holds.
+- **Layout**: the scale menu is centred over the whole screen and larger (number, name and people on every computer);
+  the scale card at the bottom left is gone (its legend is under the circle of areas; phones keep a «Elegir un área»
+  button); the circle of areas has no purple panel: the sky goes on under it, with a soft halo, deeper gold lines and
+  night-purple words (light ones on the planet's black sky).
+- Checked: `tsc`, `build`, the migration twice on stub tables, the parser on both texts, and the capture script (now
+  also the reader, its real case, its decisions, «back» and Educación) at 1440 and 390 px: 12 of 12 labels, no overlap
+  except one on the phone's half-height map with Educación open.
