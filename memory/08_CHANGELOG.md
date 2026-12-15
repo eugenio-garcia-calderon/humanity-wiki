@@ -14475,3 +14475,21 @@ papel necesario.»
   its mission.
 - A mission lists its papers (`FilaPapel.tsx`) with upload, draft and download in place; uploading the last missing paper
   ticks the mission. A card in the album shows and changes its mission.
+## 2026-12-15 (13:34) · Diseño 5: the Russian doll at one scale
+Eugenio: «las aldeas no están proporcionalmente a escala con las casas… cuando pinchas en aldea, se ven ahí los hogares
+alrededor, pero luego hay otros hogares ahí en el centro… que esté toda a la misma escala».
+- The copies stand at their real size against the scene round them (a house the size of the centre's buildings, a
+  person the size of its people): hogar 4 individuos (0.8), aldea **7 hogares** (0.4; «siete hogares forman la
+  aldea»), pueblo **10 aldeas** (1; «diez aldeas forman el pueblo»), ciudad 8 pueblos (1). Each copy keeps only its
+  own place (no second island, no ring of pines). The ones behind are seen in the background; those in front are cut
+  by the bottom of the screen.
+- The centre no longer repeats what the copies are: the aldea loses «los nidos» (its homes are the hogares round it),
+  the town its houses (its neighbourhoods are the aldeas: the square, the town hall and the services stay), the city
+  its residential blocks and «Barrios verdes» (the downtown and the institutions stay). A scene drawn as a copy keeps
+  them, since its own ring is not drawn there.
+- Labels of the pieces the copies now are (Los nidos, Comunidad energética, Barrio orgánico, Barrios verdes, the
+  country's capital) stand on the nearest copy, and choosing their area lights the whole ring.
+- Country and continent: no ring. The country's cities are copies of the city, standing where its city clusters
+  stood; the continent's countries are copies of the country (with their border, cities, mountains and forests)
+  standing on its capitals, round a core with the continental institutions, the central capital and the superred.
+- Energía en la aldea: electricity and heat now run to each of the seven hogares.

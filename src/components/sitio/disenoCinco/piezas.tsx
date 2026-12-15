@@ -53,6 +53,8 @@ export const ContextoMapa = createContext<Ctx | null>(null);
 export const EnMiniatura = createContext(false);
 /** How much wider the main ground is than its scene, to make room for the ring of smaller scales around it. */
 export const Ampliar = createContext(0);
+/** Inside a doll: the radius of the place that is kept (its plot is drawn to that size). */
+export const Recorte = createContext(Infinity);
 
 /** A clickable piece: hover outline, its area on click, and the point where a label may stand (its top). */
 export function Punto({ id, en, alto = 5, marca, marcaEn, fijo, normal, etiqueta, children }: {
@@ -205,9 +207,9 @@ function texturaNube() {
 
 // ── Ground ──
 export function Isla({ radio, alto = 5 }: { radio: number; alto?: number }) {
-  const mini = useContext(EnMiniatura);
+  const mini = useContext(EnMiniatura), recorte = useContext(Recorte);
   radio += useContext(Ampliar);
-  if (mini) return <Parcela radio={radio} />;
+  if (mini) return <Parcela radio={Math.min(radio, recorte)} />;
   return (
     <group>
       <mesh position={[0, -alto / 2 - 0.01, 0]} receiveShadow castShadow material={matGrano(COLORES.tierra, 3, 11)}>
