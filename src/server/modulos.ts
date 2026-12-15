@@ -112,6 +112,7 @@ import { registrarExpedienteAeromovil } from './aeromovilExpediente.js';
 import { registerConcienciaRoutes } from './conciencia.js';
 import { registrarPiramides } from './piramides.js';
 import { registrarAlberche } from './alberche.js';
+import { registrarUtilidadPublica } from './utilidadPublica.js';
 import { registerBuzonProyectosRoutes } from './buzonProyectos.js';
 import { registerPersonasRoutes } from './personas.js';
 import { registerGuardarRoutes } from './guardar.js';
@@ -540,6 +541,12 @@ export const MODULOS: Modulo[] = [
     montar: (app, db) => registrarAlberche(app, db),
     nota: 'Proyecto Alberche (2026-12-13, luzhumanidad.com/alberche): guardar las notas compartidas del mapa de la finca (puntos, '
         + 'notas de cada parcela, estado de cada documento) en `config.alberche` de su página. Quien puede editar la página.',
+  },
+  {
+    nombre: 'utilidadPublica',
+    montar: (app, db) => registrarUtilidadPublica(app, db),
+    nota: 'La gincana de María Roca (2026-12-15, humanity.wiki/utilidad-publica): misiones, papeles y borradores para pedir la '
+        + 'utilidad pública. Entra quien sabe el código (hash en `up_ajustes`, frenado por IP) o un admin; archivos privados. Rutas `/api/utilidad-publica/…`.',
   },
   // EL ÚLTIMO A PROPÓSITO: su ampliación de la página tiene que pasar después de la
   // ficha de producto y de las valoraciones, que en un escaparate no aplican.

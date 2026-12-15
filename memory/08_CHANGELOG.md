@@ -14367,3 +14367,26 @@ red de intercambio esté en todas las escalas. Dentro del área de economía.»
 - New sections: «Nuestros socios productores» (Comunidad Solar 4,8 ★, 409 Google reviews, consulted 15-12-2026) and
   «Proyectos cerrados» (Hidroeléctrica del Pisuerga, Villalbilla, 17 funded SolarCrowd loans).
 - Vivienda card uses the Oasis del Jarama photo.
+## 2026-12-15 (12:43) · humanity.wiki/utilidad-publica — «La gincana de María Roca»
+
+Eugenio: «créame una web en humanity.wiki que sea utilidad pública, que solo se pueda acceder con un código… la
+documentación que tenemos ya, la documentación que nos hace falta, las tareas pendientes… subir documentos, hacer checks…
+añadir nuevas tareas… el calendario… presentarlo antes de marzo… redacta los documentos que tienen que ir firmados… como
+un videojuego… la gincana de María Roca… un caminito… Pon una tarea pendiente que sea pedir… el cierre de 2025 a la
+gestora contable llamada DHA.»
+
+- New standalone page `/utilidad-publica` (outside the Layout), `src/pages/UtilidadPublica.tsx` + `src/components/utilidadPublica/`.
+  Entry by access code; scoreboard (level, XP bar), four counters (days to 26/02/2027, pending missions, missing papers,
+  late missions), a winding SVG path of seven phases with María's marker, tabs Misiones / Papeles / Calendario / Lo que queda,
+  +XP toasts and a «phase cleared» screen.
+- Server `src/server/utilidadPublica.ts` (registered in `modulos.ts`): `/api/utilidad-publica/…` — acceso, entrar, salir,
+  codigo (admin only), estado, tareas (create / edit / tick / archive), documentos (create slot, raw upload to private
+  storage, download, state, bin, restore, definitive delete, detach file). `X-Robots-Tag: noindex` and `no-store` on all.
+- `drizzle/0278_utilidad_publica.sql`: `up_ajustes`, `up_sesiones`, `up_tareas`, `up_documentos`, seeded with 35 missions
+  (the DHA 2025 closing request due 18/12/2026) and 26 paper slots. Tested twice on a scratch Postgres 16.
+- `src/server/utilidadPublicaBorradores.ts`: eight drafts to sign (application with justification report, board minutes,
+  notice and minutes of the 11/02/2027 Assembly, three certificates, president's declaration on Comunidad Solar).
+  Viewable, printable and downloadable as Word (.doc). ID numbers are blanks to fill by hand, never in the repo.
+- Verified locally: every route over HTTP against the scratch DB (wrong code → 403, 5th wrong try → 429 even with the
+  right code, session cookie HttpOnly/SameSite=Strict on the API path, upload/download/bin/restore, no access after
+  «Salir»), screenshots at 1280 and 390. Not verified: production, the installed app, the code set in production.
