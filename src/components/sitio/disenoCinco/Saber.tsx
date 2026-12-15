@@ -41,8 +41,10 @@ export function useDocumentos(escala: IdEscala, area: IdArea | null) {
 }
 
 // ── In the panel ──
-export function BloqueAprender({ escala, area, docs, abrir, abrirOtro }: {
+export function BloqueAprender({ escala, area, docs, abrir, abrirOtro, abierto = false }: {
   escala: IdEscala; area: IdArea; docs: Partial<Record<Nivel, Documento>>; abrir: (n: Nivel) => void;
+  /** Open from the start: chosen in an area's diagram, the levels are what was asked for. */
+  abierto?: boolean;
   /** Opens another scale and area's Esencial: Educación lists everything the network already has. */
   abrirOtro: (e: IdEscala, a: IdArea) => void;
 }) {
@@ -86,7 +88,7 @@ export function BloqueAprender({ escala, area, docs, abrir, abrirOtro }: {
   // 2026-12-15 (11:39), Eugenio: «llamarlo aprendizajes… que sea un botón colapsado, que no indique los niveles de
   // aprendizaje, sino que sea como un llamado… y ahí te dice los niveles». Closed, one call; open, the three levels.
   return (
-    <Desplegable icono={<BookOpen className="h-5 w-5" />} titulo="Aprendizajes" texto={`Lo que hay que saber de ${titulo.charAt(0).toLowerCase() + titulo.slice(1)} para decidir bien`}>
+    <Desplegable inicial={abierto} icono={<BookOpen className="h-5 w-5" />} titulo="Aprendizajes" texto={`Lo que hay que saber de ${titulo.charAt(0).toLowerCase() + titulo.slice(1)} para decidir bien`}>
       <ul className="grid gap-px bg-white/10">
         {NIVELES.map(n => {
           const d = docs[n.id];
@@ -126,13 +128,13 @@ export function Desplegable({ icono, titulo, texto, children, inicial = false }:
   const [abierto, setAbierto] = useState(inicial);
   const id = useId();
   return (
-    <section className="mt-5 overflow-hidden rounded-3xl bg-[var(--noche)] text-white shadow-[0_10px_30px_-12px_rgb(30_22_62/0.6)]">
+    <section className="mt-4 overflow-hidden rounded-2xl bg-[var(--noche)] text-white shadow-[0_10px_30px_-12px_rgb(30_22_62/0.6)]">
       <button type="button" onClick={() => setAbierto(a => !a)} aria-expanded={abierto} aria-controls={id} data-desplegable={titulo}
-        className="group flex min-h-[64px] w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-[rgb(60_46_118)] sm:px-5">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[rgb(252_228_56)] text-[rgb(30_24_60)]">{icono}</span>
+        className="group flex min-h-[52px] w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-[rgb(60_46_118)] sm:px-4">
+        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[rgb(252_228_56)] text-[rgb(30_24_60)] [&>svg]:h-4 [&>svg]:w-4">{icono}</span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[17px] font-black leading-tight">{titulo}</span>
-          <span className="mt-0.5 block text-[13px] leading-snug text-white/80">{texto}</span>
+          <span className="block text-[15px] font-black leading-tight">{titulo}</span>
+          <span className="mt-0.5 block text-[12px] leading-snug text-white/80">{texto}</span>
         </span>
         <ChevronDown className={`h-5 w-5 shrink-0 text-white/70 transition-transform ${abierto ? 'rotate-180' : ''}`} />
       </button>

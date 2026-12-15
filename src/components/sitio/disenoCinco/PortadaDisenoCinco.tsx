@@ -1,10 +1,11 @@
 import { memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { CameraControls, CameraControlsImpl, Environment, Lightformer, Line } from '@react-three/drei';
 import { EffectComposer, N8AO, Outline, Selection, ToneMapping } from '@react-three/postprocessing';
 import { ToneMappingMode } from 'postprocessing';
 import * as THREE from 'three';
-import { ArrowLeft, ArrowUp, ArrowUpRight, Check, Clock, Hand, Home as Casa, MapPin, Minus, Plus, Users } from 'lucide-react';
+import { ArrowLeft, ArrowUp, ArrowUpRight, Check, Clock, Home as Casa, MapPin, Minus, Plus, Users } from 'lucide-react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { CONTENIDO, ESCALAS, NOMBRE_AREA, ORDEN_AREAS, areasDePieza, type IdArea, type IdEscala } from './escalas';
 import { esNivel, nivelesDe, type Nivel } from './saber';
@@ -179,7 +180,7 @@ function Camara({ escala, mando, enfoque }: { escala: IdEscala; mando: React.Mut
  *  colour of what runs through it, its dashes moving the way it runs. Drawn only in the system's mode. */
 function Flujos({ sistema, escala }: { sistema: Sistema; escala: IdEscala }) {
   const lineas = useRef<Array<{ material: { dashOffset: number } } | null>>([]);
-  const curvas = useMemo(() => sistema.flujos.flatMap(f => (f.a === 'hogares' ? sitiosDe(escala) : [f.a]).map(a => ({ ...f, a }))).map(f => {
+  const curvas = useMemo(() => sistema.flujos.flatMap(f => (f.a === 'hogares' ? sitiosDe(escala) : [sistema.lugares[f.a].en]).map(a => ({ tipo: f.tipo, de: sistema.lugares[f.de].en, a }))).map(f => {
     const [x1, z1] = f.de, [x2, z2] = f.a, d = Math.hypot(x2 - x1, z2 - z1);
     const c = new THREE.QuadraticBezierCurve3(new THREE.Vector3(x1, 1.4, z1), new THREE.Vector3((x1 + x2) / 2, 2.6 + d * 0.24, (z1 + z2) / 2), new THREE.Vector3(x2, 1.4, z2));
     return { puntos: c.getPoints(40), color: FLUJOS[f.tipo].color };
@@ -372,6 +373,13 @@ function ColocarEtiquetas({ claves, anclas, posiciones, etiquetas, lineas, aviso
   return null;
 }
 
+/** The slot in the site's bar where the scale menu goes on a computer (`CabeceraSitio`, 2026-12-15, 13:39). */
+function useRanuraBarra(ancho: boolean) {
+  const [el, setEl] = useState<HTMLElement | null>(null);
+  useEffect(() => { setEl(ancho ? document.querySelector<HTMLElement>('[data-ranura-barra]') : null); }, [ancho]);
+  return el;
+}
+
 function useEnPantalla(ref: React.RefObject<HTMLElement | null>) {
   const [si, setSi] = useState(false);
   useEffect(() => {
@@ -441,7 +449,6 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
   const lineas = useRef<Record<string, SVGGElement | null>>({});
   const aviso = useRef<HTMLDivElement>(null);
   const obstaculos = useRef<Array<HTMLElement | null>>([]);
-  const [tocado, setTocado] = useState(false);
   const caja = useRef<HTMLElement>(null);
   const columna = useRef<HTMLElement>(null);
   const bajo = useRef<HTMLDivElement>(null);
@@ -488,20 +495,19 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
   const anclasEtiquetas = useMemo<Record<string, string[] | undefined>>(() => (sistema ? Object.fromEntries(sistema.componentes.map(c => [`c:${c.pieza}`, [c.pieza]])) : anclas), [sistema, anclas]);
   const resaltar = useMemo(() => (sistema ? new Set(sistema.componentes.map(c => c.pieza)) : null), [sistema]);
   /** A component's name on the map: its piece is chosen (the panel opens «Sistemas» on it) and the area stays. */
-  const elegirComponente = (id: string) => { setTocado(true); setPieza(p => (p === id ? null : id)); };
+  const elegirComponente = (id: string) => { setPieza(p => (p === id ? null : id)); };
   const elegir = useCallback((id: string) => {
-    setTocado(true);
-    setPieza(id);
+        setPieza(id);
     const suyas = areasDePieza(escala, id);
     setArea(a => (a && suyas.includes(a) ? a : suyas[0] || null));
   }, [escala]);
   const elegirArea = (a: IdArea | null) => {
-    setTocado(true); setArea(a); setPieza(null); setEncima(null); setAreaEncima(null);
+    setArea(a); setPieza(null); setEncima(null); setAreaEncima(null);
     // On a phone the circle is under the map: when an area is chosen there, the map comes back into view so the lit
     // pieces are seen above the sheet.
     if (a && !ancho && caja.current && caja.current.getBoundingClientRect().top < -40) caja.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
-  const irA = (e: IdEscala) => { setTocado(true); if (e !== escala) posiciones.current.clear(); setEscala(e); setPieza(null); setEncima(null); setAreaEncima(null); };
+  const irA = (e: IdEscala) => { if (e !== escala) posiciones.current.clear(); setEscala(e); setPieza(null); setEncima(null); setAreaEncima(null); };
   useEffect(() => {
     if (!area) return;
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { setArea(null); setPieza(null); } };
@@ -571,8 +577,7 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
     const q = new URLSearchParams(params); q.set('diseno', '5'); q.set('saber', `${e}/${a}/${n}`);
     if (e !== escala) { posiciones.current.clear(); setEscala(e); }
     if (a !== area) setArea(a);
-    setTocado(true);
-    setParams(q, { state: { saber: true } });
+        setParams(q, { state: { saber: true } });
   };
   const cambiarNivel = (n: Nivel) => {
     const q = new URLSearchParams(params); q.set('saber', `${escala}/${area}/${n}`);
@@ -595,8 +600,37 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
   const columnaContenido = area
     ? <Panel {...{ escala, area, pieza, cargando, proyectosDe, enlaceProyecto, enlacePersona, personas, sistema }} participa={participa || null} raizId={raizId || null}
         aprender={<BloqueAprender escala={escala} area={area} docs={docs} abrir={n => abrir(n)} abrirOtro={(e, a) => abrir('esencial', e, a)} />}
-        volver={() => elegirArea(null)} elegir={elegir} subir={siguiente ? () => irA(siguiente.id) : null} siguiente={siguiente?.nombre || null} />
+        volver={() => elegirArea(null)} elegir={elegir} elegirPieza={id => { setPieza(id); }} subir={siguiente ? () => irA(siguiente.id) : null} siguiente={siguiente?.nombre || null} />
     : <CirculoAreas escala={escala} elegir={a => elegirArea(a)} logo={imagenLogo} marca={marca || ''} oscuro={!!VISTA[escala].espacio && ancho} />;
+
+  const menuEscalas = (enBarra: boolean) => (
+    <nav ref={el => { obstaculos.current[2] = el; }} aria-label="Escala" className={enBarra ? 'flex min-w-0 justify-center' : 'absolute inset-x-0 top-0 z-50 flex justify-center px-3 pt-3 sm:px-5 sm:pt-4'}>
+      <div className="relative max-w-full">
+      <ol ref={menu} onScroll={medirMenu} className={`flex max-w-full overflow-x-auto [scrollbar-width:none] ${enBarra ? 'gap-0.5 rounded-2xl bg-[rgb(252_251_252/0.9)] p-1 ring-1 ring-[rgb(91_70_170/0.12)]' : 'gap-1 rounded-2xl bg-[rgb(252_251_252)] p-1.5 shadow-[0_10px_30px_-10px_rgb(30_22_62/0.45)] ring-1 ring-[rgb(91_70_170/0.12)] lg:gap-1.5 lg:rounded-[22px] lg:p-2'}`}>
+        {ESCALAS.map(e => {
+          const act = e.id === escala;
+          return (
+            <li key={e.id} className="shrink-0">
+              <button type="button" onClick={() => irA(e.id)} aria-current={act ? 'page' : undefined} aria-label={e.nombre}
+                title={`${e.nombre} · ${e.personas}`}
+                style={act ? ({ '--icono-relleno': '#fff' } as CSSProperties) : undefined}
+                // In the bar the menu has the room left between the logo and the actions: measured in production,
+                // 683 px of a 1280-px window against 889 for the whole menu. So from 1500 px it is whole; from 1280
+                // a size smaller; below that only the chosen scale keeps its name, the others their icon (and title).
+                className={`flex items-center leading-none transition-colors ${enBarra ? 'min-h-[36px] gap-1 rounded-xl px-2 min-[1280px]:px-1.5 min-[1500px]:gap-1.5 min-[1500px]:px-3' : 'min-h-[44px] gap-1.5 rounded-xl px-2.5 lg:min-h-[50px] lg:gap-2 lg:rounded-2xl lg:px-4 2xl:px-5'} ${act ? 'bg-[rgb(46_34_92)] text-white shadow-md' : 'text-[rgb(46_34_92)] hover:bg-[rgb(242_238_250)]'}`}>
+                <IconoEscala escala={e.id} className={`shrink-0 -translate-y-px ${enBarra ? 'h-[17px] w-[17px] min-[1500px]:h-[19px] min-[1500px]:w-[19px]' : 'h-[18px] w-[18px] lg:h-[22px] lg:w-[22px]'} ${act ? 'text-[rgb(252_228_56)]' : ''}`} />
+                <span className={`font-black ${enBarra ? `text-[12.5px] min-[1500px]:text-[14px] ${act ? '' : 'hidden min-[1280px]:inline'}` : 'text-[13px] sm:text-sm lg:text-[17px]'}`}>{e.nombre}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+      {masMenu.izq && <span aria-hidden className="pointer-events-none absolute inset-y-0 left-0 flex w-[52px] items-center rounded-l-2xl bg-[linear-gradient(to_right,rgb(252_251_252)_28px,rgb(252_251_252/0))] pl-2 text-lg font-black text-[rgb(49_65_88)]">‹</span>}
+      {masMenu.der && <span aria-hidden className="pointer-events-none absolute inset-y-0 right-0 flex w-[52px] items-center justify-end rounded-r-2xl bg-[linear-gradient(to_left,rgb(252_251_252)_28px,rgb(252_251_252/0))] pr-2 text-lg font-black text-[rgb(49_65_88)]">›</span>}
+      </div>
+    </nav>
+  );
+  const ranuraBarra = useRanuraBarra(ancho);
 
   return (
     <div ref={raiz} data-diseno="5" style={{ ...NOCHE, marginTop: subir ? -subir : undefined }}>
@@ -690,30 +724,11 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
         )}
 
         {/* THE SCALES: the menu along the top. 2026-12-15 (09:59), Eugenio: «dale más protagonismo a la elección de
-            individuo, familia, aldea, pueblo. Eso puede estar centrado en vez de en un lateral izquierdo y que eso
-            afecte tanto al mapa como a los círculos de la derecha»: centred over the whole screen, map and column. */}
-        <nav ref={el => { obstaculos.current[2] = el; }} aria-label="Escala" className="absolute inset-x-0 top-0 z-50 flex justify-center px-3 pt-3 sm:px-5 sm:pt-4">
-          <div className="relative max-w-full">
-          <ol ref={menu} onScroll={medirMenu} className="flex max-w-full gap-1 overflow-x-auto rounded-2xl bg-[rgb(252_251_252)] p-1.5 shadow-[0_10px_30px_-10px_rgb(30_22_62/0.45)] ring-1 ring-[rgb(91_70_170/0.12)] [scrollbar-width:none] lg:gap-1.5 lg:rounded-[22px] lg:p-2">
-            {ESCALAS.map(e => {
-              const act = e.id === escala;
-              return (
-                <li key={e.id} className="shrink-0">
-                  <button type="button" onClick={() => irA(e.id)} aria-current={act ? 'page' : undefined}
-                    title={`${e.nombre} · ${e.personas}`}
-                    style={act ? ({ '--icono-relleno': '#fff' } as CSSProperties) : undefined}
-                    className={`flex min-h-[44px] items-center gap-1.5 rounded-xl px-2.5 leading-none transition-colors lg:min-h-[50px] lg:gap-2 lg:rounded-2xl lg:px-4 2xl:px-5 ${act ? 'bg-[var(--morado)] text-white shadow-md' : 'text-[rgb(46_34_92)] hover:bg-[rgb(242_238_250)]'}`}>
-                    <IconoEscala escala={e.id} className={`h-[18px] w-[18px] shrink-0 -translate-y-px lg:h-[22px] lg:w-[22px] ${act ? 'text-[rgb(252_228_56)]' : ''}`} />
-                    <span className="text-[13px] font-black sm:text-sm lg:text-[17px]">{e.nombre}</span>
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
-          {masMenu.izq && <span aria-hidden className="pointer-events-none absolute inset-y-0 left-0 flex w-[52px] items-center rounded-l-2xl bg-[linear-gradient(to_right,rgb(252_251_252)_28px,rgb(252_251_252/0))] pl-2 text-lg font-black text-[rgb(49_65_88)]">‹</span>}
-          {masMenu.der && <span aria-hidden className="pointer-events-none absolute inset-y-0 right-0 flex w-[52px] items-center justify-end rounded-r-2xl bg-[linear-gradient(to_left,rgb(252_251_252)_28px,rgb(252_251_252/0))] pr-2 text-lg font-black text-[rgb(49_65_88)]">›</span>}
-          </div>
-        </nav>
+            individuo, familia, aldea, pueblo. Eso puede estar centrado»; and at 13:39: «quizá un poco más pequeño el
+            menú… lo puedes subir arriba del todo, y se queda todo mucho más compacto». On a computer it goes up into
+            the site's bar (`data-ranura-barra` in `CabeceraSitio`), a little smaller; on phones and tablets it stays
+            over the map. */}
+        {ranuraBarra ? createPortal(menuEscalas(true), ranuraBarra) : menuEscalas(false)}
 
         {/* 2026-12-15 (09:59), Eugenio: «ese mensaje de abajo a la izquierda, quítalo, no es necesario». The scale's card
             is gone; its legend went under the circle of areas. On phones, only the button down to the areas. */}
@@ -736,20 +751,10 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
           </div>
         )}
 
-        {/* FIRST-TIME HINT */}
-        {gl && !tocado && (
-          <div className="pointer-events-none absolute left-1/2 top-24 z-30 -translate-x-1/2 lg:top-[100px]" style={ancho ? { left: `calc((100% - ${colW}px) / 2)` } : undefined}>
-            <p className="flex max-w-[calc(100vw-32px)] items-center gap-2 rounded-full bg-[var(--morado)]/90 px-4 py-2 text-left text-[13px] font-black text-white shadow-xl sm:whitespace-nowrap sm:text-sm">
-              <Hand className="h-4 w-4 shrink-0 text-[var(--amarillo)]" />
-              {tactil ? 'Toca un nombre para ver sus soluciones' : 'Pulsa un nombre o un objeto para ver sus soluciones'}
-            </p>
-          </div>
-        )}
-
         {/* THE RIGHT COLUMN: the circle of areas, or the chosen area */}
         {ancho && (
           <aside ref={columna} aria-label={area ? `Área de ${NOMBRE_AREA[area]}` : 'Áreas'}
-            className={`absolute bottom-3 right-3 top-[92px] z-40 w-[clamp(440px,40vw,720px)] overflow-hidden rounded-[28px] ${area ? 'bg-white shadow-2xl' : ''}`}>
+            className={`absolute bottom-3 right-3 z-40 overflow-hidden rounded-[28px] ${ranuraBarra ? 'top-3' : 'top-[92px]'} ${area ? 'w-[clamp(480px,46vw,820px)] bg-white shadow-2xl' : 'w-[clamp(440px,40vw,720px)]'}`}>
             {/* The circle fills the column and stays still (2026-12-15, 11:35: «que esté estático… que no se pueda hacer
                 scroll down»); only an open area's panel scrolls. */}
             <div className={area ? 'h-full overflow-y-auto' : 'h-full overflow-hidden [container-type:size]'}>{columnaContenido}</div>
@@ -824,12 +829,14 @@ function Insignia({ si, cargando }: { si: boolean; cargando: boolean }) {
 }
 
 // ── The chosen area, large ──
-function Panel({ escala, area, pieza, cargando, proyectosDe, enlaceProyecto, enlacePersona, personas, volver, elegir, subir, siguiente, participa, aprender, sistema, raizId }: {
+function Panel({ escala, area, pieza, cargando, proyectosDe, enlaceProyecto, enlacePersona, personas, volver, elegir, elegirPieza, subir, siguiente, participa, aprender, sistema, raizId }: {
   escala: IdEscala; area: IdArea; pieza: string | null; cargando: boolean;
   proyectosDe: (re?: RegExp) => ProyectoPortada[];
   enlaceProyecto: (p: ProyectoPortada) => string; enlacePersona: (id: string) => string;
   personas?: PersonaMapa[] | null;
   volver: () => void; elegir: (id: string) => void; subir: (() => void) | null; siguiente: string | null;
+  /** Choose a piece without leaving the area (a system's component may belong to another area, like the firewood). */
+  elegirPieza: (id: string | null) => void;
   participa: string | null;
   /** «Aprendizajes»: the three levels of knowledge of this area at this scale (2026-12-15). */
   aprender: ReactNode;
@@ -867,51 +874,44 @@ function Panel({ escala, area, pieza, cargando, proyectosDe, enlaceProyecto, enl
     </div>
   ) : null;
   const listaSoluciones = (
-    <ul className="mt-5 space-y-4">
+    <ul className="mt-4 space-y-2.5">
       {datos.soluciones.map(s => {
         const todos = proyectosDe(s.proyecto);
         const suyos = todos.filter(p => !vistos.has(p.pagina));
         suyos.forEach(p => vistos.add(p.pagina));
         const si = todos.length > 0, aqui = !!pieza && s.pieza === pieza;
         return (
-          <li key={s.titulo} className={`rounded-3xl border p-4 transition-colors sm:p-5 ${aqui ? 'border-[var(--amarillo)] bg-amber-50 ring-2 ring-[var(--amarillo)]' : si ? 'border-slate-200 bg-white' : 'border-dashed border-slate-300 bg-slate-50/70'}`}>
+          <li key={s.titulo} className={`rounded-2xl border p-3 transition-colors sm:p-3.5 ${aqui ? 'border-[var(--amarillo)] bg-amber-50 ring-2 ring-[var(--amarillo)]' : si ? 'border-slate-200 bg-white' : 'border-dashed border-slate-300 bg-slate-50/70'}`}>
             <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1.5">
-              <p className={`min-w-0 flex-1 basis-48 text-lg font-black leading-snug ${si || cargando ? 'text-slate-900' : 'text-slate-600'}`}>{s.titulo}</p>
+              <p className={`min-w-0 flex-1 basis-48 text-[15px] font-black leading-snug ${si || cargando ? 'text-slate-900' : 'text-slate-600'}`}>{s.titulo}</p>
               <Insignia si={si} cargando={cargando} />
             </div>
-            <p className="mt-1.5 text-[15px] leading-snug text-slate-600">{s.texto}</p>
+            <p className="mt-1 text-[13px] leading-snug text-slate-600">{s.texto}</p>
             {suyos.length > 0 && (
-              <ul className="mt-3 grid gap-3">
+              <ul className="mt-2 grid gap-1.5">
                 {suyos.slice(0, 3).map(p => (
                   <li key={p.pagina}>
-                    <a href={enlaceProyecto(p)} className="group block overflow-hidden rounded-2xl border border-slate-200 bg-white transition-shadow hover:shadow-lg">
+                    <a href={enlaceProyecto(p)} className="group flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white p-1.5 pr-2.5 transition-shadow hover:shadow-md">
                       {p.portada
-                        ? <img src={miniatura(p.portada, 800)} alt="" loading="lazy" className="aspect-[16/9] w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
-                        : (
-                          <span className="relative grid h-[120px] w-full place-items-center overflow-hidden bg-[var(--noche)]">
-                            <span aria-hidden className="absolute inset-0 opacity-[0.15]"><Geometria angulos={ORDEN_CIRCULO.map((_, i) => -90 + (i * 360) / ORDEN_CIRCULO.length)} /></span>
-                            <span className="luz-oro relative h-14 w-14" style={TINTAS_ORO}><EmblemaArea area={area} /></span>
-                          </span>
-                        )}
-                      <span className="flex items-center gap-2 p-3">
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-base font-black leading-snug text-[var(--morado)]">{p.titulo}</span>
-                          {p.descripcion && <span className="mt-0.5 line-clamp-2 block text-[13px] leading-snug text-slate-600">{p.descripcion}</span>}
-                        </span>
-                        <ArrowUpRight className="h-5 w-5 shrink-0 text-slate-400 transition-colors group-hover:text-[var(--morado)]" />
+                        ? <img src={miniatura(p.portada, 160)} alt="" loading="lazy" className="h-11 w-16 shrink-0 rounded-lg object-cover" />
+                        : <span className="luz-oro grid h-11 w-16 shrink-0 place-items-center rounded-lg bg-[var(--noche)]" style={TINTAS_ORO}><span className="h-7 w-7"><EmblemaArea area={area} /></span></span>}
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[14px] font-black leading-snug text-[var(--morado)]">{p.titulo}</span>
+                        {p.descripcion && <span className="line-clamp-1 block text-[12px] leading-snug text-slate-600">{p.descripcion}</span>}
                       </span>
+                      <ArrowUpRight className="h-4 w-4 shrink-0 text-slate-400 transition-colors group-hover:text-[var(--morado)]" />
                     </a>
                   </li>
                 ))}
               </ul>
             )}
             {!si && !cargando && participa && (
-              <a href={participa} className="mt-3 flex min-h-[44px] items-center justify-center rounded-xl border-[1.5px] border-[var(--morado)] px-4 text-[15px] font-black text-[var(--morado)] transition-colors hover:bg-[rgb(250_246_236)]">
+              <a href={participa} className="mt-2 flex min-h-[40px] items-center justify-center rounded-xl border-[1.5px] border-[var(--morado)] px-4 text-[14px] font-black text-[var(--morado)] transition-colors hover:bg-[rgb(250_246_236)]">
                 Quiero ayudar con esto
               </a>
             )}
             {s.pieza && !aqui && (
-              <button type="button" onClick={() => elegir(s.pieza!)} className="mt-2 inline-flex min-h-[40px] items-center gap-1 text-[13px] font-black text-[var(--morado)] hover:underline">
+              <button type="button" onClick={() => elegir(s.pieza!)} className="mt-1 inline-flex min-h-[36px] items-center gap-1 text-[12.5px] font-black text-[var(--morado)] hover:underline">
                 <MapPin className="h-4 w-4" />Señalar en el mapa
               </button>
             )}
@@ -920,24 +920,55 @@ function Panel({ escala, area, pieza, cargando, proyectosDe, enlaceProyecto, enl
       })}
     </ul>
   );
+  /** The solutions of one piece at this scale, in any of its areas, as small cards (a component's sheet). */
+  const solucionesDe = (id: string) => {
+    const lista = ORDEN_AREAS.flatMap(a => CONTENIDO[escala][a].soluciones.filter(s => s.pieza === id));
+    if (!lista.length) return null;
+    return (
+      <ul className="grid gap-2">
+        {lista.map(s => {
+          const todos = proyectosDe(s.proyecto), si = todos.length > 0;
+          return (
+            <li key={s.titulo} className="rounded-xl bg-white p-2.5 ring-1 ring-slate-200">
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <p className="text-[14px] font-black leading-snug text-slate-900">{s.titulo}</p>
+                <Insignia si={si} cargando={cargando} />
+              </div>
+              <p className="mt-0.5 text-[12.5px] leading-snug text-slate-600">{s.texto}</p>
+              {si && (
+                <ul className="mt-1.5 flex flex-wrap gap-1.5">
+                  {todos.slice(0, 3).map(p => (
+                    <li key={p.pagina}><a href={enlaceProyecto(p)} className="inline-flex items-center gap-1 rounded-full bg-[rgb(240_236_250)] px-2.5 py-1 text-[12px] font-black text-[var(--morado)] hover:bg-[rgb(228_222_246)]">{p.titulo}<ArrowUpRight className="h-3 w-3" /></a></li>
+                  ))}
+                </ul>
+              )}
+              {!si && !cargando && participa && <a href={participa} className="mt-1 inline-block text-[12px] font-black text-[var(--morado)] hover:underline">Quiero ayudar con esto</a>}
+            </li>
+          );
+        })}
+      </ul>
+    );
+  };
   const proyectosArea = [...new Map(datos.soluciones.flatMap(s => proyectosDe(s.proyecto)).map(p => [p.pagina, p])).values()];
   return (
     <div>
-      <div className="sticky top-0 z-10 flex items-center gap-3 bg-[var(--noche)] px-5 py-4 text-white sm:px-6">
-        <button type="button" onClick={volver} aria-label="Volver a las áreas" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/10 transition-colors hover:bg-white/20"><ArrowLeft className="h-5 w-5" /></button>
-        <span className="luz-oro h-12 w-12 shrink-0 rounded-full p-1 shadow-[0_0_0_1.5px_rgb(236_210_130/0.75)]" style={TINTAS_ORO}><EmblemaArea area={area} /></span>
+      {/* Compact (2026-12-15, 13:39, Eugenio: «el título de arriba de la ventana un poquito más estrecho, un poquito más
+          pequeño, para que se vea más información»; «el tamaño de la letra un poco más pequeña o más compacto»). */}
+      <div className="sticky top-0 z-10 flex items-center gap-2.5 bg-[var(--noche)] px-4 py-2 text-white sm:px-5">
+        <button type="button" onClick={volver} aria-label="Volver a las áreas" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/10 transition-colors hover:bg-white/20"><ArrowLeft className="h-4 w-4" /></button>
+        <span className="luz-oro h-9 w-9 shrink-0 rounded-full p-0.5 shadow-[0_0_0_1.5px_rgb(236_210_130/0.75)]" style={TINTAS_ORO}><EmblemaArea area={area} /></span>
         <div className="min-w-0">
-          <p className="text-[11px] font-black uppercase tracking-wider text-[var(--oro)]">{NOMBRE_AREA[area]} en {def.de}</p>
-          <h3 className="text-xl font-black leading-tight sm:text-2xl">{NOMBRE_AREA[area]}</h3>
+          <p className="text-[10px] font-black uppercase leading-tight tracking-wider text-[var(--oro)]">{NOMBRE_AREA[area]} en {def.de}</p>
+          <h3 className="text-[17px] font-black leading-tight">{NOMBRE_AREA[area]}</h3>
         </div>
       </div>
-      <div className="px-5 pb-8 pt-5 sm:px-6">
-        <p className="text-xl font-black leading-snug text-slate-900 sm:text-2xl">{datos.lema}</p>
+      <div className="px-4 pb-6 pt-3 sm:px-5">
+        <p className="text-[16px] font-black leading-snug text-slate-900 sm:text-[17px]">{datos.lema}</p>
 
         {sistema ? (
-          <PanelSistema sistema={sistema} nombre={def.de} aprender={aprender}
-            sistemas={listaSoluciones} abrirSistemas={!!pieza} personas={bloqueGente}
-            proyectos={proyectosArea} enlaceProyecto={enlaceProyecto} raizId={raizId} />
+          <PanelSistema sistema={sistema} nombre={def.de} aprender={aprender} personas={bloqueGente}
+            proyectos={proyectosArea} enlaceProyecto={enlaceProyecto} raizId={raizId}
+            pieza={pieza} elegirPieza={elegirPieza} soluciones={solucionesDe} />
         ) : (
           <>
             {aprender}

@@ -14520,6 +14520,31 @@ lo marcas como hecho.»
 - «Proyectos cerrados» is a gallery of 21 projects: Pisuerga, Torrontera I y II, Fuente Álamo I y II (from
   comunidadsolar.es/autoconsumo-remoto, «Completo»), Villalbilla and the 17 SolarCrowd loans, each with photo and figures,
   under a band: more than 7 M€ (ESTIMATE, method in `TOTALES_CERRADOS`), 3,8 MW, more than 3.500 people.
+## 2026-12-15 (13:39) · Site bar in one strip; Energía en la aldea as a circle; a compact panel
+Eugenio: «el logo, ponlo a la izquierda del todo, y lo de buscar proyectos… solo buscar… al lado de participa y
+idioma… subir el menú de individuo, hogar, aldea, pueblo arriba del todo»; «que me aparezca como un diagrama de cómo
+funciona… en forma de círculo… con varias capas»; «si pincho en leña del bosque… información sobre la leña»; «el
+tamaño de la letra un poco más pequeña o más compacto… la ventana… un poco más grande».
+- **Showcase bar** (all designs, from `sm`): logo on the left; a small «Buscar» (magnifier and word, opening the
+  search) next to Participa and the language. In the middle, a slot (`data-ranura-barra`) where Diseño 5 puts its scale
+  menu on computers (from 1024 px), a little smaller; on phones and tablets the menu stays over the map.
+- With the menu in the bar, the map's right column and the first-time hint move up to the top of the map; an open
+  area's column is wider (46 % of the screen, up to 820 px).
+- **Energía en la aldea, a circle in three layers**: in the middle what receives (the aldea: 7 hogares and the social
+  centre); round it the six components, with the flows as moving arrows (electricity, heat, firewood, backup) and
+  joined pieces side by side; outside, Aprendizajes, Proveedores, Personas, Proyectos, Vídeos and Contenido. Every
+  element opens its detail under the circle.
+- **A component's sheet** (chosen in the circle or on the map): what it is, what it receives and gives, its solutions
+  in every area of the aldea (the firewood shows «Bosque comestible» and «Buena nutrición»), and the suppliers.
+- **Compact panel** in every area: a smaller header (title 17 px), the motto at 16–17 px, solution cards at 15/13 px
+  with projects as a row (thumbnail and title) instead of large covers, the collapsible calls at 52 px.
+- Same day, after checking in production: in a 1280-px window the scale menu in the bar needed 889 px and had 683
+  («Continente» and «Planeta» were cut). Now whole from 1500 px, a size smaller from 1280 (653 px), and below 1280
+  only the chosen scale keeps its name (the others show their icon, with the name on hover).
+
+## 2026-12-15 (17:11) · Diseño 5: no first-time banner
+Eugenio: «quita el banner que pone pulsa un objeto o un nombre para ver sus soluciones». The map no longer shows it
+(nor its touch version, «Toca un nombre para ver sus soluciones»); the `tocado` state, which only fed it, is gone.
 
 ## 2026-12-15 (13:06) · humanity.wiki/contabilidad — the association's accounting programme
 
