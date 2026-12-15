@@ -34,11 +34,11 @@ function Excedente({ medida, cantidad, c }: { medida: IdMedida; cantidad: number
   };
   return (
     <li className="py-3">
-      <div className="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-2 sm:grid-cols-[auto_1fr_auto_auto]">
+      <div className="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-2">
         <IconoMedida m={medida} />
         <p className="min-w-0 font-semibold text-slate-950">{cantidadTexto(medida, cantidad)}{medida === 'kwh' && <span className="block text-xs font-normal text-slate-500">Lo que no gastes en tu factura de la luz</span>}</p>
         <p className="text-right text-[13px] text-slate-500 tabular-nums">≈ {puntos(puntosDeExcedente(medida, cantidad, a))}</p>
-        <div className="col-span-3 grid grid-cols-2 gap-2 sm:col-span-1 sm:flex">
+        <div className="col-span-3 grid grid-cols-2 gap-2">
           <Accion tono="principal" onClick={() => abrir('puntos')} className={cn('px-3 py-2 bg-violet-600 hover:bg-violet-700', modo === 'puntos' && 'ring-2 ring-violet-300')}><Coins aria-hidden className="h-4 w-4" />Pasar a puntos</Accion>
           <Accion tono="suave" onClick={() => abrir('venta')} className={cn('px-3 py-2', modo === 'venta' && 'ring-2 ring-slate-400')}><Tag aria-hidden className="h-4 w-4" />Poner a la venta</Accion>
         </div>
@@ -99,7 +99,7 @@ export function Vender({ c }: { c: Comun }) {
     ...EJEMPLOS_VENTA.map(e => ({ clave: `e${e.medida}`, medida: e.medida, cantidad: e.cantidad, precio: puntosDeIntercambio(e.medida, e.cantidad, a), titulo: e.texto, quien: e.quien, ejemplo: true })),
   ];
   return (
-    <div className="space-y-3">
+    <div className="grid items-start gap-3 xl:grid-cols-3">
       <div className="rounded-3xl bg-white px-4 py-2 sm:px-5">
         <h3 className="pt-3 text-[15px] font-semibold text-slate-950">Tu producción de este año</h3>
         <p className="text-[13px] text-slate-500">Usa lo que necesites. Lo que te sobre, pásalo a puntos al momento o ponlo a la venta para que otra persona te lo compre con sus puntos.</p>
@@ -122,7 +122,7 @@ export function Vender({ c }: { c: Comun }) {
       <div className="rounded-3xl bg-white px-4 py-4 sm:px-5">
         <h3 className="text-[15px] font-semibold text-slate-950">Del banco de la red</h3>
         <p className="text-[13px] text-slate-500">Lo que la red tiene en sus bancos, por puntos y con un {fmt(a.comision * 100)} % de comisión.</p>
-        <ul className="mt-3 grid gap-2 sm:grid-cols-3">
+        <ul className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
           {INTERCAMBIOS.map(i => {
             const x: Anuncio = { clave: `r${i.medida}`, medida: i.medida, cantidad: i.cantidad, precio: puntosDeIntercambio(i.medida, i.cantidad, a), titulo: cantidadTexto(i.medida, i.cantidad), quien: PROVEEDOR[i.proveedor]?.nombre ?? '' };
             return <TileRed key={x.clave} x={x} c={c} />;

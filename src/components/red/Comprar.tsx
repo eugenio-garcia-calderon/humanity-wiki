@@ -1,76 +1,109 @@
-import { useState } from 'react';
-import { ChevronDown, LayoutGrid, Minus, Plus, ShieldCheck } from 'lucide-react';
-import { ACTIVOS, MEDIDA, PARTICIPACIONES, PROVEEDOR, fmt, rendimiento, type Activo, type Participacion } from '../../data/redIntercambio';
+import { useEffect, useRef, useState } from 'react';
+import { Minus, Plus, ShieldCheck, X } from 'lucide-react';
+import { ANOS_PRECIO, MEDIDA, PARTICIPACIONES, PROVEEDOR, fmt, precioPorUnidad, rendimiento, type Participacion } from '../../data/redIntercambio';
 import { cn } from '../../utils/cn';
 import { comprar, type Estado } from './api';
-import { ACTIVO_ESTILO, Accion, Aviso, EnlaceLuz, Insignia, MEDIDA_ESTILO, euros } from './ui';
+import { Accion, Aviso, EnlaceLuz, euros } from './ui';
 
-// «Comprar»: participations in production communities, one per kind, priced in euros (Eugenio: «dejemos solo aquí
-// participación en comunidades de producción. Y pones ahí los iconos de todo lo que podemos producir. Alimento,
-// vivienda, energía, transporte»). Each row opens to show what it produces, who backs it, and the purchase.
+// The participations as cards (third version, 2026-12-15, Eugenio): «tarjetitas donde en cada tarjeta hay una imagen
+// del producto real… el título de lo que se está vendiendo… la participación mínima, 500 euros. Y lo que obtienes por
+// euro… el precio por litro, el precio por kilovatio hora, el precio por noche… Y luego te dice quién… quitas toda la
+// parte que no sea eso». A card holds only that; tapping it opens the details and the purchase.
 
 export type Comun = { estado: Estado; recargar: () => Promise<void>; pedirCuenta: () => void; abrirCartera: () => void };
 
-function Proveedores({ p }: { p: Participacion }) {
+/** The first provider of a participation and the person who answers for it, in one line. */
+function quien(p: Participacion) {
+  const v = PROVEEDOR[p.proveedores[0]];
+  return { v, persona: v.garante?.nombre, mas: p.proveedores.length - 1 };
+}
+/** A unit price: two decimals, three below one euro (0,067 €), without trailing zeros. */
+const precioTexto = (n: number) => `${fmt(n, n < 1 ? 3 : 2).replace(/0+$/, '').replace(/,$/, '')} €`;
+
+function Tarjeta({ p, abrir, tengo }: { p: Participacion; abrir: () => void; tengo: number }) {
+  const u = precioPorUnidad(p);
+  const q = quien(p);
   return (
-    <ul className="space-y-1.5">
-      {p.proveedores.map(id => {
-        const v = PROVEEDOR[id];
-        return (
-          <li key={id} className="text-sm text-slate-700">
-            <span className="inline-flex items-center gap-1">
-              <ShieldCheck aria-hidden className={cn('h-4 w-4', v.garante ? 'text-emerald-600' : 'text-slate-400')} />
-              Garantizado por {v.pagina ? <EnlaceLuz ruta={v.pagina}>{v.nombre}</EnlaceLuz> : <span className="font-medium text-slate-900">{v.nombre}</span>}
-            </span>
-            <span className="block pl-5 text-xs text-slate-500">{v.lugar}{v.lugar ? ' · ' : ''}{v.garante ? <>responsable: {v.garante.pagina ? <EnlaceLuz ruta={v.garante.pagina}>{v.garante.nombre}</EnlaceLuz> : v.garante.nombre}</> : 'persona responsable por confirmar'}</span>
-          </li>
-        );
-      })}
-    </ul>
+    <li className="min-w-0">
+      <Accion tono="texto" onClick={abrir} aria-label={`${p.titulo}: ${p.producto}. Mínimo ${euros(p.euros)}`}
+        className="group flex h-full w-full flex-col items-stretch justify-start gap-0 overflow-hidden rounded-3xl bg-white p-0 text-left text-slate-950 no-underline shadow-sm shadow-slate-900/5 transition-shadow hover:text-slate-950 hover:shadow-xl hover:shadow-slate-900/10">
+        <span className="relative block aspect-[4/3] overflow-hidden bg-slate-200">
+          <img src={p.imagen} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04] motion-reduce:transition-none" />
+          {tengo > 0 && <span className="absolute left-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-xs font-semibold text-violet-700">Tienes {fmt(tengo)}</span>}
+        </span>
+        <span className="flex flex-1 flex-col px-5 pb-5 pt-4">
+          <span className="text-[17px] font-semibold leading-snug">{p.titulo}</span>
+          <span className="mt-0.5 text-sm text-slate-500">{p.producto}</span>
+          <span className="mt-4 grid grid-cols-2 gap-3 border-t border-slate-100 pt-4">
+            <span><span className="block text-xs text-slate-500">Participación mínima</span><span className="text-xl font-bold tabular-nums">{euros(p.euros)}</span></span>
+            <span><span className="block text-xs text-slate-500">Te sale a</span><span className="text-xl font-bold tabular-nums">{precioTexto(u.euros)}<span className="text-sm font-semibold text-slate-500">/{u.unidad}</span></span></span>
+          </span>
+          <span className="mt-4 flex min-w-0 items-center gap-1.5 text-[13px] text-slate-600">
+            <ShieldCheck aria-hidden className={cn('h-4 w-4 shrink-0', q.v.garante ? 'text-emerald-600' : 'text-slate-400')} />
+            <span className="truncate">{q.v.nombre}{q.persona ? ` · ${q.persona}` : ''}{q.mas > 0 ? ` y ${q.mas} más` : ''}</span>
+          </span>
+        </span>
+      </Accion>
+    </li>
   );
 }
 
-function Fila({ p, c }: { p: Participacion; c: Comun }) {
-  const [abierto, setAbierto] = useState(false);
+function Detalle({ p, c, cerrar }: { p: Participacion; c: Comun; cerrar: () => void }) {
   const [n, setN] = useState(1);
   const [ocupado, setOcupado] = useState(false);
   const [msg, setMsg] = useState<{ t: string; bien: boolean } | null>(null);
+  const caja = useRef<HTMLDivElement>(null);
   const r = rendimiento(p, c.estado.ajustes);
+  const u = precioPorUnidad(p);
   const m = MEDIDA[p.produce.medida];
-  const tengo = c.estado.yo?.participaciones.find(x => x.id === p.id)?.unidades ?? 0;
-
+  useEffect(() => {
+    caja.current?.focus();
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && cerrar();
+    window.addEventListener('keydown', esc); return () => window.removeEventListener('keydown', esc);
+  }, [cerrar]);
   const pulsar = async () => {
     if (!c.estado.yo) return c.pedirCuenta();
     setOcupado(true); setMsg(null);
     const res = await comprar(p.id, n);
     setOcupado(false);
     if (!res.ok) return setMsg({ t: res.error, bien: false });
-    setMsg({ t: `Hecho. Ya tienes ${fmt(p.produce.cantidad * n)} ${m.corta} de su primer año en tu cartera.`, bien: true });
+    setMsg({ t: 'Hecho. Su producción del primer año ya está en tu cartera.', bien: true });
     await c.recargar();
   };
-
   return (
-    <li className="rounded-3xl bg-white">
-      <Accion tono="texto" aria-expanded={abierto} onClick={() => setAbierto(!abierto)}
-        className="flex w-full items-center justify-start gap-3 rounded-3xl px-4 py-3.5 text-left text-slate-950 hover:text-slate-950 sm:px-5">
-        <Insignia activo={p.activo} Icono={MEDIDA_ESTILO[p.produce.medida].Icono} />
-        <span className="min-w-0 flex-1">
-                    <span className="block text-[15px] font-semibold leading-snug"><span className="sm:hidden">{p.corto}</span><span className="hidden sm:inline">{p.nombre}</span>
-            {tengo > 0 && <span className="ml-2 whitespace-nowrap rounded-full bg-violet-50 px-2 py-0.5 align-middle text-[11px] font-semibold text-violet-700">tienes {fmt(tengo)}</span>}</span>
-          <span className="line-clamp-2 block text-[13px] font-normal text-slate-500">{p.unidad} · {fmt(p.produce.cantidad)} {m.corta}/año</span>
-        </span>
-        <span className="text-right">
-          <span className="block text-[15px] font-bold tabular-nums">{euros(p.euros)}</span>
-          <span className="block whitespace-nowrap text-[12px] font-medium text-slate-500 tabular-nums" title="Valor de lo que produce al año, a precios de hoy"><span className="hidden sm:inline">produce </span>≈ {euros(r.euros)}/año</span>
-        </span>
-        <ChevronDown aria-hidden className={cn('ml-1 h-5 w-5 shrink-0 text-slate-400 transition-transform', abierto && 'rotate-180')} />
-      </Accion>
-      {abierto && (
-        <div className="grid gap-5 border-t border-slate-100 px-4 pb-5 pt-4 sm:grid-cols-[minmax(0,1fr)_17rem] sm:px-5">
-          <div className="space-y-3 text-sm leading-relaxed text-slate-700">
-            <p>{p.descripcion} {p.uso}</p>
-            <p>Su producción vale unos <strong className="text-slate-950">{euros(r.euros)} al año</strong> a precios de hoy. Lo que no uses lo puedes cambiar por puntos en <strong className="text-slate-950">Vender</strong>.</p>
-            <div><p className="mb-1 font-semibold text-slate-950">Quién lo produce y lo garantiza</p><Proveedores p={p} /></div>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 sm:items-center sm:p-6" onMouseDown={e => e.target === e.currentTarget && cerrar()}>
+      <div ref={caja} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="red-detalle-titulo"
+        className="max-h-[calc(100dvh-2rem)] w-full max-w-3xl overflow-y-auto rounded-t-3xl bg-white outline-none sm:rounded-3xl">
+        <div className="relative aspect-[16/7] bg-slate-200">
+          <img src={p.imagen} alt="" className="h-full w-full object-cover" />
+          <Accion tono="claro" aria-label="Cerrar" onClick={cerrar} className="absolute right-3 top-3 h-10 w-10 p-0"><X className="h-5 w-5" /></Accion>
+        </div>
+        <div className="grid gap-6 p-5 sm:grid-cols-[minmax(0,1fr)_16rem] sm:p-7">
+          <div>
+            <h2 id="red-detalle-titulo" className="text-2xl font-bold tracking-tight text-slate-950">{p.titulo}</h2>
+            <p className="mt-1 text-slate-500">{p.producto}</p>
+            <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+              <div><dt className="text-slate-500">Cada participación</dt><dd className="font-semibold text-slate-950">{p.unidad} · {euros(p.euros)}</dd></div>
+              <div><dt className="text-slate-500">Produce al año</dt><dd className="font-semibold text-slate-950">{fmt(p.produce.cantidad, p.produce.cantidad % 1 ? 1 : 0)} {m.corta}</dd></div>
+              <div><dt className="text-slate-500">Te sale a</dt><dd className="font-semibold text-slate-950">{precioTexto(u.euros)}/{u.unidad}, contando {ANOS_PRECIO} años</dd></div>
+              <div><dt className="text-slate-500">Vale al año</dt><dd className="font-semibold text-slate-950">≈ {euros(r.euros)}, a precios de hoy</dd></div>
+            </dl>
+            <p className="mt-5 text-sm leading-relaxed text-slate-700">{p.descripcion} {p.uso} Lo que no uses lo puedes pasar a puntos o vender en «Vender e intercambiar».</p>
+            <h3 className="mt-5 text-sm font-semibold text-slate-950">Quién lo produce y lo garantiza</h3>
+            <ul className="mt-2 space-y-2">
+              {p.proveedores.map(id => {
+                const v = PROVEEDOR[id];
+                return (
+                  <li key={id} className="flex items-start gap-2 text-sm">
+                    <ShieldCheck aria-hidden className={cn('mt-0.5 h-4 w-4 shrink-0', v.garante ? 'text-emerald-600' : 'text-slate-400')} />
+                    <span>
+                      {v.pagina ? <EnlaceLuz ruta={v.pagina}>{v.nombre}</EnlaceLuz> : <span className="font-medium text-slate-950">{v.nombre}</span>}
+                      <span className="block text-xs text-slate-500">{v.lugar}{v.lugar ? ' · ' : ''}{v.garante ? <>responsable: {v.garante.pagina ? <EnlaceLuz ruta={v.garante.pagina}>{v.garante.nombre}</EnlaceLuz> : v.garante.nombre}</> : 'persona responsable por confirmar'}</span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
           <div className="self-start rounded-2xl bg-slate-50 p-4">
             <div className="flex items-center justify-between">
@@ -81,39 +114,25 @@ function Fila({ p, c }: { p: Participacion; c: Comun }) {
                 <Accion tono="suave" aria-label="Una más" onClick={() => setN(Math.min(20, n + 1))} className="h-8 w-8 p-0"><Plus className="h-4 w-4" /></Accion>
               </span>
             </div>
-            <p className="mt-3 flex items-baseline justify-between"><span className="text-sm text-slate-600">Total</span><span className="text-2xl font-bold tabular-nums text-slate-950">{euros(p.euros * n)}</span></p>
-            <Accion onClick={pulsar} disabled={ocupado} className="mt-3 w-full">{c.estado.yo ? 'Comprar' : 'Entrar para comprar'}</Accion>
+            <p className="mt-3 flex items-baseline justify-between"><span className="text-sm text-slate-600">Total</span><span className="text-3xl font-bold tabular-nums text-slate-950">{euros(p.euros * n)}</span></p>
+            <Accion onClick={pulsar} disabled={ocupado} className="mt-3 w-full py-3">{c.estado.yo ? `Comprar · ${euros(p.euros * n)}` : 'Entrar para comprar'}</Accion>
             <p className="mt-2 text-center text-xs text-slate-500">Pago de prueba: no se cobra nada.</p>
             <Aviso texto={msg?.t ?? null} bien={msg?.bien} />
           </div>
         </div>
-      )}
-    </li>
+      </div>
+    </div>
   );
 }
 
 export function Comprar({ c }: { c: Comun }) {
-  const [activo, setActivo] = useState<Activo | null>(null);
-  const lista = PARTICIPACIONES.filter(p => !activo || p.activo === activo);
+  const [abierta, setAbierta] = useState<Participacion | null>(null);
   return (
     <>
-      <div className="-mx-3 mb-3 flex gap-2 overflow-x-auto px-3 pb-1 sm:mx-0 sm:grid sm:grid-cols-5 sm:px-0" role="group" aria-label="Lo que producimos">
-        <Accion tono="texto" aria-pressed={!activo} onClick={() => setActivo(null)}
-          className={cn('shrink-0 rounded-full bg-white px-4 py-2 text-[13px] text-slate-800 hover:text-slate-950 sm:flex-col sm:gap-1.5 sm:rounded-2xl sm:py-3', !activo && 'bg-violet-50 text-violet-800 ring-2 ring-violet-600')}>
-          <span aria-hidden className="hidden h-11 w-11 place-items-center rounded-full bg-slate-100 text-slate-700 sm:grid"><LayoutGrid className="h-5 w-5" /></span>Todas
-        </Accion>
-        {ACTIVOS.map(a => {
-          const e = ACTIVO_ESTILO[a.id]; const on = activo === a.id;
-          return (
-            <Accion key={a.id} tono="texto" aria-pressed={on} onClick={() => setActivo(on ? null : a.id)}
-              className={cn('shrink-0 gap-2 rounded-full bg-white py-1.5 pl-1.5 pr-4 text-[13px] text-slate-800 hover:text-slate-950 sm:flex-col sm:gap-1.5 sm:rounded-2xl sm:px-1 sm:py-3', on && 'bg-violet-50 text-violet-800 ring-2 ring-violet-600')}>
-              <span aria-hidden className={cn('grid h-7 w-7 place-items-center rounded-full sm:h-11 sm:w-11', e.fondo, e.texto)}><e.Icono className="h-4 w-4 sm:h-5 sm:w-5" /></span>
-              {a.nombre}
-            </Accion>
-          );
-        })}
-      </div>
-      <ul className="space-y-2">{lista.map(p => <Fila key={p.id} p={p} c={c} />)}</ul>
+      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+        {PARTICIPACIONES.map(p => <Tarjeta key={p.id} p={p} abrir={() => setAbierta(p)} tengo={c.estado.yo?.participaciones.find(x => x.id === p.id)?.unidades ?? 0} />)}
+      </ul>
+      {abierta && <Detalle p={abierta} c={c} cerrar={() => setAbierta(null)} />}
     </>
   );
 }

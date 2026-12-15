@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Coins, Landmark, Loader2, Scale, X } from 'lucide-react';
-import { limpiarAjustes, type Ajustes } from '../data/redIntercambio';
+import { FOTOS, limpiarAjustes, type Ajustes } from '../data/redIntercambio';
 import { entrar, leerEstado, registrarse, salir, type Estado } from '../components/red/api';
-import { ComoFunciona, LoQueEntra } from '../components/red/Animacion';
+import { ComoFunciona } from '../components/red/Animacion';
 import { CarteraFlotante } from '../components/red/Cartera';
 import { Comprar, type Comun } from '../components/red/Comprar';
 import { Proveedores } from '../components/red/Proveedores';
@@ -98,7 +98,7 @@ export default function RedIntercambio() {
 
   return (
     <main className="min-h-screen bg-slate-100 pb-40">
-      <div className="mx-auto max-w-3xl px-3 sm:px-4">
+      <div className="mx-auto max-w-[1440px] px-3 sm:px-6 lg:px-10">
         <header className="flex items-center gap-3 px-1 pb-2 pt-5">
           <span aria-hidden className="grid h-10 w-10 place-items-center rounded-2xl bg-gradient-to-br from-indigo-600 to-fuchsia-500 text-white"><Coins className="h-5 w-5" /></span>
           <div className="min-w-0 flex-1 leading-tight">
@@ -108,20 +108,11 @@ export default function RedIntercambio() {
           {!estado.yo && <Accion onClick={() => setCuenta(true)} className="py-2">Entrar</Accion>}
         </header>
 
-        <p className="mt-4 px-1 text-[24px] font-bold leading-tight tracking-tight text-slate-950 sm:text-3xl">Participa en comunidades que producen alimento, vivienda, energía y transporte.</p>
-        <p className="mt-2 px-1 text-[15px] leading-relaxed text-slate-600">Compras participaciones en euros, usas lo que producen y lo que te sobra lo cambias por puntos para conseguir otras cosas de la red.</p>
-        <ul className="mt-4 flex flex-wrap gap-2 px-1 text-[13px] font-medium text-slate-800">
-          {['Luz a 0 € con tu participación solar', 'Desde 100 €', 'Lo que te sobra, en puntos'].map(t => <li key={t} className="rounded-full bg-white px-3 py-1.5">{t}</li>)}
-        </ul>
-        <Accion onClick={() => document.getElementById('comprar')?.scrollIntoView({ behavior: 'smooth' })} className="ml-1 mt-4 px-5 py-3">Ver participaciones</Accion>
+        <div id="comprar" className="scroll-mt-4"><Titulo>Participa en comunidades que producen</Titulo></div>
+        <Comprar c={c} />
 
         <Titulo>Cómo funciona</Titulo>
-        <ComoFunciona ajustes={estado.ajustes} />
-        <p className="mb-2 mt-4 px-1 text-sm font-semibold text-slate-700">Lo que entra hoy en la red</p>
-        <LoQueEntra />
-
-        <div id="comprar" className="scroll-mt-4"><Titulo>Comprar</Titulo></div>
-        <Comprar c={c} />
+        <ComoFunciona />
 
         <Titulo>Vender e intercambiar</Titulo>
         <Vender c={c} />
@@ -132,6 +123,9 @@ export default function RedIntercambio() {
           <Desplegable titulo="Lo que respalda la red" resumen="Lo que hay en los bancos y cuántos puntos se pueden vender" Icono={Scale}><Respaldo c={c} aj={aj} /></Desplegable>
           <Desplegable titulo="Para proveedores: compramos" resumen="Fincas, olivares, encinares, excedentes solares y vehículos usados" Icono={Landmark}><Proveedores c={c} /></Desplegable>
         </div>
+        <p className="mt-8 px-1 text-xs leading-relaxed text-slate-500">
+          Fotos: {FOTOS.map((f, i) => <span key={f.donde}>{i > 0 && ' · '}{f.donde}, {f.licencia === 'propia' ? f.autor : <a href={f.enlace} target="_blank" rel="noreferrer" className="underline">{f.autor}, {f.licencia}</a>}</span>)}.
+        </p>
       </div>
 
       <CarteraFlotante c={c} abierta={cartera} setAbierta={setCartera} salir={async () => { setCartera(false); await salir(); await recargar(); }} />
