@@ -136,11 +136,11 @@ export function registrarRedIntercambio(app: Express, db: any) {
     if (!(unidades >= 1 && unidades <= MAX_UNIDADES)) return err(res, 400, `Puedes comprar entre 1 y ${MAX_UNIDADES} a la vez.`);
     try {
       await cartera(db, req.user.id);
-      const produce = redondear(p.produce.cantidad * unidades);
+      const produce = p.produce ? redondear(p.produce.cantidad * unidades) : 0;
       await db.transaction(async (tx: any) => {
         await tx.execute(sql`INSERT INTO red_tenencias (user_id, producto_id, unidades) VALUES (${req.user!.id}, ${p.id}, ${unidades})
           ON CONFLICT (user_id, producto_id) DO UPDATE SET unidades = red_tenencias.unidades + EXCLUDED.unidades, updated_at = now()`);
-        await moverExistencias(tx, req.user!.id, p.produce.medida, produce);
+        if (p.produce) await moverExistencias(tx, req.user!.id, p.produce.medida, produce);
         await tx.execute(sql`INSERT INTO red_movimientos (user_id, tipo, puntos, euros, producto_id, cantidad, detalle)
           VALUES (${req.user!.id}, 'compra', 0, ${p.euros * unidades}, ${p.id}, ${unidades}, ${p.nombre})`);
       });

@@ -84,7 +84,7 @@ export function CarteraFlotante({ c, abierta, setAbierta, salir }: { c: Comun; a
                 <div className="flex items-baseline justify-between"><h3 className="text-sm font-semibold text-slate-950">Participaciones</h3><span className="text-sm font-semibold tabular-nums">{euros(valorParticipaciones)}</span></div>
                 {yo.participaciones.length === 0 ? <p className="mt-2 text-sm text-slate-500">Ninguna todavía.</p> : (
                   <ul className="mt-2 space-y-2 text-sm">
-                    {yo.participaciones.map(p => { const x = PARTICIPACION[p.id]; const e = ACTIVO_ESTILO[x.activo]; const I = MEDIDA_ESTILO[x.produce.medida].Icono; return (
+                    {yo.participaciones.map(p => { const x = PARTICIPACION[p.id]; const e = ACTIVO_ESTILO[x.activo]; const I = x.produce ? MEDIDA_ESTILO[x.produce.medida].Icono : e.Icono; return (
                       <li key={p.id} className="flex items-center gap-2">
                         <span aria-hidden className={cn('grid h-7 w-7 place-items-center rounded-full', e.fondo, e.texto)}><I className="h-3.5 w-3.5" /></span>
                         <span className="min-w-0 flex-1 text-slate-700">{x.corto} <span className="text-slate-400">× {fmt(p.unidades)}</span></span>
