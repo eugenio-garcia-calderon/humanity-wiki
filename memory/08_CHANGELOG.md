@@ -14406,3 +14406,19 @@ Eugenio: «haz que una escala esté dentro de la siguiente, como si fuese una mu
   had made a face). The reviewer's copy of the code no longer carries
   comments (one had told it the previous score).
 - `scripts/diseno5/capturar.py … --escalas`: the eight maps on a computer with their draw calls per frame.
+
+## 2026-12-15 (11:39) · Diseño 5: «Energía en la aldea» as a system, and the area's panel as a menu
+Eugenio: «cuando se pincha en energía… que la vista de la aldea se gire… que aparezcan todos los flujos de energía y los
+componentes… en el menú derecho te dice aprendizajes… sistemas… proveedores… personas… proyectos, vídeos, contenido…
+empieza con energía… Energía en la aldea.»
+- Choosing Energía in the aldea turns and brings the camera closer to the energy pieces (smoothly, and back when
+  leaving). The map stops naming the twelve areas and names what an aldea needs instead: paneles solares, baterías,
+  generador de respaldo, caldera de biomasa, calefacción sol y leña, leña del bosque (white labels with a yellow dot),
+  all of them outlined. Arcs run between the pieces, dashed and moving, coloured by what runs through them
+  (electricidad, calor, leña, respaldo), with the legend at the top of the panel.
+- The panel becomes a menu of calls that open in place: Aprendizajes, Sistemas (the solutions, opened by itself when a
+  component is chosen on the map), Proveedores (from the Red de Intercambio: Comercializadora Comunidad Solar, its
+  guarantor, and «Hazte proveedor»), Personas, Proyectos, Vídeos and Contenido (the videos and press of the area's
+  projects, from `/api/sitio/noticias`).
+- Only Energía in the aldea has a system so far (`disenoCinco/sistemas.ts`); every other area keeps its panel as it was.
+- The label layout now takes any list of keys (areas or components).

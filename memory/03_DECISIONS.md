@@ -2851,3 +2851,15 @@ la escala anterior… en el centro cosas nuevas». `disenoCinco/munecas.tsx`.
   would be slow), a yellow ring marks it on hover (the outline effect would light every copy at once, since they share
   meshes), the note says «Un hogar · entrar», and a click goes to that scale.
 - What stood at sea in the country and continent (port, boats, offshore wind, cables) follows the wider coast.
+
+### 2026-12-15 — Diseño 5: an area as a system (Energía en la aldea first)
+- **Data, not code, per system**: `disenoCinco/sistemas.ts` holds, per scale and area, the camera's focus, the
+  components (piece → name), the flows (ground points and a type) and the suppliers (ids of `PROVEEDORES` in
+  `src/data/redIntercambio.ts`). The next area is a new entry, not a new component. Flow endpoints are copied from the
+  pieces' positions in `Escenas.tsx`: if a piece moves, its flows must be moved by hand (there is no lookup by id yet).
+- **Labels by key**: `ColocarEtiquetas` takes `claves` (areas, or `c:<pieza>` for components) instead of iterating
+  `ORDEN_AREAS`, so the same overlap-free layout names the components.
+- **Camera**: a second effect in `Camara` travels to `enfoque` (scaled by the portrait factor) and back to the map's
+  view when the mode ends; it runs after the map's own reset, so it wins when the map's shape changes on a phone.
+- **Videos and press** come from `/api/sitio/noticias/:raizId` (cached 5 min, also fetched by the news section below),
+  filtered by the area's projects' urls. `raizId` is a new prop of `PortadaDisenoCinco`.
