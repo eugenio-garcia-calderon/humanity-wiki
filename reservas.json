@@ -2,12 +2,6 @@
   "reservas": [
     {
       "agente": "prog1",
-      "ruta": "drizzle/0273_red_intercambio.sql",
-      "motivo": "Red de Intercambio",
-      "desde": "2026-12-15T01:07:42.347Z"
-    },
-    {
-      "agente": "prog1",
       "ruta": "src/components/sitio/VistaProyectosSitio.tsx",
       "motivo": "Diseño 5: knowledge reader",
       "desde": "2026-12-15T01:07:58.502Z"
