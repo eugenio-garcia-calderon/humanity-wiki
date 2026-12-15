@@ -1,5 +1,5 @@
-import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { ArrowLeft, ArrowRight, BookOpen, ChevronRight, Lightbulb, ListTree, MapPin, Scale, Signpost } from 'lucide-react';
+import { Fragment, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { ArrowLeft, ArrowRight, BookOpen, ChevronDown, ChevronRight, Lightbulb, ListTree, MapPin, Scale, Signpost } from 'lucide-react';
 import { ESCALAS, NOMBRE_AREA, ORDEN_AREAS, type IdArea, type IdEscala } from './escalas';
 import { NIVELES, cargar, nivelesDe, piezas, publicados, type Bloque, type Documento, type Nivel, type Pieza, type Seccion } from './saber';
 import { EmblemaArea } from '../disenoTres/emblemas';
@@ -7,7 +7,7 @@ import { EmblemaArea } from '../disenoTres/emblemas';
 // ============================================================================
 // DISEÑO 5: THE KNOWLEDGE OF AN AREA AT A SCALE (2026-12-15, Eugenio)
 // ============================================================================
-// Two pieces: «Aprender», a block at the top of the area's panel with the three levels, and the reader, a whole page
+// Two pieces: «Aprendizajes», a call at the top of the area's panel that opens the three levels, and the reader, a whole page
 // that takes the map's place while it is open (the map stays mounted and hidden, so coming back is instant). The
 // reader is the page's URL too (`?escala=aldea&area=energia&nivel=esencial`), so a level can be shared and the
 // browser's back button closes it.
@@ -78,17 +78,15 @@ export function BloqueAprender({ escala, area, docs, abrir, abrirOtro }: {
       <div className="mt-5 flex items-start gap-3 rounded-3xl border border-dashed border-slate-300 bg-slate-50/70 p-4">
         <BookOpen className="mt-0.5 h-5 w-5 shrink-0 text-slate-400" />
         <p className="text-[14px] leading-snug text-slate-600">
-          <span className="font-black text-slate-700">Aprender · en preparación.</span> Estamos escribiendo lo esencial, lo profundo y la maestría de {titulo.charAt(0).toLowerCase() + titulo.slice(1)}.
+          <span className="font-black text-slate-700">Aprendizajes · en preparación.</span> Estamos escribiendo lo esencial, lo profundo y la maestría de {titulo.charAt(0).toLowerCase() + titulo.slice(1)}.
         </p>
       </div>
     );
   }
+  // 2026-12-15 (11:39), Eugenio: «llamarlo aprendizajes… que sea un botón colapsado, que no indique los niveles de
+  // aprendizaje, sino que sea como un llamado… y ahí te dice los niveles». Closed, one call; open, the three levels.
   return (
-    <section aria-labelledby="aprender-t" className="mt-5 overflow-hidden rounded-3xl bg-[var(--noche)] text-white shadow-[0_10px_30px_-12px_rgb(30_22_62/0.6)]">
-      <div className="px-4 pb-3 pt-4 sm:px-5">
-        <p className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-[0.16em] text-[rgb(236_210_130)]"><BookOpen className="h-4 w-4" />Aprender</p>
-        <h4 id="aprender-t" className="mt-1 text-lg font-black leading-snug">{titulo}: lo que hay que saber para decidir bien</h4>
-      </div>
+    <Desplegable icono={<BookOpen className="h-5 w-5" />} titulo="Aprendizajes" texto={`Lo que hay que saber de ${titulo.charAt(0).toLowerCase() + titulo.slice(1)} para decidir bien`}>
       <ul className="grid gap-px bg-white/10">
         {NIVELES.map(n => {
           const d = docs[n.id];
@@ -119,6 +117,26 @@ export function BloqueAprender({ escala, area, docs, abrir, abrirOtro }: {
           );
         })}
       </ul>
+    </Desplegable>
+  );
+}
+
+/** A call in night purple that opens in place: the pattern of the area's menu. */
+export function Desplegable({ icono, titulo, texto, children, inicial = false }: { icono: ReactNode; titulo: string; texto: string; children: ReactNode; inicial?: boolean }) {
+  const [abierto, setAbierto] = useState(inicial);
+  const id = useId();
+  return (
+    <section className="mt-5 overflow-hidden rounded-3xl bg-[var(--noche)] text-white shadow-[0_10px_30px_-12px_rgb(30_22_62/0.6)]">
+      <button type="button" onClick={() => setAbierto(a => !a)} aria-expanded={abierto} aria-controls={id} data-desplegable={titulo}
+        className="group flex min-h-[64px] w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-[rgb(60_46_118)] sm:px-5">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[rgb(252_228_56)] text-[rgb(30_24_60)]">{icono}</span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[17px] font-black leading-tight">{titulo}</span>
+          <span className="mt-0.5 block text-[13px] leading-snug text-white/80">{texto}</span>
+        </span>
+        <ChevronDown className={`h-5 w-5 shrink-0 text-white/70 transition-transform ${abierto ? 'rotate-180' : ''}`} />
+      </button>
+      <div id={id} hidden={!abierto} className="border-t border-white/10">{children}</div>
     </section>
   );
 }
@@ -299,7 +317,7 @@ export function Lector({ escala, area, nivel, docs, fallo, cambiar, cerrar, part
           <div className="mt-6 flex items-start gap-4 sm:gap-5">
             <span className="luz-oro hidden h-16 w-16 shrink-0 rounded-full p-1.5 shadow-[0_0_0_1.5px_rgb(236_210_130/0.75)] sm:block" style={TINTAS_ORO}><EmblemaArea area={area} /></span>
             <div className="min-w-0">
-              <p className="text-[11px] font-black uppercase tracking-[0.16em] text-[rgb(236_210_130)]">Aprender · {def.nombre} · {def.personas}</p>
+              <p className="text-[11px] font-black uppercase tracking-[0.16em] text-[rgb(236_210_130)]">Aprendizajes · {def.nombre} · {def.personas}</p>
               <h2 className="mt-1 text-[32px] font-black leading-[1.05] tracking-tight sm:text-[44px]">{titulo}</h2>
               {doc?.resumen && <p className="mt-3 max-w-3xl text-[17px] leading-snug text-[rgb(226_220_240)] sm:text-[19px]">{doc.resumen}</p>}
             </div>

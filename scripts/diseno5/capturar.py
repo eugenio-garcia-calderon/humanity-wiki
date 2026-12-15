@@ -30,7 +30,7 @@ TSX = RAIZ / 'src' / 'zz-prueba-d5.tsx'
 PUERTO = 5181
 
 PAGINA = """<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Diseño 5</title></head>
-<body class="bg-white"><div class="h-[72px] border-b bg-white"></div><div style="zoom:0.9"><div id="r" class="mx-auto max-w-[1400px] px-4"></div></div>
+<body class="bg-white"><div data-cabecera-sitio class="sticky top-0 z-40 mb-4 h-[56px] border-b bg-white"></div><div style="zoom:0.9"><div id="r" class="mx-auto max-w-[1400px] px-4"></div></div>
 <script type="module" src="/src/zz-prueba-d5.tsx"></script></body></html>"""
 CODIGO = """import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
@@ -85,6 +85,9 @@ def capturar(destino: pathlib.Path):
             if movil:
                 pg.screenshot(path=str(destino / f'{tag}-03-panel-completo.png'), full_page=True)
             # The knowledge (2026-12-15): the reader of «Energía en la aldea», its top, its real case and the way back
+            # «Aprendizajes» is a call that opens in place (2026-12-15, 11:39)
+            abre = pg.locator('[data-desplegable=Aprendizajes]').first
+            (abre.tap() if movil else abre.click()); pg.wait_for_timeout(800)
             lee = pg.locator('[data-nivel=esencial]').first
             (lee.tap() if movil else lee.click()); pg.wait_for_timeout(2500)
             pg.screenshot(path=str(destino / f'{tag}-04-lector.png'))

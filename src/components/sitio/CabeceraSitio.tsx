@@ -189,12 +189,16 @@ export default function CabeceraSitio({ raizId, ruta, simple = false, vistaInici
   // Participa, los idiomas y el puntito escondido van dentro del ☰ (`MenuMovil`). Sin eslogan en el móvil: a ese
   // ancho no se leería. Desde `sm`, la barra de siempre: buscador | marca | Participa e idiomas.
   // Y se esconde al bajar y vuelve al subir (`barraAlBajar.ts`), solo en el móvil.
+  // UN 25 % MÁS PEQUEÑA (2026-12-15, Eugenio: «haz más pequeño el menú superior de buscar proyectos, del logo, de
+  // participa. Hazlo todo un 25 % más pequeño y así ganamos un poco de margen arriba»): from `sm`, the three parts are
+  // drawn at 0.75 (`zoom`) and the bar's padding shrinks with them; the menus that open from them (results, design,
+  // languages) are drawn back at full size, so only the bar shrinks. Phones keep their one-line bar.
   if (escaparate) return (
-    <header data-cabecera-sitio data-tema={morado ? 'morado' : undefined} className={cn("sticky top-0 z-40 -mt-[18px] mb-4 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 border-b px-3 py-2 backdrop-blur transition-[transform,background-color] duration-300 [grid-template-areas:'marca_buscar_menu'] sm:-mt-5 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-x-6 sm:px-6 sm:[grid-template-areas:'buscar_marca_acciones']",
+    <header data-cabecera-sitio data-compacta="" data-tema={morado ? 'morado' : undefined} className={cn("sticky top-0 z-40 -mt-[18px] mb-4 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 border-b px-3 py-2 backdrop-blur sm:py-1.5 sm:[&>div]:[zoom:0.75] transition-[transform,background-color] duration-300 [grid-template-areas:'marca_buscar_menu'] sm:-mt-5 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-x-6 sm:px-6 sm:[grid-template-areas:'buscar_marca_acciones']",
       morado ? 'border-white/10 bg-[rgb(46_34_92)]/95' : 'border-slate-100 bg-white/95',
       oculta && 'max-sm:-translate-y-full')}
       style={{ width: '100vw', marginLeft: 'calc(50% - 50vw)' }}>
-      <style>{'html { overflow-x: clip; }'}</style>
+      <style>{'html { overflow-x: clip; } @media (min-width: 640px) { [data-cabecera-sitio][data-compacta] :is([data-resultados-barra], [role=menu], ul.absolute) { zoom: 1.3334; } }'}</style>
       <div className="min-w-0 [grid-area:buscar]"><BuscarBarra raizId={raizId} enLinea ancha /></div>
       {/* La marca y el eslogan del mismo ancho que el nombre (2026-11-06, Eugenio). */}
       <div className="flex min-w-0 items-center justify-center gap-1.5 [grid-area:marca] sm:gap-3">

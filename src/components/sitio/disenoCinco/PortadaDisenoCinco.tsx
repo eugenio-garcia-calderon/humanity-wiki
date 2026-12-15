@@ -9,6 +9,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { CONTENIDO, ESCALAS, NOMBRE_AREA, ORDEN_AREAS, areasDePieza, type IdArea, type IdEscala } from './escalas';
 import { esNivel, nivelesDe, type Nivel } from './saber';
 import { BloqueAprender, Lector, useDocumentos } from './Saber';
+import { IconoEscala } from './iconosEscala';
 import { ContextoMapa, type Ancla } from './piezas';
 import { Aldea3D, Pueblo3D } from './Escenas';
 import { Individuo3D, Hogar3D, Ciudad3D, Pais3D, Continente3D, Planeta3D } from './Escenas2';
@@ -65,6 +66,15 @@ function areaDeNombre(nombre: string): IdArea | null {
   if (/concien|cultura|arte/.test(t)) return 'conciencia';
   if (/educa/.test(t)) return 'educacion';
   return null;
+}
+
+/** The site's bar in the colour at the top of the sky (measured on the rendered map: rgb 219 211 235), with no line. */
+function BarraCielo() {
+  useEffect(() => {
+    document.documentElement.classList.add('luz-cielo');
+    return () => document.documentElement.classList.remove('luz-cielo');
+  }, []);
+  return <style>{'html.luz-cielo [data-cabecera-sitio] { background-color: rgb(219 211 235 / 0.97) !important; border-bottom-color: transparent !important; }'}</style>;
 }
 
 /** `aldea/energia/esencial` → its parts, or null if any is unknown. «familia» is the old name of «hogar». */
@@ -456,6 +466,31 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
   const siguiente = ESCALAS[idx + 1] || null;
   const imagenLogo = logo && /^(https?:|\/)/.test(logo) ? miniatura(logo, 400) : null;
 
+  // ── No white band under the site's bar, and the bar in the sky's colour (2026-12-15, 11:35: «hay una franja blanca
+  // debajo del menú superior y encima de ese fondo… elimínalo y haz que esté todavía más integrado») ──
+  // The page leaves a gap under its sticky bar; the map is pulled up by exactly that gap, measured (the bar's height
+  // changes with the width and the language), and fills the screen below it.
+  const raiz = useRef<HTMLDivElement>(null);
+  const [subir, setSubir] = useState(0);
+  const [altoBarra, setAltoBarra] = useState(72);
+  useLayoutEffect(() => {
+    const cab = document.querySelector<HTMLElement>('[data-cabecera-sitio]');
+    const medir = () => {
+      const yo = raiz.current;
+      if (!cab || !yo) return;
+      const rc = cab.getBoundingClientRect();
+      setAltoBarra(Math.round(rc.height));
+      if (window.scrollY > 4) return; // the gap only shows at the top of the page
+      const hueco = yo.getBoundingClientRect().top - rc.bottom;
+      if (Math.abs(hueco) > 0.5) setSubir(v => Math.max(0, v + hueco / zoomPadres));
+    };
+    medir();
+    const ro = new ResizeObserver(medir);
+    if (cab) ro.observe(cab);
+    window.addEventListener('resize', medir);
+    return () => { ro.disconnect(); window.removeEventListener('resize', medir); };
+  }, [zoomPadres]);
+
   // ── The knowledge: the three levels of the open area, and the reader ──
   const { docs, fallo } = useDocumentos(escala, area);
   // A link that names another scale or area (or «back» to one) brings the map there too.
@@ -498,7 +533,9 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
     : <CirculoAreas escala={escala} elegir={a => elegirArea(a)} logo={imagenLogo} marca={marca || ''} oscuro={!!VISTA[escala].espacio && ancho} />;
 
   return (
-    <div data-diseno="5" style={NOCHE}>
+    <div ref={raiz} data-diseno="5" style={{ ...NOCHE, marginTop: subir ? -subir : undefined }}>
+      {/* The bar takes the sky's top colour while the sky is light and the map is shown */}
+      {gl && !lectura && !VISTA[escala].espacio && <BarraCielo />}
       {lectura && area && (
         <Lector escala={escala} area={area} nivel={lectura} docs={docs} fallo={fallo} cambiar={cambiarNivel} cerrar={cerrar}
           participa={participa || null} estilo={deshacer} />
@@ -510,8 +547,8 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
 
       {/* THE WORLD, filling the screen */}
       <section ref={caja} data-ancla="proyectos" aria-label="Mapa de soluciones por escala" hidden={!!lectura}
-        className={`relative ml-[calc(50%-50vw)] w-screen scroll-mt-[72px] overflow-hidden outline-none ${!ancho && area ? 'h-[52svh] min-h-[320px]' : 'h-[calc(100svh-72px)] min-h-[520px]'}`}
-        style={{ ...deshacer, background: VISTA[escala].espacio ? ESPACIO : CIELO }}>
+        className={`relative ml-[calc(50%-50vw)] w-screen overflow-hidden outline-none ${!ancho && area ? 'h-[52svh] min-h-[320px]' : 'min-h-[520px]'}`}
+        style={{ ...deshacer, scrollMarginTop: altoBarra, height: !ancho && area ? undefined : `calc(100svh - ${altoBarra}px)`, background: VISTA[escala].espacio ? ESPACIO : CIELO }}>
         {gl ? (
           <Canvas shadows="percentage" dpr={[1, tactil ? 1.5 : 2]} frameloop={visible ? 'always' : 'never'}
             camera={{ position: VISTA.aldea.pos, fov: 36, near: 0.5, far: 3000 }}
@@ -578,17 +615,15 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
         <nav ref={el => { obstaculos.current[2] = el; }} aria-label="Escala" className="absolute inset-x-0 top-0 z-50 flex justify-center px-3 pt-3 sm:px-5 sm:pt-4">
           <div className="relative max-w-full">
           <ol ref={menu} onScroll={medirMenu} className="flex max-w-full gap-1 overflow-x-auto rounded-2xl bg-[rgb(252_251_252)] p-1.5 shadow-[0_10px_30px_-10px_rgb(30_22_62/0.45)] ring-1 ring-[rgb(91_70_170/0.12)] [scrollbar-width:none] lg:gap-1.5 lg:rounded-[22px] lg:p-2">
-            {ESCALAS.map((e, i) => {
+            {ESCALAS.map(e => {
               const act = e.id === escala;
               return (
                 <li key={e.id} className="shrink-0">
                   <button type="button" onClick={() => irA(e.id)} aria-current={act ? 'page' : undefined}
-                    className={`flex min-h-[44px] flex-col items-center justify-center rounded-xl px-2.5 py-1.5 leading-tight transition-colors lg:min-h-[58px] lg:rounded-2xl lg:px-4 2xl:px-5 ${act ? 'bg-[var(--morado)] text-white shadow-md' : 'text-slate-700 hover:bg-[rgb(242_238_250)]'}`}>
-                    <span className="flex items-center gap-2 text-[13px] font-black sm:text-sm lg:text-[17px]">
-                      <span className={`hidden h-6 w-6 place-items-center rounded-full text-[11px] font-black lg:grid ${act ? 'bg-[rgb(252_228_56)] text-[rgb(30_24_60)]' : 'bg-[rgb(242_238_250)] text-[var(--morado)]'}`}>{i + 1}</span>
-                      {e.nombre}
-                    </span>
-                    <span className={`hidden text-[11.5px] font-semibold lg:block ${act ? 'text-white/80' : 'text-slate-500'}`}>{e.personas}</span>
+                    title={`${e.nombre} · ${e.personas}`}
+                    className={`flex min-h-[44px] items-center gap-1.5 rounded-xl px-2.5 leading-none transition-colors lg:min-h-[50px] lg:gap-2 lg:rounded-2xl lg:px-4 2xl:px-5 ${act ? 'bg-[var(--morado)] text-white shadow-md' : 'text-slate-700 hover:bg-[rgb(242_238_250)]'}`}>
+                    <IconoEscala escala={e.id} className={`h-[18px] w-[18px] shrink-0 lg:h-[22px] lg:w-[22px] ${act ? 'text-[rgb(252_228_56)]' : 'text-[var(--morado)]'}`} />
+                    <span className="text-[13px] font-black sm:text-sm lg:text-[17px]">{e.nombre}</span>
                   </button>
                 </li>
               );
@@ -622,7 +657,7 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
 
         {/* FIRST-TIME HINT */}
         {gl && !tocado && (
-          <div className="pointer-events-none absolute left-1/2 top-24 z-30 -translate-x-1/2 lg:top-[108px]" style={ancho ? { left: `calc((100% - ${colW}px) / 2)` } : undefined}>
+          <div className="pointer-events-none absolute left-1/2 top-24 z-30 -translate-x-1/2 lg:top-[100px]" style={ancho ? { left: `calc((100% - ${colW}px) / 2)` } : undefined}>
             <p className="flex max-w-[calc(100vw-32px)] items-center gap-2 rounded-full bg-[var(--morado)]/90 px-4 py-2 text-left text-[13px] font-black text-white shadow-xl sm:whitespace-nowrap sm:text-sm">
               <Hand className="h-4 w-4 shrink-0 text-[var(--amarillo)]" />
               {tactil ? 'Toca un nombre para ver sus soluciones' : 'Pulsa un nombre o un objeto para ver sus soluciones'}
@@ -633,8 +668,10 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
         {/* THE RIGHT COLUMN: the circle of areas, or the chosen area */}
         {ancho && (
           <aside ref={columna} aria-label={area ? `Área de ${NOMBRE_AREA[area]}` : 'Áreas'}
-            className={`absolute bottom-3 right-3 top-[100px] z-40 w-[clamp(440px,40vw,720px)] overflow-hidden rounded-[28px] ${area ? 'bg-white shadow-2xl' : ''}`}>
-            <div className="h-full overflow-y-auto">{columnaContenido}</div>
+            className={`absolute bottom-3 right-3 top-[92px] z-40 w-[clamp(440px,40vw,720px)] overflow-hidden rounded-[28px] ${area ? 'bg-white shadow-2xl' : ''}`}>
+            {/* The circle fills the column and stays still (2026-12-15, 11:35: «que esté estático… que no se pueda hacer
+                scroll down»); only an open area's panel scrolls. */}
+            <div className={area ? 'h-full overflow-y-auto' : 'h-full overflow-hidden [container-type:size]'}>{columnaContenido}</div>
           </aside>
         )}
       </section>
@@ -663,14 +700,13 @@ function CirculoAreas({ escala, elegir, logo, marca, oscuro }: { escala: IdEscal
   const radio = radioDe(n);
   const def = ESCALAS.find(e => e.id === escala)!;
   return (
-    <div className="relative flex min-h-full flex-col justify-center px-4 py-6 sm:px-6" style={oscuro ? undefined : ({ '--oro': 'rgb(168 132 40)' } as CSSProperties)}>
+    // 2026-12-15 (11:35), Eugenio: «quítalo de áreas de innovación y cómo puede vivir mejor… esos textos de elige un área,
+    // soluciones, en marcha, pendientes, eso quítalo y deja solo el círculo que esté estático». Only the circle, as large
+    // as the column allows (its container is sized: `cqw`/`cqh`; under the map on phones, the screen's width).
+    <div className="relative flex h-full items-center justify-center p-3 sm:p-4" style={oscuro ? undefined : ({ '--oro': 'rgb(168 132 40)' } as CSSProperties)}>
       <div aria-hidden className="pointer-events-none absolute inset-0"
-        style={{ background: oscuro ? 'radial-gradient(ellipse at 50% 55%, rgb(46 34 92 / 0.55) 0%, rgb(11 16 38 / 0) 70%)' : 'radial-gradient(ellipse at 50% 55%, rgb(246 242 247 / 0.92) 0%, rgb(246 242 247 / 0.7) 45%, rgb(246 242 247 / 0) 72%)' }} />
-      <p className={`relative text-center text-[11px] font-black uppercase tracking-[0.2em] ${oscuro ? 'text-[rgb(236_210_130)]' : 'text-[rgb(140_108_30)]'}`}>Áreas de innovación</p>
-      <h2 className={`relative mt-2 text-center text-[22px] font-black leading-tight ${oscuro ? 'text-[rgb(250_246_236)]' : 'text-[rgb(30_24_60)]'}`}>¿Cómo puede vivir mejor {def.de}?</h2>
-      <p className={`relative mx-auto mt-2 max-w-md text-center text-[15px] leading-snug ${oscuro ? 'text-[rgb(214_208_230)]' : 'text-[rgb(69_60_100)]'}`}>Elige un área para ver sus soluciones: las que ya están en marcha y las que nos quedan por trabajar.</p>
-      <div className={`relative mx-auto flex justify-center ${oscuro ? '[&_p]:text-[rgb(214_208_230)]' : ''}`}><Leyenda corta /></div>
-      <div className="relative mx-auto mt-3 aspect-square w-full max-w-[560px]">
+        style={{ background: oscuro ? 'radial-gradient(circle at 50% 50%, rgb(46 34 92 / 0.55) 0%, rgb(11 16 38 / 0) 70%)' : 'radial-gradient(circle at 50% 50%, rgb(246 242 247 / 0.9) 0%, rgb(246 242 247 / 0.65) 48%, rgb(246 242 247 / 0) 72%)' }} />
+      <div className="relative aspect-square max-w-[640px]" style={{ width: 'min(calc(100cqw - 1.5rem), calc(100cqh - 1.5rem), 100%)' }}>
         <Geometria angulos={angulos} />
         {ORDEN_CIRCULO.map((a, i) => {
           const g = (angulos[i] * Math.PI) / 180;
@@ -699,25 +735,6 @@ function CirculoAreas({ escala, elegir, logo, marca, oscuro }: { escala: IdEscal
   );
 }
 
-/** «En marcha» in colour, «Pendiente» as a white architect's model: two little houses, like the map (round 2). */
-function Casita({ maqueta }: { maqueta?: boolean }) {
-  return (
-    <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0" aria-hidden>
-      <path d="M2 7.5 8 2.5l6 5" fill={maqueta ? 'rgb(245 245 243)' : 'rgb(200 110 90)'} stroke={maqueta ? 'rgb(112 112 118)' : 'rgb(150 80 64)'} strokeWidth="1" strokeLinejoin="round" />
-      <rect x="3.5" y="7.5" width="9" height="6.5" fill={maqueta ? 'rgb(245 245 243)' : 'rgb(240 230 210)'} stroke={maqueta ? 'rgb(112 112 118)' : 'rgb(170 150 120)'} strokeWidth="1" />
-      <rect x="7" y="10" width="2.2" height="4" fill={maqueta ? 'rgb(225 225 222)' : 'rgb(120 80 60)'} />
-    </svg>
-  );
-}
-function Leyenda({ corta }: { corta?: boolean }) {
-  return (
-    <p className={`flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] font-semibold text-[rgb(69_85_108)] ${corta ? 'mt-1.5' : 'mt-2.5'}`}>
-      <span className="flex items-center gap-1.5"><Casita />En marcha</span>
-      <span className="flex items-center gap-1.5"><Casita maqueta />{corta ? 'Pendiente' : 'Pendiente: el camino que nos queda'}</span>
-    </p>
-  );
-}
-
 function Insignia({ si, cargando }: { si: boolean; cargando: boolean }) {
   if (cargando) return null;
   return si
@@ -733,7 +750,7 @@ function Panel({ escala, area, pieza, cargando, proyectosDe, enlaceProyecto, enl
   personas?: PersonaMapa[] | null;
   volver: () => void; elegir: (id: string) => void; subir: (() => void) | null; siguiente: string | null;
   participa: string | null;
-  /** «Aprender»: the three levels of knowledge of this area at this scale (2026-12-15). */
+  /** «Aprendizajes»: the three levels of knowledge of this area at this scale (2026-12-15). */
   aprender: ReactNode;
 }) {
   const datos = CONTENIDO[escala][area];
