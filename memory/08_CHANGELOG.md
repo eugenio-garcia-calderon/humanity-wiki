@@ -14493,3 +14493,22 @@ alrededor, pero luego hay otros hogares ahí en el centro… que esté toda a la
   stood; the continent's countries are copies of the country (with their border, cities, mountains and forests)
   standing on its capitals, round a core with the continental institutions, the central capital and the superred.
 - Energía en la aldea: electricity and heat now run to each of the seven hogares.
+
+## 2026-12-15 (13:39) · Site bar in one strip; Energía en la aldea as a circle; a compact panel
+Eugenio: «el logo, ponlo a la izquierda del todo, y lo de buscar proyectos… solo buscar… al lado de participa y
+idioma… subir el menú de individuo, hogar, aldea, pueblo arriba del todo»; «que me aparezca como un diagrama de cómo
+funciona… en forma de círculo… con varias capas»; «si pincho en leña del bosque… información sobre la leña»; «el
+tamaño de la letra un poco más pequeña o más compacto… la ventana… un poco más grande».
+- **Showcase bar** (all designs, from `sm`): logo on the left; a small «Buscar» (magnifier and word, opening the
+  search) next to Participa and the language. In the middle, a slot (`data-ranura-barra`) where Diseño 5 puts its scale
+  menu on computers (from 1024 px), a little smaller; on phones and tablets the menu stays over the map.
+- With the menu in the bar, the map's right column and the first-time hint move up to the top of the map; an open
+  area's column is wider (46 % of the screen, up to 820 px).
+- **Energía en la aldea, a circle in three layers**: in the middle what receives (the aldea: 7 hogares and the social
+  centre); round it the six components, with the flows as moving arrows (electricity, heat, firewood, backup) and
+  joined pieces side by side; outside, Aprendizajes, Proveedores, Personas, Proyectos, Vídeos and Contenido. Every
+  element opens its detail under the circle.
+- **A component's sheet** (chosen in the circle or on the map): what it is, what it receives and gives, its solutions
+  in every area of the aldea (the firewood shows «Bosque comestible» and «Buena nutrición»), and the suppliers.
+- **Compact panel** in every area: a smaller header (title 17 px), the motto at 16–17 px, solution cards at 15/13 px
+  with projects as a row (thumbnail and title) instead of large covers, the collapsible calls at 52 px.

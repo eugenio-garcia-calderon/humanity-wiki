@@ -33,7 +33,10 @@ export function proyectosPrimero(l: Resultado[]): Resultado[] {
   return [...l.filter(esProyecto), ...l.filter(r => !esProyecto(r))];
 }
 
-export default function BuscarBarra({ raizId, enLinea = false, ancha = false }: { raizId: string;
+export default function BuscarBarra({ raizId, enLinea = false, ancha = false, etiqueta = false }: { raizId: string;
+  /** The folded search says «Buscar» next to its magnifier (2026-12-15, Eugenio: «lo de buscar proyectos, ponlo mucho
+   *  más pequeño y que sea solo buscar, y ponlo al lado de participa y idioma»). */
+  etiqueta?: boolean;
   /** Grande, a la izquierda de la barra del escaparate (2026-11-12): toda la columna, y la lista se abre hacia la derecha. */
   ancha?: boolean;
   /** Siempre abierta, como una caja de texto en el centro de la barra (2026-10-28, Eugenio: «el selector de tabla, mapa,
@@ -87,8 +90,8 @@ export default function BuscarBarra({ raizId, enLinea = false, ancha = false }: 
       {/* La lupa sola, hasta que se pulsa. */}
       {!desplegada && (
         <button type="button" onClick={() => setDesplegada(true)} aria-label="Buscar en esta web" title="Buscar"
-          className="grid h-9 w-9 place-items-center rounded-full border border-slate-200 bg-white text-slate-700 hover:text-slate-950">
-          <Search className="h-4 w-4" />
+          className={cn('place-items-center rounded-full border border-slate-200 bg-white text-slate-700 hover:text-slate-950', etiqueta ? 'flex h-10 items-center gap-1.5 px-3.5 text-sm font-bold' : 'grid h-9 w-9')}>
+          <Search className="h-4 w-4" />{etiqueta && 'Buscar'}
         </button>
       )}
       <form role="search" onSubmit={e => { e.preventDefault(); if (texto.length < 2) return; const r = res?.[elegido]; cerrar(); ir(r ? enlace(r.id) : todos()); }}
