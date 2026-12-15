@@ -11,7 +11,7 @@ import { Accion, Aviso, Campo, claseEntrada } from './ui';
 const TIPOS: { id: string; nombre: string; Icono: typeof Sun; texto: string }[] = [
   { id: 'finca', nombre: 'Fincas', Icono: Mountain, texto: 'Compramos fincas rústicas para nuevas comunidades y bosques.' },
   { id: 'olivar', nombre: 'Olivares', Icono: TreePine, texto: 'Compramos olivares para el banco de aceite.' },
-  { id: 'encinar', nombre: 'Encinares', Icono: Trees, texto: 'Compramos encinares para la harina de bellota.' },
+  { id: 'encinar', nombre: 'Encinares', Icono: Trees, texto: 'Compramos encinares para nuevas comunidades de alimentos.' },
   { id: 'solar', nombre: 'Excedentes solares', Icono: Sun, texto: 'Compramos los excedentes de energía de productores solares.' },
   { id: 'vehiculo', nombre: 'Vehículos usados', Icono: Car, texto: 'Compramos vehículos usados para la flota de la red.' },
 ];
@@ -28,7 +28,7 @@ export function Proveedores({ c }: { c: Comun }) {
   };
   return (
     <div>
-      <p className="mb-4 max-w-[64ch] text-sm leading-relaxed text-slate-600">La red crece con lo que respalda sus puntos. Si tienes alguna de estas cosas y quieres venderla, cuéntanoslo.</p>
+      <p className="mb-4 max-w-[64ch] text-sm leading-relaxed text-slate-600">La red crece con nuevas comunidades. Si tienes alguna de estas cosas y quieres venderla, cuéntanoslo.</p>
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5 grid-cols-2">
         {TIPOS.map(t => (
           <li key={t.id} className="rounded-2xl bg-slate-50 p-4">

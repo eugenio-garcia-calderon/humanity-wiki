@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { Coins, Landmark, Loader2, Scale, X } from 'lucide-react';
+import { Landmark, Loader2, X } from 'lucide-react';
 import { FOTOS, limpiarAjustes, type Ajustes } from '../data/redIntercambio';
 import { entrar, leerEstado, registrarse, salir, type Estado } from '../components/red/api';
 import { ComoFunciona } from '../components/red/Animacion';
@@ -7,8 +7,6 @@ import { CarteraFlotante } from '../components/red/Cartera';
 import { Comprar, type Comun } from '../components/red/Comprar';
 import { Proveedores } from '../components/red/Proveedores';
 import { NuestrosProductores, ProyectosCerrados } from '../components/red/Productores';
-import { ElPunto, Respaldo } from '../components/red/Valor';
-import { Vender } from '../components/red/Vender';
 import { Accion, Aviso, Campo, Desplegable, Titulo, claseEntrada } from '../components/red/ui';
 
 // ============================================================================
@@ -46,7 +44,7 @@ function DialogoCuenta({ alCerrar, alEntrar }: { alCerrar: () => void; alEntrar:
           <h2 id="red-cuenta-titulo" className="text-2xl font-bold tracking-tight text-slate-950">{registro ? 'Crea tu cuenta' : 'Entra'}</h2>
           <Accion tono="texto" aria-label="Cerrar" onClick={alCerrar} className="text-slate-400 hover:text-slate-700"><X className="h-5 w-5" /></Accion>
         </div>
-        <p className="mt-1 text-sm text-slate-600">Con tu cuenta de Luz & Humanidad o de humanity.wiki. La primera vez recibes <strong className="text-slate-950">100 puntos de prueba</strong>.</p>
+        <p className="mt-1 text-sm text-slate-600">Con tu cuenta de Luz & Humanidad o de humanity.wiki.</p>
         <div className="mt-5 space-y-3">
           {registro && <Campo etiqueta="Nombre"><input ref={primero} value={nombre} onChange={e => setNombre(e.target.value)} autoComplete="name" className={claseEntrada} /></Campo>}
           <Campo etiqueta="Correo"><input ref={registro ? undefined : primero} type="email" required value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" className={claseEntrada} /></Campo>
@@ -55,7 +53,7 @@ function DialogoCuenta({ alCerrar, alEntrar }: { alCerrar: () => void; alEntrar:
         </div>
         <Aviso texto={error} />
         <Accion type="submit" disabled={enviando} className="mt-5 w-full py-3">
-          {enviando && <Loader2 aria-hidden className="h-4 w-4 animate-spin" />}{registro ? 'Crear cuenta y recibir 100 puntos' : 'Entrar'}
+          {enviando && <Loader2 aria-hidden className="h-4 w-4 animate-spin" />}{registro ? 'Crear cuenta' : 'Entrar'}
         </Accion>
         {registro && <p className="mt-2 text-xs text-slate-500">Al crear la cuenta aceptas las <a href="https://humanity.wiki/avisos-legales" target="_blank" rel="noreferrer" className="underline">condiciones de uso</a> y la <a href="https://humanity.wiki/privacidad" target="_blank" rel="noreferrer" className="underline">política de privacidad</a>.</p>}
         <p className="mt-4 text-center text-sm text-slate-600">
@@ -68,7 +66,7 @@ function DialogoCuenta({ alCerrar, alEntrar }: { alCerrar: () => void; alEntrar:
 }
 
 const MENU = [
-  { id: 'comprar', texto: 'Venta de participaciones' },
+  { id: 'comprar', texto: 'Participaciones' },
   { id: 'productores', texto: 'Nuestros productores' },
   { id: 'historico', texto: 'Proyectos cerrados' },
   { id: 'como', texto: 'Cómo funciona' },
@@ -105,7 +103,6 @@ export default function RedIntercambio() {
   );
 
   const c: Comun = { estado, recargar, pedirCuenta: () => setCuenta(true), abrirCartera: () => setCartera(true) };
-  const aj = { ajustes, setAjustes };
 
   return (
     <main className="min-h-screen bg-slate-100 pb-40">
@@ -147,13 +144,10 @@ export default function RedIntercambio() {
         <div id="como" className="scroll-mt-24"><Titulo>Cómo funciona</Titulo></div>
         <ComoFunciona />
 
-        <div id="vender" className="scroll-mt-24"><Titulo>Vender e intercambiar</Titulo></div>
-        <Vender c={c} />
-
-        <Titulo>Más</Titulo>
-        <div className="space-y-2">
-          <Desplegable titulo="Qué vale un punto" resumen="Sus referencias, en euros y frente a otras monedas" Icono={Coins}><ElPunto c={c} aj={aj} /></Desplegable>
-          <Desplegable titulo="Lo que respalda la red" resumen="Lo que hay en los bancos y cuántos puntos se pueden vender" Icono={Scale}><Respaldo c={c} aj={aj} /></Desplegable>
+        {/* Fifth version (Eugenio): «de vender e intercambiar, quítalo porque es un lío de narices. Y lo del sistema de
+            puntos, de momento quítalo también, para que sea todo más sencillo». The server keeps both; only the page
+            stops showing them (Vender.tsx and Valor.tsx stay, unused, for when they come back). */}
+        <div className="mt-10 space-y-2">
           <Desplegable titulo="Para proveedores: compramos" resumen="Fincas, olivares, encinares, excedentes solares y vehículos usados" Icono={Landmark}><Proveedores c={c} /></Desplegable>
         </div>
         <p className="mt-8 px-1 text-xs leading-relaxed text-slate-500">

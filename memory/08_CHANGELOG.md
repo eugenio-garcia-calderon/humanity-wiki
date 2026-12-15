@@ -14508,6 +14508,18 @@ lo marcas como hecho.»
   NIF, 2021 board resolution, 2023 name-change certificate, 2024 sealed statutes, 2022–2023 tax and accounts). The
   president's ID card was deliberately not uploaded. Missions «Subir papeles de Notion» ticked; NIF fixed in Notion.
 
+## 2026-12-15 — SolarCrowd / Red de Intercambio v5: simpler (prog1/red-solarcrowd-v5)
+
+- Removed from the page: «Vender e intercambiar» and everything about points (the point's value, the backing, the
+  100 welcome points, points in the wallet). The server keeps them; `Vender.tsx` and `Valor.tsx` are unused for now.
+- Wallet shows the participations in euros only. Menu button «Venta de participaciones» → «Participaciones».
+- Acorn flour participation hidden (`oculta`, still readable in wallets that hold it).
+- Vivienda card: the aerial photo of Oasis del Jarama. Banca → «Participación en una comunidad de préstamos para
+  proyectos sociales», with a Luz de Guajira (Colombia) photo and a caption saying so.
+- Partners: logos (Comunidad Solar's own; Oasis del Jarama and Ikigaia as wordmarks, no logo found), no Google rating.
+- «Proyectos cerrados» is a gallery of 21 projects: Pisuerga, Torrontera I y II, Fuente Álamo I y II (from
+  comunidadsolar.es/autoconsumo-remoto, «Completo»), Villalbilla and the 17 SolarCrowd loans, each with photo and figures,
+  under a band: more than 7 M€ (ESTIMATE, method in `TOTALES_CERRADOS`), 3,8 MW, more than 3.500 people.
 ## 2026-12-15 (13:39) · Site bar in one strip; Energía en la aldea as a circle; a compact panel
 Eugenio: «el logo, ponlo a la izquierda del todo, y lo de buscar proyectos… solo buscar… al lado de participa y
 idioma… subir el menú de individuo, hogar, aldea, pueblo arriba del todo»; «que me aparezca como un diagrama de cómo
