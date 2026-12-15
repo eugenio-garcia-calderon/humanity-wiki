@@ -614,12 +614,15 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
           const act = e.id === escala;
           return (
             <li key={e.id} className="shrink-0">
-              <button type="button" onClick={() => irA(e.id)} aria-current={act ? 'page' : undefined}
+              <button type="button" onClick={() => irA(e.id)} aria-current={act ? 'page' : undefined} aria-label={e.nombre}
                 title={`${e.nombre} · ${e.personas}`}
                 style={act ? ({ '--icono-relleno': '#fff' } as CSSProperties) : undefined}
-                className={`flex items-center leading-none transition-colors ${enBarra ? 'min-h-[38px] gap-1.5 rounded-xl px-2.5 xl:px-3.5' : 'min-h-[44px] gap-1.5 rounded-xl px-2.5 lg:min-h-[50px] lg:gap-2 lg:rounded-2xl lg:px-4 2xl:px-5'} ${act ? 'bg-[rgb(46_34_92)] text-white shadow-md' : 'text-[rgb(46_34_92)] hover:bg-[rgb(242_238_250)]'}`}>
-                <IconoEscala escala={e.id} className={`shrink-0 -translate-y-px ${enBarra ? 'h-[19px] w-[19px]' : 'h-[18px] w-[18px] lg:h-[22px] lg:w-[22px]'} ${act ? 'text-[rgb(252_228_56)]' : ''}`} />
-                <span className={`font-black ${enBarra ? 'text-[14px] xl:text-[15px]' : 'text-[13px] sm:text-sm lg:text-[17px]'}`}>{e.nombre}</span>
+                // In the bar the menu has the room left between the logo and the actions: measured in production,
+                // 683 px of a 1280-px window against 889 for the whole menu. So from 1500 px it is whole; from 1280
+                // a size smaller; below that only the chosen scale keeps its name, the others their icon (and title).
+                className={`flex items-center leading-none transition-colors ${enBarra ? 'min-h-[36px] gap-1 rounded-xl px-2 min-[1280px]:px-1.5 min-[1500px]:gap-1.5 min-[1500px]:px-3' : 'min-h-[44px] gap-1.5 rounded-xl px-2.5 lg:min-h-[50px] lg:gap-2 lg:rounded-2xl lg:px-4 2xl:px-5'} ${act ? 'bg-[rgb(46_34_92)] text-white shadow-md' : 'text-[rgb(46_34_92)] hover:bg-[rgb(242_238_250)]'}`}>
+                <IconoEscala escala={e.id} className={`shrink-0 -translate-y-px ${enBarra ? 'h-[17px] w-[17px] min-[1500px]:h-[19px] min-[1500px]:w-[19px]' : 'h-[18px] w-[18px] lg:h-[22px] lg:w-[22px]'} ${act ? 'text-[rgb(252_228_56)]' : ''}`} />
+                <span className={`font-black ${enBarra ? `text-[12.5px] min-[1500px]:text-[14px] ${act ? '' : 'hidden min-[1280px]:inline'}` : 'text-[13px] sm:text-sm lg:text-[17px]'}`}>{e.nombre}</span>
               </button>
             </li>
           );
