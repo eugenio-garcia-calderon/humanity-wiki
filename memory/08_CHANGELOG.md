@@ -14357,6 +14357,72 @@ red de intercambio esté en todas las escalas. Dentro del área de economía.»
 - **Red de Intercambio in Economía at all eight scales**, first in the list, matched by `/red de intercambio/i`.
 - The capture script now has a sticky bar with the page's gap, and opens «Aprendizajes» before the reader.
 
+## 2026-12-15 — Red de Intercambio v4: SolarCrowd (prog1/red-solarcrowd)
+
+- The Red de Intercambio is now the home page of solarcrowd.com (`PORTADA_APLICACION` in `AplicacionDeDominio.tsx`,
+  keyed by the root page KWMWAFZMATPX). The loan pages (`/prestamos/…`) and every other address of the site stay as they were.
+- Sticky top menu: SolarCrowd logo, the title «Participa en comunidades que producen», buttons «Venta de participaciones»,
+  «Nuestros productores», «Proyectos cerrados», «Cómo funciona». Claim: «Participa en la producción de energía, alimento, vivienda y movilidad».
+- Fifth category, Banca: participation in a loan (Asnuci, 2,5 % a year). Detail dialog has a smaller photo and more figures.
+- New sections: «Nuestros socios productores» (Comunidad Solar 4,8 ★, 409 Google reviews, consulted 15-12-2026) and
+  «Proyectos cerrados» (Hidroeléctrica del Pisuerga, Villalbilla, 17 funded SolarCrowd loans).
+- Vivienda card uses the Oasis del Jarama photo.
+## 2026-12-15 (12:43) · humanity.wiki/utilidad-publica — «La gincana de María Roca»
+
+Eugenio: «créame una web en humanity.wiki que sea utilidad pública, que solo se pueda acceder con un código… la
+documentación que tenemos ya, la documentación que nos hace falta, las tareas pendientes… subir documentos, hacer checks…
+añadir nuevas tareas… el calendario… presentarlo antes de marzo… redacta los documentos que tienen que ir firmados… como
+un videojuego… la gincana de María Roca… un caminito… Pon una tarea pendiente que sea pedir… el cierre de 2025 a la
+gestora contable llamada DHA.»
+
+- New standalone page `/utilidad-publica` (outside the Layout), `src/pages/UtilidadPublica.tsx` + `src/components/utilidadPublica/`.
+  Entry by access code; scoreboard (level, XP bar), four counters (days to 26/02/2027, pending missions, missing papers,
+  late missions), a winding SVG path of seven phases with María's marker, tabs Misiones / Papeles / Calendario / Lo que queda,
+  +XP toasts and a «phase cleared» screen.
+- Server `src/server/utilidadPublica.ts` (registered in `modulos.ts`): `/api/utilidad-publica/…` — acceso, entrar, salir,
+  codigo (admin only), estado, tareas (create / edit / tick / archive), documentos (create slot, raw upload to private
+  storage, download, state, bin, restore, definitive delete, detach file). `X-Robots-Tag: noindex` and `no-store` on all.
+- `drizzle/0278_utilidad_publica.sql`: `up_ajustes`, `up_sesiones`, `up_tareas`, `up_documentos`, seeded with 35 missions
+  (the DHA 2025 closing request due 18/12/2026) and 26 paper slots. Tested twice on a scratch Postgres 16.
+- `src/server/utilidadPublicaBorradores.ts`: eight drafts to sign (application with justification report, board minutes,
+  notice and minutes of the 11/02/2027 Assembly, three certificates, president's declaration on Comunidad Solar).
+  Viewable, printable and downloadable as Word (.doc). ID numbers are blanks to fill by hand, never in the repo.
+- Verified locally: every route over HTTP against the scratch DB (wrong code → 403, 5th wrong try → 429 even with the
+  right code, session cookie HttpOnly/SameSite=Strict on the API path, upload/download/bin/restore, no access after
+  «Salir»), screenshots at 1280 and 390. Not verified: production, the installed app, the code set in production.
+## 2026-12-15 (12:13) · Diseño 5: each scale holds the one before, like a Russian doll
+Eugenio: «haz que una escala esté dentro de la siguiente, como si fuese una muñeca rusa».
+- **Hogar** shows five individuos round its garden; **Aldea** six hogares; **Pueblo** six aldeas; **Ciudad** seven
+  pueblos; **País** seven ciudades along its coast; **Continente** eight países, each with its border. The scale's own
+  scene stays in the centre, as it was; the ground grows by a ring and the camera stands a little farther back.
+- Each copy is the previous scale drawn small, turned differently, coloured as that scale is (pending pieces white). On
+  hover it is ringed in yellow and says «Un hogar · entrar»; a click goes to that scale. Planeta is unchanged.
+- Drawn once and repeated by instancing: at most 2,400 draw calls a frame (15,300 when each copy was a real scene).
+- In the country and the continent, the port, boats, offshore wind and cables follow the wider coast.
+- Scale icons, rounds 2 and 3 of the blind reviewer (6.5/10, then 7.8/10, «nivel profesional»): a wider person, a solid
+  chimney, a pointed poplar on one ground, a town without the clock (it read as a steeple) and centred, city windows in
+  common rows, a country with one bay at the size of its neighbours, a continent without notches and with thin
+  frontiers (bold ones read as a pie chart), smaller lands on the Earth with the drop under the left land (the three
+  had made a face). The reviewer's copy of the code no longer carries
+  comments (one had told it the previous score).
+- `scripts/diseno5/capturar.py … --escalas`: the eight maps on a computer with their draw calls per frame.
+
+## 2026-12-15 (11:39) · Diseño 5: «Energía en la aldea» as a system, and the area's panel as a menu
+Eugenio: «cuando se pincha en energía… que la vista de la aldea se gire… que aparezcan todos los flujos de energía y los
+componentes… en el menú derecho te dice aprendizajes… sistemas… proveedores… personas… proyectos, vídeos, contenido…
+empieza con energía… Energía en la aldea.»
+- Choosing Energía in the aldea turns and brings the camera closer to the energy pieces (smoothly, and back when
+  leaving). The map stops naming the twelve areas and names what an aldea needs instead: paneles solares, baterías,
+  generador de respaldo, caldera de biomasa, calefacción sol y leña, leña del bosque (white labels with a yellow dot),
+  all of them outlined. Arcs run between the pieces, dashed and moving, coloured by what runs through them
+  (electricidad, calor, leña, respaldo), with the legend at the top of the panel.
+- The panel becomes a menu of calls that open in place: Aprendizajes, Sistemas (the solutions, opened by itself when a
+  component is chosen on the map), Proveedores (from the Red de Intercambio: Comercializadora Comunidad Solar, its
+  guarantor, and «Hazte proveedor»), Personas, Proyectos, Vídeos and Contenido (the videos and press of the area's
+  projects, from `/api/sitio/noticias`).
+- Only Energía in the aldea has a system so far (`disenoCinco/sistemas.ts`); every other area keeps its panel as it was.
+- The label layout now takes any list of keys (areas or components).
+
 ## 2026-12-15 — Alberche: situation dashboard, documents as phased cards, underlined regulations
 
 Eugenio asked for the documentation of the Alberche estate to show what public sources already answer and

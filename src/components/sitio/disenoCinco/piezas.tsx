@@ -37,8 +37,22 @@ type Ctx = {
   area: IdArea | null; pieza: string | null;
   elegir: (pieza: string) => void;
   registrar: (id: string, a: Ancla) => void;
+  /** The same test for another scale: the Russian doll colours its copies as their own scale. */
+  enMarchaEn?: (escala: IdEscala, pieza: string) => boolean;
+  /** Go to a scale: a click on a copy of the previous scale enters it. */
+  irEscala?: (escala: IdEscala) => void;
+  /** In an area's system mode, its components light up too, even those of another area (the forest's firewood). */
+  resaltar?: Set<string> | null;
 };
 export const ContextoMapa = createContext<Ctx | null>(null);
+
+// ── The Russian doll (2026-12-15, 12:13, Eugenio: «haz que una escala esté dentro de la siguiente, como si fuese una
+// muñeca rusa… en el perímetro aparece la escala anterior… en el centro cosas nuevas») ──
+/** Inside a smaller scale drawn around the next one: its pieces are not clickable one by one (the whole doll is, and
+ *  leads to its scale), it registers no labels, its island is a plot on the bigger island and its sky has no clouds. */
+export const EnMiniatura = createContext(false);
+/** How much wider the main ground is than its scene, to make room for the ring of smaller scales around it. */
+export const Ampliar = createContext(0);
 
 /** A clickable piece: hover outline, its area on click, and the point where a label may stand (its top). */
 export function Punto({ id, en, alto = 5, marca, marcaEn, fijo, normal, etiqueta, children }: {
@@ -53,12 +67,13 @@ export function Punto({ id, en, alto = 5, marca, marcaEn, fijo, normal, etiqueta
   normal?: [number, number, number];
 }) {
   const c = useContext(ContextoMapa)!;
+  const mini = useContext(EnMiniatura);
   const areas = areasDePieza(c.escala, id);
   const grupo = useRef<THREE.Group>(null);
   const mx = marcaEn ? marcaEn[0] : marca?.[0] ?? 0, mz = marcaEn ? marcaEn[2] : marca?.[1] ?? 0;
   const my = marcaEn ? marcaEn[1] : alto * 0.8;
   useEffect(() => {
-    const g = grupo.current; if (!g) return;
+    const g = grupo.current; if (!g || mini) return;
     g.updateWorldMatrix(true, true);
     let pos: THREE.Vector3;
     if (fijo) pos = g.localToWorld(new THREE.Vector3(...fijo));
@@ -100,7 +115,8 @@ export function Punto({ id, en, alto = 5, marca, marcaEn, fijo, normal, etiqueta
       }
     });
   }, [pendiente]);
-  const encendido = c.encima === id || (!!c.area && areas.includes(c.area)) || (!!c.areaEncima && areas.includes(c.areaEncima));
+  const encendido = c.encima === id || (!!c.area && areas.includes(c.area)) || (!!c.areaEncima && areas.includes(c.areaEncima)) || !!c.resaltar?.has(id);
+  if (mini) return <group ref={grupo} position={en}>{children}</group>;
   return (
     <group ref={grupo} position={en}
       onPointerOver={e => { e.stopPropagation(); if (e.pointerType === 'mouse') c.setEncima(id); document.body.style.cursor = 'pointer'; }}
@@ -189,6 +205,9 @@ function texturaNube() {
 
 // ── Ground ──
 export function Isla({ radio, alto = 5 }: { radio: number; alto?: number }) {
+  const mini = useContext(EnMiniatura);
+  radio += useContext(Ampliar);
+  if (mini) return <Parcela radio={radio} />;
   return (
     <group>
       <mesh position={[0, -alto / 2 - 0.01, 0]} receiveShadow castShadow material={matGrano(COLORES.tierra, 3, 11)}>
@@ -199,6 +218,20 @@ export function Isla({ radio, alto = 5 }: { radio: number; alto?: number }) {
       </mesh>
       <mesh rotation-x={-Math.PI / 2} position={[0, 0.01, 0]} receiveShadow material={matGrano(COLORES.hierba, Math.max(2, radio / 7))}>
         <circleGeometry args={[radio, 96]} />
+      </mesh>
+    </group>
+  );
+}
+/** The ground of a scale drawn inside the next one: a plot of a slightly deeper green with a light rim, so each doll
+ *  reads as one place on the bigger island. */
+function Parcela({ radio }: { radio: number }) {
+  return (
+    <group>
+      <mesh rotation-x={-Math.PI / 2} position={[0, 0.02, 0]} receiveShadow material={matGrano(COLORES.hierba2, Math.max(2, radio / 7), 13)}>
+        <circleGeometry args={[radio, 72]} />
+      </mesh>
+      <mesh rotation-x={-Math.PI / 2} position={[0, 0.05, 0]} receiveShadow material={mat(COLORES.camino)}>
+        <ringGeometry args={[radio * 0.985, radio * 1.03, 72]} />
       </mesh>
     </group>
   );
@@ -430,9 +463,11 @@ export function Persona({ color = '#e07a5f', piel = '#e8bf9c' }: { color?: strin
 // ── Sky ──
 /** A cloud: soft billboards, drifting slowly. */
 export function Nube({ en, s = 1, velocidad = 0.6, radio = 60 }: { en: [number, number, number]; s?: number; velocidad?: number; radio?: number }) {
+  const mini = useContext(EnMiniatura);
   const g = useRef<THREE.Group>(null);
   const material = useMemo(() => new THREE.SpriteMaterial({ map: texturaNube(), transparent: true, depthWrite: false, opacity: 0.9, fog: false }), []);
   useFrame(({ clock }) => { if (g.current) g.current.position.x = ((en[0] + clock.elapsedTime * velocidad + radio) % (radio * 2)) - radio; });
+  if (mini) return null;
   return (
     <group ref={g} position={en} scale={s}>
       {[[0, 0, 0, 6], [3.4, -0.4, 0.5, 4.6], [-3.2, -0.5, -0.3, 4.4], [1.2, 1, -0.4, 4.2], [-1.4, 0.8, 0.6, 3.8], [5.6, -0.7, 0, 3.2]].map(([x, y, z, r], i) => (

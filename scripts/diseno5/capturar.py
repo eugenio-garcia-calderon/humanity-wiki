@@ -11,6 +11,7 @@ It writes a throwaway test page (zz-prueba-d5.html + src/zz-prueba-d5.tsx, never
 Vite on port 5181, captures the states below at 1440×900 and 390×844, and removes the page again, even on failure.
 
     python3 -I scripts/diseno5/capturar.py /tmp/diseno5-evaluacion/ronda1
+    python3 -I scripts/diseno5/capturar.py /tmp/d5/escalas --escalas    (only the eight maps on a computer, with their cost)
 
 Needs: Python Playwright and a Chrome at /usr/bin/google-chrome (WebGL through SwiftShader). It prints, per state, how
 many area labels are visible, whether any overlap and whether any repeats, because the bot cannot measure that.
@@ -62,6 +63,43 @@ MEDIR = """(() => {
 })()"""
 
 
+# WebGL draw calls per frame, counted by wrapping the draw functions before the page loads (2026-12-15: the Russian
+# doll puts several copies of a scale inside the next one, and this is what that costs a graphics card).
+CONTAR = """(() => {
+  window.__llamadas = 0;
+  for (const P of [WebGLRenderingContext.prototype, WebGL2RenderingContext.prototype]) {
+    for (const f of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) {
+      const o = P[f]; if (!o) continue;
+      P[f] = function (...a) { window.__llamadas++; return o.apply(this, a); };
+    }
+  }
+})()"""
+COSTE = """new Promise(ok => { const l0 = window.__llamadas; let n = 0; const t0 = performance.now();
+  const paso = () => { n++; if (performance.now() - t0 < 4000) requestAnimationFrame(paso); else ok(`${Math.round((window.__llamadas - l0) / Math.max(1, n))} llamadas por fotograma, ${(n / 4).toFixed(1)} fps`); };
+  requestAnimationFrame(paso); })"""
+
+
+def escalas(destino: pathlib.Path):
+    destino.mkdir(parents=True, exist_ok=True)
+    informe = []
+    with sync_playwright() as p:
+        b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
+        pg = b.new_page(viewport={'width': 1440, 'height': 900}, device_scale_factor=1)
+        pg.add_init_script(CONTAR)
+        pg.goto(f'http://127.0.0.1:{PUERTO}/zz-prueba-d5.html')
+        pg.wait_for_timeout(6000)
+        pg.evaluate("document.querySelector('[data-ancla=proyectos]').scrollIntoView()")
+        pg.wait_for_timeout(4000)
+        for i, e in enumerate(['Individuo', 'Hogar', 'Aldea', 'Pueblo', 'Ciudad', 'País', 'Continente', 'Planeta']):
+            pg.locator('nav[aria-label=Escala] button', has_text=e).click(); pg.wait_for_timeout(7000)
+            nombre = f'{i:02d}-{e.lower().replace("í", "i")}'
+            pg.screenshot(path=str(destino / f'{nombre}.png'), timeout=180000)
+            informe.append(f'{nombre}: {pg.evaluate(MEDIR)} · {pg.evaluate(COSTE)}')
+            print(informe[-1], flush=True)
+        b.close()
+    (destino / 'informe.txt').write_text('\n'.join(informe) + '\n')
+
+
 def capturar(destino: pathlib.Path):
     destino.mkdir(parents=True, exist_ok=True)
     informe = []
@@ -69,6 +107,8 @@ def capturar(destino: pathlib.Path):
         b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
         for ancho, alto, tag, movil in [(1440, 900, 'ordenador', False), (390, 844, 'movil', True)]:
             pg = b.new_page(viewport={'width': ancho, 'height': alto}, device_scale_factor=1, has_touch=movil, is_mobile=movil)
+            # A blank page in a capture is either a crash or Vite reloading after optimising a new dependency: say which.
+            pg.on('pageerror', lambda e, tag=tag: informe.append(f'{tag}: ERROR EN LA PÁGINA: {e}'))
             pg.goto(f'http://127.0.0.1:{PUERTO}/zz-prueba-d5.html')
             pg.wait_for_timeout(6000)
             pg.screenshot(path=str(destino / f'{tag}-00-al-abrir.png'))
@@ -82,6 +122,13 @@ def capturar(destino: pathlib.Path):
             energia = pg.locator('.luz5-marcador[data-area=energia]')
             (energia.tap() if movil else energia.click()); pg.wait_for_timeout(2500)
             foto('02-aldea-energia')
+            # Energía is a system in the aldea (2026-12-15, 11:39): its components are named on the map; one is chosen
+            # and the menu opens «Sistemas» on it, then «Proveedores».
+            comp = pg.locator('[data-componente=baterias]')
+            (comp.tap() if movil else comp.click()); pg.wait_for_timeout(2000)
+            prov = pg.locator('[data-desplegable=Proveedores]').first
+            (prov.tap() if movil else prov.click()); pg.wait_for_timeout(1200)
+            foto('02b-sistema-baterias')
             if movil:
                 pg.screenshot(path=str(destino / f'{tag}-03-panel-completo.png'), full_page=True)
             # The knowledge (2026-12-15): the reader of «Energía en la aldea», its top, its real case and the way back
@@ -98,6 +145,8 @@ def capturar(destino: pathlib.Path):
             informe.append(f'{tag}-04-lector: dirección {pg.evaluate("location.search")} · secciones {pg.evaluate("document.querySelectorAll(\'[data-saber] section\').length")} · fuentes {pg.evaluate("document.querySelectorAll(\'[id^=fuente-]\').length")}')
             pg.go_back(); pg.wait_for_timeout(6000)
             foto('07-vuelta-al-mapa')
+            # Back on the map the area is still Energía, in its system mode: leave it so the areas are named again.
+            pg.keyboard.press('Escape'); pg.wait_for_timeout(2500)
             educa = pg.locator('.luz5-marcador[data-area=educacion]')
             (educa.tap() if movil else educa.click()); pg.wait_for_timeout(2500)
             foto('08-aldea-educacion')
@@ -115,14 +164,15 @@ def capturar(destino: pathlib.Path):
 
 
 def main():
-    destino = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else '/tmp/diseno5-evaluacion/ronda')
+    args = [a for a in sys.argv[1:] if not a.startswith('--')]
+    destino = pathlib.Path(args[0] if args else '/tmp/diseno5-evaluacion/ronda')
     HTML.write_text(PAGINA)
     TSX.write_text(CODIGO)
     vite = subprocess.Popen(['npx', 'vite', '--port', str(PUERTO), '--strictPort', '--host', '127.0.0.1'], cwd=RAIZ,
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     try:
         time.sleep(7)
-        capturar(destino)
+        (escalas if '--escalas' in sys.argv else capturar)(destino)
     finally:
         os.killpg(vite.pid, signal.SIGTERM)
         HTML.unlink(missing_ok=True)

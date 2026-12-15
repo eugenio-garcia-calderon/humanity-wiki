@@ -1,6 +1,6 @@
 import { memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { CameraControls, CameraControlsImpl, Environment, Lightformer } from '@react-three/drei';
+import { CameraControls, CameraControlsImpl, Environment, Lightformer, Line } from '@react-three/drei';
 import { EffectComposer, N8AO, Outline, Selection, ToneMapping } from '@react-three/postprocessing';
 import { ToneMappingMode } from 'postprocessing';
 import * as THREE from 'three';
@@ -10,7 +10,10 @@ import { CONTENIDO, ESCALAS, NOMBRE_AREA, ORDEN_AREAS, areasDePieza, type IdArea
 import { esNivel, nivelesDe, type Nivel } from './saber';
 import { BloqueAprender, Lector, useDocumentos } from './Saber';
 import { IconoEscala } from './iconosEscala';
-import { ContextoMapa, type Ancla } from './piezas';
+import { Ampliar, ContextoMapa, type Ancla } from './piezas';
+import { Munecas, alejamiento, ampliacion, esMuneca } from './munecas';
+import { FLUJOS, sistemaDe, type Sistema } from './sistemas';
+import { PanelSistema } from './PanelSistema';
 import { Aldea3D, Pueblo3D } from './Escenas';
 import { Individuo3D, Hogar3D, Ciudad3D, Pais3D, Continente3D, Planeta3D } from './Escenas2';
 import { Geometria, ANILLO, radioDe } from '../disenoCuatro/geometria';
@@ -87,7 +90,7 @@ function leerSaber(v: string | null): { escala: IdEscala; area: IdArea; nivel: N
 
 // Where the camera stands for each map: the whole world in view, a little from above, like a game board.
 type Vista = { pos: [number, number, number]; cerca: number; lejos: number; sombra: number; niebla?: [number, number]; espacio?: boolean };
-const VISTA: Record<IdEscala, Vista> = {
+const VISTA0: Record<IdEscala, Vista> = {
   individuo: { pos: [20, 17, 24], cerca: 8, lejos: 70, sombra: 18, niebla: [80, 160] },
   hogar: { pos: [35, 31, 41], cerca: 12, lejos: 130, sombra: 28, niebla: [130, 260] },
   aldea: { pos: [69, 57, 80], cerca: 14, lejos: 200, sombra: 46, niebla: [200, 380] },
@@ -97,6 +100,12 @@ const VISTA: Record<IdEscala, Vista> = {
   continente: { pos: [276, 252, 328], cerca: 90, lejos: 820, sombra: 230, niebla: [800, 1500] },
   planeta: { pos: [0, 36, 150], cerca: 55, lejos: 320, sombra: 45, espacio: true },
 };
+// The Russian doll (2026-12-15, 12:13): each map's ground grows by a ring of copies of the previous scale, so the
+// camera, its zoom limits, the sun's shadow box and the haze move out by the same factor (`munecas.tsx`).
+const VISTA = Object.fromEntries(Object.entries(VISTA0).map(([e, v]) => {
+  const f = alejamiento(e as IdEscala);
+  return [e, { ...v, pos: v.pos.map(x => x * f) as Vista['pos'], cerca: v.cerca * f, lejos: v.lejos * f, sombra: v.sombra * f, niebla: v.niebla && [v.niebla[0] * f, v.niebla[1] * f] }];
+})) as Record<IdEscala, Vista>;
 // Round 1 of the evaluator (2026-12-13): the cold grey-blue sky had nothing to do with the purple and gold column.
 // A soft lilac at the top fading to cream at the horizon ties the two halves together.
 const CIELO = '#f1ebf2', ESPACIO = '#0b1026';
@@ -114,15 +123,24 @@ function cielo() {
 type Mando = { inicio: () => void; zoom: (k: number) => void };
 
 /** The camera stands still: no idle turn, no flights. It moves only when someone drags it or presses zoom. */
-function Camara({ escala, mando }: { escala: IdEscala; mando: React.MutableRefObject<Mando | null> }) {
+function Camara({ escala, mando, enfoque }: { escala: IdEscala; mando: React.MutableRefObject<Mando | null>; enfoque: Sistema['enfoque'] | null }) {
   const ref = useRef<CameraControls>(null);
   const { gl, size } = useThree();
   // A portrait screen sees less sideways: start farther, so the whole world fits across. When the map's shape changes
   // (on a phone, choosing an area halves its height) the world is framed again, once, without travelling.
   const aspecto = size.width / Math.max(1, size.height);
-  const lejos = Math.round((aspecto < 1 ? Math.min(1.8, Math.max(1, 0.8 / aspecto)) : 1) * 20) / 20;
+  // On a portrait screen the camera does not also step back for the whole ring of the Russian doll (2026-12-15): the
+  // side copies are cut by the edges, the ones in front and behind stay, and the scale's own centre keeps its labels
+  // apart (measured: with the full step, two labels of the aldea touched on a 390-px phone).
+  const anillo = aspecto < 1 ? 1 / (1 + 0.7 * (alejamiento(escala) - 1)) : 1;
+  const lejos = Math.round((aspecto < 1 ? Math.min(1.8, Math.max(1, 0.8 / aspecto)) : 1) * anillo * 20) / 20;
   const v = VISTA[escala];
   const pos = v.pos.map(n => n * lejos) as [number, number, number];
+  // An area's system mode (2026-12-15, 11:39, «que la vista de la aldea se gire para que se vea mejor lo de la energía y
+  // que se amplíe un poquito»): the camera travels, once and smoothly, to look at the system's pieces; leaving it, it
+  // travels back to the map's own view. The portrait correction applies to the distance, as for the map's view.
+  const desde = enfoque ? enfoque.desde.map((x, i) => enfoque.mirar[i] + (x - enfoque.mirar[i]) * lejos) as [number, number, number] : null;
+  const enfocada = useRef(false);
   useEffect(() => {
     const c = ref.current; if (!c) return;
     // The wheel scrolls the page; zoom is on the buttons and the pinch.
@@ -139,11 +157,39 @@ function Camara({ escala, mando }: { escala: IdEscala; mando: React.MutableRefOb
     // A new map: the camera is simply there, no travelling.
     c.setLookAt(pos[0], pos[1], pos[2], 0, 0, 0, false);
   }, [escala, lejos]);
+  useEffect(() => {
+    const c = ref.current; if (!c) return;
+    if (enfoque && desde) { c.setLookAt(desde[0], desde[1], desde[2], enfoque.mirar[0], enfoque.mirar[1], enfoque.mirar[2], true); enfocada.current = true; }
+    else if (enfocada.current) { c.setLookAt(pos[0], pos[1], pos[2], 0, 0, 0, true); enfocada.current = false; }
+  }, [enfoque, lejos]);
   mando.current = {
-    inicio: () => { ref.current?.setLookAt(pos[0], pos[1], pos[2], 0, 0, 0, false); },
+    inicio: () => {
+      if (enfoque && desde) ref.current?.setLookAt(desde[0], desde[1], desde[2], enfoque.mirar[0], enfoque.mirar[1], enfoque.mirar[2], true);
+      else ref.current?.setLookAt(pos[0], pos[1], pos[2], 0, 0, 0, false);
+    },
     zoom: k => { ref.current?.dolly(k * v.cerca * 0.9, true); },
   };
   return <CameraControls ref={ref} makeDefault smoothTime={0.35} dollyToCursor={false} />;
+}
+
+/** The flows of a system (2026-12-15, «que aparezcan todos los flujos de energía»): an arc from piece to piece, in the
+ *  colour of what runs through it, its dashes moving the way it runs. Drawn only in the system's mode. */
+function Flujos({ sistema }: { sistema: Sistema }) {
+  const lineas = useRef<Array<{ material: { dashOffset: number } } | null>>([]);
+  const curvas = useMemo(() => sistema.flujos.map(f => {
+    const [x1, z1] = f.de, [x2, z2] = f.a, d = Math.hypot(x2 - x1, z2 - z1);
+    const c = new THREE.QuadraticBezierCurve3(new THREE.Vector3(x1, 1.4, z1), new THREE.Vector3((x1 + x2) / 2, 2.6 + d * 0.24, (z1 + z2) / 2), new THREE.Vector3(x2, 1.4, z2));
+    return { puntos: c.getPoints(40), color: FLUJOS[f.tipo].color };
+  }), [sistema]);
+  useFrame((_, dt) => { for (const l of lineas.current) if (l) l.material.dashOffset -= dt * 2.4; });
+  return (
+    <group>
+      {curvas.map((c, i) => (
+        <Line key={i} ref={el => { lineas.current[i] = el as unknown as { material: { dashOffset: number } } | null; }} points={c.puntos} color={c.color}
+          lineWidth={4.6} dashed dashSize={1.6} gapSize={0.8} toneMapped={false} />
+      ))}
+    </group>
+  );
 }
 
 /** On wide screens the right column covers part of the map: the picture's centre moves left by its width. */
@@ -187,7 +233,10 @@ const Mundo = memo(function Mundo({ escala, suave }: { escala: IdEscala; suave: 
         shadow-mapSize={suave ? [1024, 1024] : [2048, 2048]} shadow-bias={-0.0004} shadow-radius={suave ? 2 : 5} shadow-blurSamples={12}
         shadow-camera-left={-s} shadow-camera-right={s} shadow-camera-top={s} shadow-camera-bottom={-s} shadow-camera-far={s * 6} />
       <ambientLight intensity={v.espacio ? 0.1 : 0.05} />
-      <Escena />
+      <Ampliar.Provider value={ampliacion(escala)}>
+        <Escena />
+      </Ampliar.Provider>
+      <Munecas escala={escala} />
     </>
   );
 });
@@ -196,11 +245,13 @@ const Mundo = memo(function Mundo({ escala, suave }: { escala: IdEscala; suave: 
  *  a short line and a dot down to it. Labels are placed one by one (the chosen area first, then top to bottom) in the
  *  nearest free spot, never on another label, on a control or on another label's dot. The camera is still, so the
  *  layout is the same frame after frame and nothing trembles. */
-function ColocarEtiquetas({ anclas, posiciones, etiquetas, lineas, aviso, encima, derecha, obstaculos, caja }: {
-  anclas: Partial<Record<IdArea, string[]>>;
+function ColocarEtiquetas({ claves, anclas, posiciones, etiquetas, lineas, aviso, encima, derecha, obstaculos, caja }: {
+  /** The labels, in order: the areas, or in an area's system mode its components (2026-12-15). */
+  claves: string[];
+  anclas: Record<string, string[] | undefined>;
   posiciones: React.MutableRefObject<Map<string, Ancla>>;
-  etiquetas: React.MutableRefObject<Partial<Record<IdArea, HTMLButtonElement | null>>>;
-  lineas: React.MutableRefObject<Partial<Record<IdArea, SVGGElement | null>>>;
+  etiquetas: React.MutableRefObject<Record<string, HTMLButtonElement | null>>;
+  lineas: React.MutableRefObject<Record<string, SVGGElement | null>>;
   aviso: React.RefObject<HTMLDivElement | null>;
   encima: string | null; derecha: number;
   obstaculos: React.MutableRefObject<Array<HTMLElement | null>>;
@@ -218,7 +269,7 @@ function ColocarEtiquetas({ anclas, posiciones, etiquetas, lineas, aviso, encima
       const r = o.getBoundingClientRect();
       return r.width > 0 ? [{ x: r.left - sec.left - 6, y: r.top - sec.top - 6, w: r.width + 12, h: r.height + 12 }] : [];
     });
-    type Item = { a: IdArea; el: HTMLButtonElement; ax: number; ay: number; x: number; y: number; w: number; h: number };
+    type Item = { a: string; el: HTMLButtonElement; ax: number; ay: number; x: number; y: number; w: number; h: number };
     const items: Item[] = [];
     // Which piece each label stands on: the first of its area's pieces that stands still (a moving bus or velomóvil
     // makes a poor anchor: round 1 found «Movilidad» pointing at a roof), and not already taken by another area.
@@ -235,7 +286,7 @@ function ColocarEtiquetas({ anclas, posiciones, etiquetas, lineas, aviso, encima
     // Which piece each label stands on: one that is on screen, stands still (round 1 found «Movilidad» pointing at a
     // roof because its bus had driven on) and is not taken by another area; failing that, any one on screen.
     const usadas = new Set<string>();
-    for (const a of ORDEN_AREAS) {
+    for (const a of claves) {
       const el = etiquetas.current[a], ln = lineas.current[a];
       const cand = (anclas[a] || []).map(id => ({ id, p: proyectar(id) })).filter(c => c.p) as Array<{ id: string; p: { ax: number; ay: number; movil: boolean } }>;
       const c = cand.find(x => !usadas.has(x.id) && !x.p.movil) || cand.find(x => !usadas.has(x.id)) || cand[0];
@@ -357,7 +408,7 @@ function hayWebGL() {
   try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; }
 }
 
-export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, enlacePersona, logo, marca, participa }: {
+export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, enlacePersona, logo, marca, participa, raizId }: {
   portada?: DatosPortada | null;
   personas?: PersonaMapa[] | null;
   enlaceProyecto: (p: ProyectoPortada) => string;
@@ -366,6 +417,8 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
   marca?: string;
   /** Where «Participa» leads (the site's own setting), for «Quiero ayudar con esto» under each pending solution. */
   participa?: string | null;
+  /** The site's root page: the videos and press of an area's menu come from `/api/sitio/noticias/:raizId`. */
+  raizId?: string | null;
 }) {
   // The reader is in the address (`?saber=aldea/energia/esencial`), so a level can be shared and «back» closes it.
   // One parameter of its own: `?area=` already belongs to the home page of other sites.
@@ -381,8 +434,8 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
   const menu = useRef<HTMLOListElement>(null);
   const [masMenu, setMasMenu] = useState({ izq: false, der: false });
   const posiciones = useRef(new Map<string, Ancla>());
-  const etiquetas = useRef<Partial<Record<IdArea, HTMLButtonElement | null>>>({});
-  const lineas = useRef<Partial<Record<IdArea, SVGGElement | null>>>({});
+  const etiquetas = useRef<Record<string, HTMLButtonElement | null>>({});
+  const lineas = useRef<Record<string, SVGGElement | null>>({});
   const aviso = useRef<HTMLDivElement>(null);
   const obstaculos = useRef<Array<HTMLElement | null>>([]);
   const [tocado, setTocado] = useState(false);
@@ -412,7 +465,8 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
   const proyectos = portada?.proyectos || [];
   /** The association's projects behind a solution: matched by title, so a renamed project is found by its new name. */
   const proyectosDe = useCallback((re?: RegExp) => (re ? proyectos.filter(p => re.test(p.titulo)) : []), [proyectos]);
-  const enMarcha = useCallback((id: string) => cargando || Object.values(CONTENIDO[escala]).some(a => a.soluciones.some(s => s.pieza === id && proyectosDe(s.proyecto).length > 0)), [cargando, escala, proyectosDe]);
+  const enMarchaEn = useCallback((e: IdEscala, id: string) => cargando || Object.values(CONTENIDO[e]).some(a => a.soluciones.some(s => s.pieza === id && proyectosDe(s.proyecto).length > 0)), [cargando, proyectosDe]);
+  const enMarcha = useCallback((id: string) => enMarchaEn(escala, id), [enMarchaEn, escala]);
 
   const registrar = useCallback((id: string, a: Ancla) => { posiciones.current.set(id, a); }, []);
   // One label per area (2026-12-13): it stands on one piece of the area, a different piece for each area when there is
@@ -425,6 +479,13 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
     }
     return out;
   }, [escala]);
+  // An area's system mode (2026-12-15, 11:39): only «Energía en la aldea» has one for now (`sistemas.ts`).
+  const sistema = sistemaDe(escala, area);
+  const claves = sistema ? sistema.componentes.map(c => `c:${c.pieza}`) : ORDEN_AREAS.filter(a => anclas[a]);
+  const anclasEtiquetas = useMemo<Record<string, string[] | undefined>>(() => (sistema ? Object.fromEntries(sistema.componentes.map(c => [`c:${c.pieza}`, [c.pieza]])) : anclas), [sistema, anclas]);
+  const resaltar = useMemo(() => (sistema ? new Set(sistema.componentes.map(c => c.pieza)) : null), [sistema]);
+  /** A component's name on the map: its piece is chosen (the panel opens «Sistemas» on it) and the area stays. */
+  const elegirComponente = (id: string) => { setTocado(true); setPieza(p => (p === id ? null : id)); };
   const elegir = useCallback((id: string) => {
     setTocado(true);
     setPieza(id);
@@ -445,7 +506,9 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
     return () => window.removeEventListener('keydown', esc);
   }, [area]);
 
-  const ctx = useMemo(() => ({ escala, enMarcha, encima, setEncima, areaEncima, area, pieza, elegir, registrar }), [escala, enMarcha, encima, areaEncima, area, pieza, elegir, registrar]);
+  const irEscala = useRef(irA); irEscala.current = irA;
+  const ctx = useMemo(() => ({ escala, enMarcha, encima, setEncima, areaEncima, area, pieza, elegir, registrar, enMarchaEn, irEscala: (e: IdEscala) => irEscala.current(e), resaltar }),
+    [escala, enMarcha, encima, areaEncima, area, pieza, elegir, registrar, enMarchaEn, resaltar]);
   const areasEncima = encima ? areasDePieza(escala, encima) : [];
   const anclaEncima = encima ? posiciones.current.get(encima) : undefined;
   const idx = ESCALAS.findIndex(x => x.id === escala);
@@ -527,7 +590,7 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
   }, [lectura, ancho]);
 
   const columnaContenido = area
-    ? <Panel {...{ escala, area, pieza, cargando, proyectosDe, enlaceProyecto, enlacePersona, personas }} participa={participa || null}
+    ? <Panel {...{ escala, area, pieza, cargando, proyectosDe, enlaceProyecto, enlacePersona, personas, sistema }} participa={participa || null} raizId={raizId || null}
         aprender={<BloqueAprender escala={escala} area={area} docs={docs} abrir={n => abrir(n)} abrirOtro={(e, a) => abrir('esencial', e, a)} />}
         volver={() => elegirArea(null)} elegir={elegir} subir={siguiente ? () => irA(siguiente.id) : null} siguiente={siguiente?.nombre || null} />
     : <CirculoAreas escala={escala} elegir={a => elegirArea(a)} logo={imagenLogo} marca={marca || ''} oscuro={!!VISTA[escala].espacio && ancho} />;
@@ -568,9 +631,10 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
                 </Selection>
               </Suspense>
               <Desplazar px={ancho ? colW : 0} />
-              <ColocarEtiquetas anclas={anclas} posiciones={posiciones} etiquetas={etiquetas} lineas={lineas} aviso={aviso} encima={encima}
+              {sistema && <Flujos sistema={sistema} />}
+              <ColocarEtiquetas claves={claves} anclas={anclasEtiquetas} posiciones={posiciones} etiquetas={etiquetas} lineas={lineas} aviso={aviso} encima={encima}
                 derecha={ancho ? colW : 0} obstaculos={obstaculos} caja={caja} />
-              <Camara escala={escala} mando={mando} />
+              <Camara escala={escala} mando={mando} enfoque={sistema?.enfoque || null} />
             </ContextoMapa.Provider>
           </Canvas>
         ) : (
@@ -583,14 +647,27 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
         {gl && (
           <div className="pointer-events-none absolute inset-0 z-30 overflow-hidden" aria-label="Áreas en el mapa">
             <svg className="absolute inset-0 h-full w-full overflow-visible" aria-hidden>
-              {ORDEN_AREAS.filter(a => anclas[a]).map(a => (
+              {claves.map(a => (
                 <g key={a} ref={el => { lineas.current[a] = el; }} style={{ visibility: 'hidden' }}>
                   <line stroke="rgb(30 24 60 / 0.75)" strokeWidth={1.5} />
                   <circle r={3} fill="#fff" stroke="rgb(30 24 60)" strokeWidth={1.5} />
                 </g>
               ))}
             </svg>
-            {ORDEN_AREAS.filter(a => anclas[a]).map(a => {
+            {/* In a system's mode the map names what you need to have, not the other areas («ya no se ve salud, economía,
+                relaciones… te dice… los paneles solares, la batería, el generador, la biomasa, la leña»). */}
+            {sistema && sistema.componentes.map(c => {
+              const k = `c:${c.pieza}`, act = pieza === c.pieza || encima === c.pieza;
+              return (
+                <button key={k} type="button" ref={el => { etiquetas.current[k] = el; }} data-componente={c.pieza}
+                  onClick={() => elegirComponente(c.pieza)} aria-pressed={pieza === c.pieza}
+                  className={`luz5-marcador pointer-events-auto absolute left-0 top-0 flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-1 text-[12px] font-bold before:absolute before:-inset-x-1 before:-inset-y-3 before:content-[''] leading-none tracking-tight shadow-[0_2px_10px_rgb(0_0_0/0.22)] transition-colors sm:text-[13px] ${act ? 'bg-[rgb(252_228_56)] text-[rgb(30_24_60)]' : 'bg-white text-[rgb(30_24_60)] hover:bg-[rgb(255_249_214)]'}`}
+                  style={{ visibility: 'hidden' }}>
+                  <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-[rgb(245_196_0)] ring-1 ring-[rgb(30_24_60/0.35)]" />{c.nombre}
+                </button>
+              );
+            })}
+            {!sistema && ORDEN_AREAS.filter(a => anclas[a]).map(a => {
               const act = area === a || areaEncima === a || areasEncima.includes(a);
               return (
                 <button key={a} type="button" ref={el => { etiquetas.current[a] = el; }} data-area={a}
@@ -604,7 +681,7 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
             })}
             {/* The piece under the pointer: its own name, for a moment */}
             <div ref={aviso} className="absolute left-0 top-0 whitespace-nowrap rounded-md bg-white px-2 py-1 text-[12px] font-bold leading-none text-[rgb(30_24_60)] shadow-lg" style={{ visibility: 'hidden' }}>
-              {anclaEncima?.etiqueta}{encima && !enMarcha(encima) ? <span className="ml-1 font-semibold text-slate-500">· pendiente</span> : null}
+              {anclaEncima?.etiqueta}{encima && !esMuneca(encima) && !enMarcha(encima) ? <span className="ml-1 font-semibold text-slate-500">· pendiente</span> : null}
             </div>
           </div>
         )}
@@ -744,7 +821,7 @@ function Insignia({ si, cargando }: { si: boolean; cargando: boolean }) {
 }
 
 // ── The chosen area, large ──
-function Panel({ escala, area, pieza, cargando, proyectosDe, enlaceProyecto, enlacePersona, personas, volver, elegir, subir, siguiente, participa, aprender }: {
+function Panel({ escala, area, pieza, cargando, proyectosDe, enlaceProyecto, enlacePersona, personas, volver, elegir, subir, siguiente, participa, aprender, sistema, raizId }: {
   escala: IdEscala; area: IdArea; pieza: string | null; cargando: boolean;
   proyectosDe: (re?: RegExp) => ProyectoPortada[];
   enlaceProyecto: (p: ProyectoPortada) => string; enlacePersona: (id: string) => string;
@@ -753,6 +830,9 @@ function Panel({ escala, area, pieza, cargando, proyectosDe, enlaceProyecto, enl
   participa: string | null;
   /** «Aprendizajes»: the three levels of knowledge of this area at this scale (2026-12-15). */
   aprender: ReactNode;
+  /** The area's system at this scale: the panel becomes a menu (2026-12-15, 11:39). */
+  sistema: Sistema | null;
+  raizId: string | null;
 }) {
   const datos = CONTENIDO[escala][area];
   const def = ESCALAS.find(e => e.id === escala)!;
@@ -762,6 +842,82 @@ function Panel({ escala, area, pieza, cargando, proyectosDe, enlaceProyecto, enl
   // The same project can serve two solutions of the area: its large card goes with the first one only.
   const vistos = new Set<string>();
   const [todas, setTodas] = useState(false);
+  // The people and the solutions: the panel's body, or two entries of the system's menu.
+  const bloqueGente = gente.length > 0 ? (
+    <div className="mt-4">
+      <p className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-[var(--morado)]"><Users className="h-4 w-4" />Personas de {NOMBRE_AREA[area]}</p>
+      <ul className="-mx-1 mt-2 flex items-center gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible">
+        {(todas ? gente : gente.slice(0, 4)).map(p => (
+          <li key={p.id}>
+            <a href={enlacePersona(p.id)} className="flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-slate-200 py-1 pl-1 pr-3.5 transition-colors hover:border-[var(--morado)] hover:bg-[rgb(250_246_236)]">
+              {p.foto
+                ? <img src={miniatura(p.foto, 96)} alt="" loading="lazy" className="h-8 w-8 rounded-full object-cover sm:h-10 sm:w-10" />
+                : <span className="grid h-8 w-8 place-items-center rounded-full bg-[rgb(236_232_245)] text-sm font-black text-[var(--morado)] sm:h-10 sm:w-10">{p.nombre.slice(0, 1)}</span>}
+              <span className="text-sm font-bold text-slate-800">{p.nombre}</span>
+            </a>
+          </li>
+        ))}
+        {gente.length > 4 && !todas && (
+          <li><button type="button" onClick={() => setTodas(true)} className="min-h-[44px] px-2 text-sm font-black text-[var(--morado)] underline-offset-2 hover:underline">Ver todas ({gente.length})</button></li>
+        )}
+      </ul>
+    </div>
+  ) : null;
+  const listaSoluciones = (
+    <ul className="mt-5 space-y-4">
+      {datos.soluciones.map(s => {
+        const todos = proyectosDe(s.proyecto);
+        const suyos = todos.filter(p => !vistos.has(p.pagina));
+        suyos.forEach(p => vistos.add(p.pagina));
+        const si = todos.length > 0, aqui = !!pieza && s.pieza === pieza;
+        return (
+          <li key={s.titulo} className={`rounded-3xl border p-4 transition-colors sm:p-5 ${aqui ? 'border-[var(--amarillo)] bg-amber-50 ring-2 ring-[var(--amarillo)]' : si ? 'border-slate-200 bg-white' : 'border-dashed border-slate-300 bg-slate-50/70'}`}>
+            <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1.5">
+              <p className={`min-w-0 flex-1 basis-48 text-lg font-black leading-snug ${si || cargando ? 'text-slate-900' : 'text-slate-600'}`}>{s.titulo}</p>
+              <Insignia si={si} cargando={cargando} />
+            </div>
+            <p className="mt-1.5 text-[15px] leading-snug text-slate-600">{s.texto}</p>
+            {suyos.length > 0 && (
+              <ul className="mt-3 grid gap-3">
+                {suyos.slice(0, 3).map(p => (
+                  <li key={p.pagina}>
+                    <a href={enlaceProyecto(p)} className="group block overflow-hidden rounded-2xl border border-slate-200 bg-white transition-shadow hover:shadow-lg">
+                      {p.portada
+                        ? <img src={miniatura(p.portada, 800)} alt="" loading="lazy" className="aspect-[16/9] w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
+                        : (
+                          <span className="relative grid h-[120px] w-full place-items-center overflow-hidden bg-[var(--noche)]">
+                            <span aria-hidden className="absolute inset-0 opacity-[0.15]"><Geometria angulos={ORDEN_CIRCULO.map((_, i) => -90 + (i * 360) / ORDEN_CIRCULO.length)} /></span>
+                            <span className="luz-oro relative h-14 w-14" style={TINTAS_ORO}><EmblemaArea area={area} /></span>
+                          </span>
+                        )}
+                      <span className="flex items-center gap-2 p-3">
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-base font-black leading-snug text-[var(--morado)]">{p.titulo}</span>
+                          {p.descripcion && <span className="mt-0.5 line-clamp-2 block text-[13px] leading-snug text-slate-600">{p.descripcion}</span>}
+                        </span>
+                        <ArrowUpRight className="h-5 w-5 shrink-0 text-slate-400 transition-colors group-hover:text-[var(--morado)]" />
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {!si && !cargando && participa && (
+              <a href={participa} className="mt-3 flex min-h-[44px] items-center justify-center rounded-xl border-[1.5px] border-[var(--morado)] px-4 text-[15px] font-black text-[var(--morado)] transition-colors hover:bg-[rgb(250_246_236)]">
+                Quiero ayudar con esto
+              </a>
+            )}
+            {s.pieza && !aqui && (
+              <button type="button" onClick={() => elegir(s.pieza!)} className="mt-2 inline-flex min-h-[40px] items-center gap-1 text-[13px] font-black text-[var(--morado)] hover:underline">
+                <MapPin className="h-4 w-4" />Señalar en el mapa
+              </button>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+  const proyectosArea = [...new Map(datos.soluciones.flatMap(s => proyectosDe(s.proyecto)).map(p => [p.pagina, p])).values()];
   return (
     <div>
       <div className="sticky top-0 z-10 flex items-center gap-3 bg-[var(--noche)] px-5 py-4 text-white sm:px-6">
@@ -775,82 +931,20 @@ function Panel({ escala, area, pieza, cargando, proyectosDe, enlaceProyecto, enl
       <div className="px-5 pb-8 pt-5 sm:px-6">
         <p className="text-xl font-black leading-snug text-slate-900 sm:text-2xl">{datos.lema}</p>
 
-        {aprender}
+        {sistema ? (
+          <PanelSistema sistema={sistema} nombre={def.de} aprender={aprender}
+            sistemas={listaSoluciones} abrirSistemas={!!pieza} personas={bloqueGente}
+            proyectos={proyectosArea} enlaceProyecto={enlaceProyecto} raizId={raizId} />
+        ) : (
+          <>
+            {aprender}
 
-        {/* The people come first (round 1: they were 2,000 px down, after every card) */}
-        {gente.length > 0 && (
-          <div className="mt-4">
-            <p className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-[var(--morado)]"><Users className="h-4 w-4" />Personas de {NOMBRE_AREA[area]}</p>
-            <ul className="-mx-1 mt-2 flex items-center gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible">
-              {(todas ? gente : gente.slice(0, 4)).map(p => (
-                <li key={p.id}>
-                  <a href={enlacePersona(p.id)} className="flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-slate-200 py-1 pl-1 pr-3.5 transition-colors hover:border-[var(--morado)] hover:bg-[rgb(250_246_236)]">
-                    {p.foto
-                      ? <img src={miniatura(p.foto, 96)} alt="" loading="lazy" className="h-8 w-8 rounded-full object-cover sm:h-10 sm:w-10" />
-                      : <span className="grid h-8 w-8 place-items-center rounded-full bg-[rgb(236_232_245)] text-sm font-black text-[var(--morado)] sm:h-10 sm:w-10">{p.nombre.slice(0, 1)}</span>}
-                    <span className="text-sm font-bold text-slate-800">{p.nombre}</span>
-                  </a>
-                </li>
-              ))}
-              {gente.length > 4 && !todas && (
-                <li><button type="button" onClick={() => setTodas(true)} className="min-h-[44px] px-2 text-sm font-black text-[var(--morado)] underline-offset-2 hover:underline">Ver todas ({gente.length})</button></li>
-              )}
-            </ul>
-          </div>
+            {/* The people come first (round 1: they were 2,000 px down, after every card) */}
+            {bloqueGente}
+
+            {listaSoluciones}
+          </>
         )}
-
-        <ul className="mt-5 space-y-4">
-          {datos.soluciones.map(s => {
-            const todos = proyectosDe(s.proyecto);
-            const suyos = todos.filter(p => !vistos.has(p.pagina));
-            suyos.forEach(p => vistos.add(p.pagina));
-            const si = todos.length > 0, aqui = !!pieza && s.pieza === pieza;
-            return (
-              <li key={s.titulo} className={`rounded-3xl border p-4 transition-colors sm:p-5 ${aqui ? 'border-[var(--amarillo)] bg-amber-50 ring-2 ring-[var(--amarillo)]' : si ? 'border-slate-200 bg-white' : 'border-dashed border-slate-300 bg-slate-50/70'}`}>
-                <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1.5">
-                  <p className={`min-w-0 flex-1 basis-48 text-lg font-black leading-snug ${si || cargando ? 'text-slate-900' : 'text-slate-600'}`}>{s.titulo}</p>
-                  <Insignia si={si} cargando={cargando} />
-                </div>
-                <p className="mt-1.5 text-[15px] leading-snug text-slate-600">{s.texto}</p>
-                {suyos.length > 0 && (
-                  <ul className="mt-3 grid gap-3">
-                    {suyos.slice(0, 3).map(p => (
-                      <li key={p.pagina}>
-                        <a href={enlaceProyecto(p)} className="group block overflow-hidden rounded-2xl border border-slate-200 bg-white transition-shadow hover:shadow-lg">
-                          {p.portada
-                            ? <img src={miniatura(p.portada, 800)} alt="" loading="lazy" className="aspect-[16/9] w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
-                            : (
-                              <span className="relative grid h-[120px] w-full place-items-center overflow-hidden bg-[var(--noche)]">
-                                <span aria-hidden className="absolute inset-0 opacity-[0.15]"><Geometria angulos={ORDEN_CIRCULO.map((_, i) => -90 + (i * 360) / ORDEN_CIRCULO.length)} /></span>
-                                <span className="luz-oro relative h-14 w-14" style={TINTAS_ORO}><EmblemaArea area={area} /></span>
-                              </span>
-                            )}
-                          <span className="flex items-center gap-2 p-3">
-                            <span className="min-w-0 flex-1">
-                              <span className="block text-base font-black leading-snug text-[var(--morado)]">{p.titulo}</span>
-                              {p.descripcion && <span className="mt-0.5 line-clamp-2 block text-[13px] leading-snug text-slate-600">{p.descripcion}</span>}
-                            </span>
-                            <ArrowUpRight className="h-5 w-5 shrink-0 text-slate-400 transition-colors group-hover:text-[var(--morado)]" />
-                          </span>
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                {!si && !cargando && participa && (
-                  <a href={participa} className="mt-3 flex min-h-[44px] items-center justify-center rounded-xl border-[1.5px] border-[var(--morado)] px-4 text-[15px] font-black text-[var(--morado)] transition-colors hover:bg-[rgb(250_246_236)]">
-                    Quiero ayudar con esto
-                  </a>
-                )}
-                {s.pieza && !aqui && (
-                  <button type="button" onClick={() => elegir(s.pieza!)} className="mt-2 inline-flex min-h-[40px] items-center gap-1 text-[13px] font-black text-[var(--morado)] hover:underline">
-                    <MapPin className="h-4 w-4" />Señalar en el mapa
-                  </button>
-                )}
-              </li>
-            );
-          })}
-        </ul>
 
         {datos.subir && subir && (
           <div className="mt-5 rounded-3xl border border-[rgb(236_210_130)] bg-[rgb(250_246_234)] p-4 sm:p-5">

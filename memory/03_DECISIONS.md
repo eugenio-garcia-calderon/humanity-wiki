@@ -2808,6 +2808,62 @@ Eugenio wants to edit the texts and colours of «La pirámide del amor» and «L
   either a «solo miembros» rule on the page (`sitio_restricciones`, no code) or moving the notes out of `config`.
 - Leaflet, not Mapbox: it is already a dependency, needs no token, and WMS layers are first-class.
 
+## 2026-12-15 — An application as the home page of a custom domain
+
+Eugenio: «Esto en realidad va a ser solarcrowd.com». Options: (a) a block that embeds the app inside the site page,
+(b) a per-root map in `AplicacionDeDominio.tsx` that renders the app at `/` only. Chose (b): no new block type, the
+site's subpages keep working, and undoing it is one line. Cost: the map lives in code, not in the site's settings;
+moving it to a `config` field of the root page is ~1 h once a second site wants it.
+The Google rating (4,8 ★, 409) is hard-coded with its date in `SOCIOS`; it goes stale and must be refreshed by hand.
+## 2026-12-15 · Utilidad pública: a shared access code instead of accounts
+
+Eugenio asked for a page anyone with a code can read and write («solo se pueda acceder con un código… permite al que
+meta la contraseña borrar documentos o subir documentos»), so María can manage it without an account.
+
+- **Chosen**: a code whose scrypt hash lives in `up_ajustes`, set only by a level-4 admin from the page; a random session
+  token (SHA-256 stored) in an httpOnly, SameSite=Strict cookie scoped to `/api/utilidad-publica`, 30 days; wrong codes
+  go through the house limiter (`frenos`, 3 free tries, then 10 s doubling to 1 h, per IP); files under
+  `/uploads/privado/` served only through the gated route; deletes go to a bin first. Admins enter without the code.
+- **Rejected**: the code in an environment variable (no way to set GitHub secrets from here, and changing it would need
+  a deploy); the code in the repository (CLAUDE.md rule 4); requiring an account (what Eugenio explicitly did not want).
+- **Known weakness, stated to Eugenio**: the code he chose has two digits. With the limiter a single IP needs hours to
+  try all 100; many IPs need much less. The page tells the admin, and the code can be changed from it in one step
+  (changing it closes every open session).
+### 2026-12-15 — Diseño 5: each scale holds copies of the previous one (the Russian doll)
+Eugenio, 12:13: «haz que una escala esté dentro de la siguiente, como si fuese una muñeca rusa… en el perímetro aparece
+la escala anterior… en el centro cosas nuevas». `disenoCinco/munecas.tsx`.
+- **The centre stays, the ground grows.** Each scale's scene is unchanged; its island (or its land, for country and
+  continent) grows by a ring (`Ampliar` context, read by `Isla`, `Tierra` and `Agua`) and the copies stand on it. The
+  camera, zoom limits, shadow box and haze move out by `alejamiento()` (0.85 of the growth, so the centre keeps most of
+  its size). Rejected: shrinking the centre to fit the copies inside the old island — the centre's pieces already reach
+  its edge, and the labels were tuned for them.
+- **One level deep.** The copies are the previous scale's own scene, not its ring: a doll inside a doll would be a few
+  pixels across and would multiply the cost again.
+- **Drawn once, repeated by instancing.** Mounting the copies as real scenes cost 13,900 draw calls a frame in the town
+  and 15,300 in the city (251 for a plain map), measured in the harness. Now the previous scene is mounted once,
+  invisible, as a template; two frames later its meshes are merged by material and repeated with `InstancedMesh`, one
+  instance per copy (`repetir()`). Measured after: 666 (hogar), 2,136 (aldea), 2,384 (pueblo), 1,409 (ciudad), 972
+  (país), 1,292 (continente) — most of it the scale's own scene. Cost: the copies are still (no smoke, no moving bus).
+- **Miniature mode** (`EnMiniatura`): a `Punto` inside a copy registers no label and takes no pointer; `Isla` becomes a
+  plot (`Parcela`) with a light rim; `Agua` and `Nube` draw nothing; a country inside its continent gets its coast as
+  a border line. A copy is coloured as its own scale is (`enMarchaEn`), so pending pieces stay white models.
+- **A copy is one clickable thing**: an invisible drum takes the pointer (testing every instanced triangle on each move
+  would be slow), a yellow ring marks it on hover (the outline effect would light every copy at once, since they share
+  meshes), the note says «Un hogar · entrar», and a click goes to that scale.
+- What stood at sea in the country and continent (port, boats, offshore wind, cables) follows the wider coast.
+
+### 2026-12-15 — Diseño 5: an area as a system (Energía en la aldea first)
+- **Data, not code, per system**: `disenoCinco/sistemas.ts` holds, per scale and area, the camera's focus, the
+  components (piece → name), the flows (ground points and a type) and the suppliers (ids of `PROVEEDORES` in
+  `src/data/redIntercambio.ts`). The next area is a new entry, not a new component. Flow endpoints are copied from the
+  pieces' positions in `Escenas.tsx`: if a piece moves, its flows must be moved by hand (there is no lookup by id yet).
+- **Labels by key**: `ColocarEtiquetas` takes `claves` (areas, or `c:<pieza>` for components) instead of iterating
+  `ORDEN_AREAS`, so the same overlap-free layout names the components.
+- **Camera**: a second effect in `Camara` travels to `enfoque` (scaled by the portrait factor) and back to the map's
+  view when the mode ends; it runs after the map's own reset, so it wins when the map's shape changes on a phone.
+- **Videos and press** come from `/api/sitio/noticias/:raizId` (cached 5 min, also fetched by the news section below),
+  filtered by the area's projects' urls. `raizId` is a new prop of `PortadaDisenoCinco`.
+
 ## 2026-12-15 — Alberche regulations as pictures in the repo, defaults only until the first save
 
 **Decision:** the underlined regulations are JPEG captures in `public/alberche/normativa/` plus a metadata file
