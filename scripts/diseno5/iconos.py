@@ -82,7 +82,9 @@ def main():
             pg.screenshot(path=str(destino / 'hoja.png'), full_page=True)
             pg.locator('#menu').screenshot(path=str(destino / 'menu.png'))
             b.close()
-        (destino / 'iconosEscala.tsx').write_text((RAIZ / 'src/components/sitio/disenoCinco/iconosEscala.tsx').read_text())
+        # The reviewer judges blind: its copy carries no comments (in round 2 one of them told it the previous score).
+        codigo = (RAIZ / 'src/components/sitio/disenoCinco/iconosEscala.tsx').read_text()
+        (destino / 'iconosEscala.tsx').write_text('\n'.join(l for l in codigo.splitlines() if not l.lstrip().startswith(('//', '/*', '*'))) + '\n')
         print(f'Hoja en {destino}')
     finally:
         os.killpg(vite.pid, signal.SIGTERM)

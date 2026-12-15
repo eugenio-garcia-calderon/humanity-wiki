@@ -14390,3 +14390,19 @@ gestora contable llamada DHA.»
 - Verified locally: every route over HTTP against the scratch DB (wrong code → 403, 5th wrong try → 429 even with the
   right code, session cookie HttpOnly/SameSite=Strict on the API path, upload/download/bin/restore, no access after
   «Salir»), screenshots at 1280 and 390. Not verified: production, the installed app, the code set in production.
+## 2026-12-15 (12:13) · Diseño 5: each scale holds the one before, like a Russian doll
+Eugenio: «haz que una escala esté dentro de la siguiente, como si fuese una muñeca rusa».
+- **Hogar** shows five individuos round its garden; **Aldea** six hogares; **Pueblo** six aldeas; **Ciudad** seven
+  pueblos; **País** seven ciudades along its coast; **Continente** eight países, each with its border. The scale's own
+  scene stays in the centre, as it was; the ground grows by a ring and the camera stands a little farther back.
+- Each copy is the previous scale drawn small, turned differently, coloured as that scale is (pending pieces white). On
+  hover it is ringed in yellow and says «Un hogar · entrar»; a click goes to that scale. Planeta is unchanged.
+- Drawn once and repeated by instancing: at most 2,400 draw calls a frame (15,300 when each copy was a real scene).
+- In the country and the continent, the port, boats, offshore wind and cables follow the wider coast.
+- Scale icons, rounds 2 and 3 of the blind reviewer (6.5/10, then 7.8/10, «nivel profesional»): a wider person, a solid
+  chimney, a pointed poplar on one ground, a town without the clock (it read as a steeple) and centred, city windows in
+  common rows, a country with one bay at the size of its neighbours, a continent without notches and with thin
+  frontiers (bold ones read as a pie chart), smaller lands on the Earth with the drop under the left land (the three
+  had made a face). The reviewer's copy of the code no longer carries
+  comments (one had told it the previous score).
+- `scripts/diseno5/capturar.py … --escalas`: the eight maps on a computer with their draw calls per frame.

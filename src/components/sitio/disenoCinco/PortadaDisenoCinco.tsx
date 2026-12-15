@@ -10,7 +10,8 @@ import { CONTENIDO, ESCALAS, NOMBRE_AREA, ORDEN_AREAS, areasDePieza, type IdArea
 import { esNivel, nivelesDe, type Nivel } from './saber';
 import { BloqueAprender, Lector, useDocumentos } from './Saber';
 import { IconoEscala } from './iconosEscala';
-import { ContextoMapa, type Ancla } from './piezas';
+import { Ampliar, ContextoMapa, type Ancla } from './piezas';
+import { Munecas, alejamiento, ampliacion, esMuneca } from './munecas';
 import { Aldea3D, Pueblo3D } from './Escenas';
 import { Individuo3D, Hogar3D, Ciudad3D, Pais3D, Continente3D, Planeta3D } from './Escenas2';
 import { Geometria, ANILLO, radioDe } from '../disenoCuatro/geometria';
@@ -87,7 +88,7 @@ function leerSaber(v: string | null): { escala: IdEscala; area: IdArea; nivel: N
 
 // Where the camera stands for each map: the whole world in view, a little from above, like a game board.
 type Vista = { pos: [number, number, number]; cerca: number; lejos: number; sombra: number; niebla?: [number, number]; espacio?: boolean };
-const VISTA: Record<IdEscala, Vista> = {
+const VISTA0: Record<IdEscala, Vista> = {
   individuo: { pos: [20, 17, 24], cerca: 8, lejos: 70, sombra: 18, niebla: [80, 160] },
   hogar: { pos: [35, 31, 41], cerca: 12, lejos: 130, sombra: 28, niebla: [130, 260] },
   aldea: { pos: [69, 57, 80], cerca: 14, lejos: 200, sombra: 46, niebla: [200, 380] },
@@ -97,6 +98,12 @@ const VISTA: Record<IdEscala, Vista> = {
   continente: { pos: [276, 252, 328], cerca: 90, lejos: 820, sombra: 230, niebla: [800, 1500] },
   planeta: { pos: [0, 36, 150], cerca: 55, lejos: 320, sombra: 45, espacio: true },
 };
+// The Russian doll (2026-12-15, 12:13): each map's ground grows by a ring of copies of the previous scale, so the
+// camera, its zoom limits, the sun's shadow box and the haze move out by the same factor (`munecas.tsx`).
+const VISTA = Object.fromEntries(Object.entries(VISTA0).map(([e, v]) => {
+  const f = alejamiento(e as IdEscala);
+  return [e, { ...v, pos: v.pos.map(x => x * f) as Vista['pos'], cerca: v.cerca * f, lejos: v.lejos * f, sombra: v.sombra * f, niebla: v.niebla && [v.niebla[0] * f, v.niebla[1] * f] }];
+})) as Record<IdEscala, Vista>;
 // Round 1 of the evaluator (2026-12-13): the cold grey-blue sky had nothing to do with the purple and gold column.
 // A soft lilac at the top fading to cream at the horizon ties the two halves together.
 const CIELO = '#f1ebf2', ESPACIO = '#0b1026';
@@ -120,7 +127,11 @@ function Camara({ escala, mando }: { escala: IdEscala; mando: React.MutableRefOb
   // A portrait screen sees less sideways: start farther, so the whole world fits across. When the map's shape changes
   // (on a phone, choosing an area halves its height) the world is framed again, once, without travelling.
   const aspecto = size.width / Math.max(1, size.height);
-  const lejos = Math.round((aspecto < 1 ? Math.min(1.8, Math.max(1, 0.8 / aspecto)) : 1) * 20) / 20;
+  // On a portrait screen the camera does not also step back for the whole ring of the Russian doll (2026-12-15): the
+  // side copies are cut by the edges, the ones in front and behind stay, and the scale's own centre keeps its labels
+  // apart (measured: with the full step, two labels of the aldea touched on a 390-px phone).
+  const anillo = aspecto < 1 ? 1 / (1 + 0.7 * (alejamiento(escala) - 1)) : 1;
+  const lejos = Math.round((aspecto < 1 ? Math.min(1.8, Math.max(1, 0.8 / aspecto)) : 1) * anillo * 20) / 20;
   const v = VISTA[escala];
   const pos = v.pos.map(n => n * lejos) as [number, number, number];
   useEffect(() => {
@@ -187,7 +198,10 @@ const Mundo = memo(function Mundo({ escala, suave }: { escala: IdEscala; suave: 
         shadow-mapSize={suave ? [1024, 1024] : [2048, 2048]} shadow-bias={-0.0004} shadow-radius={suave ? 2 : 5} shadow-blurSamples={12}
         shadow-camera-left={-s} shadow-camera-right={s} shadow-camera-top={s} shadow-camera-bottom={-s} shadow-camera-far={s * 6} />
       <ambientLight intensity={v.espacio ? 0.1 : 0.05} />
-      <Escena />
+      <Ampliar.Provider value={ampliacion(escala)}>
+        <Escena />
+      </Ampliar.Provider>
+      <Munecas escala={escala} />
     </>
   );
 });
@@ -412,7 +426,8 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
   const proyectos = portada?.proyectos || [];
   /** The association's projects behind a solution: matched by title, so a renamed project is found by its new name. */
   const proyectosDe = useCallback((re?: RegExp) => (re ? proyectos.filter(p => re.test(p.titulo)) : []), [proyectos]);
-  const enMarcha = useCallback((id: string) => cargando || Object.values(CONTENIDO[escala]).some(a => a.soluciones.some(s => s.pieza === id && proyectosDe(s.proyecto).length > 0)), [cargando, escala, proyectosDe]);
+  const enMarchaEn = useCallback((e: IdEscala, id: string) => cargando || Object.values(CONTENIDO[e]).some(a => a.soluciones.some(s => s.pieza === id && proyectosDe(s.proyecto).length > 0)), [cargando, proyectosDe]);
+  const enMarcha = useCallback((id: string) => enMarchaEn(escala, id), [enMarchaEn, escala]);
 
   const registrar = useCallback((id: string, a: Ancla) => { posiciones.current.set(id, a); }, []);
   // One label per area (2026-12-13): it stands on one piece of the area, a different piece for each area when there is
@@ -445,7 +460,9 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
     return () => window.removeEventListener('keydown', esc);
   }, [area]);
 
-  const ctx = useMemo(() => ({ escala, enMarcha, encima, setEncima, areaEncima, area, pieza, elegir, registrar }), [escala, enMarcha, encima, areaEncima, area, pieza, elegir, registrar]);
+  const irEscala = useRef(irA); irEscala.current = irA;
+  const ctx = useMemo(() => ({ escala, enMarcha, encima, setEncima, areaEncima, area, pieza, elegir, registrar, enMarchaEn, irEscala: (e: IdEscala) => irEscala.current(e) }),
+    [escala, enMarcha, encima, areaEncima, area, pieza, elegir, registrar, enMarchaEn]);
   const areasEncima = encima ? areasDePieza(escala, encima) : [];
   const anclaEncima = encima ? posiciones.current.get(encima) : undefined;
   const idx = ESCALAS.findIndex(x => x.id === escala);
@@ -604,7 +621,7 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
             })}
             {/* The piece under the pointer: its own name, for a moment */}
             <div ref={aviso} className="absolute left-0 top-0 whitespace-nowrap rounded-md bg-white px-2 py-1 text-[12px] font-bold leading-none text-[rgb(30_24_60)] shadow-lg" style={{ visibility: 'hidden' }}>
-              {anclaEncima?.etiqueta}{encima && !enMarcha(encima) ? <span className="ml-1 font-semibold text-slate-500">· pendiente</span> : null}
+              {anclaEncima?.etiqueta}{encima && !esMuneca(encima) && !enMarcha(encima) ? <span className="ml-1 font-semibold text-slate-500">· pendiente</span> : null}
             </div>
           </div>
         )}
