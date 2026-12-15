@@ -1,9 +1,11 @@
 import { useContext, useEffect, useMemo, useRef, type ReactElement } from 'react';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { Ampliar, ContextoMapa, EnMiniatura } from './piezas';
+import { Select } from '@react-three/postprocessing';
+import { Ampliar, ContextoMapa, EnMiniatura, Recorte } from './piezas';
+import { areasDePieza } from './escalas';
 import { Aldea3D, Pueblo3D } from './Escenas';
-import { CONTINENTE, Ciudad3D, Hogar3D, Individuo3D, PAIS, Pais3D } from './Escenas2';
+import { CAPITALES, CONTINENTE, Ciudad3D, Hogar3D, Individuo3D, Pais3D, dentro } from './Escenas2';
 import type { IdEscala } from './escalas';
 
 // ============================================================================
@@ -22,43 +24,73 @@ import type { IdEscala } from './escalas';
 type Muneca = {
   /** The scale drawn small on the ring. */
   de: IdEscala;
-  /** How many copies. */
-  n: number;
-  /** Their size against their own map. */
+  /** Their size against their own map: the same people and houses as the scene around them (13:34, «que esté toda a
+   *  la misma escala»). A person is about 1.6 in every scene; a house is 9 wide in the hogar, 3.6 in the aldea. */
   s: number;
-  /** The radius of the copied scene at full size (its island, or its land for a country). */
-  radio: number;
-  /** The edge of this scale's own scene at angle `t` (world x = cos t, z = sin t). */
-  borde: (t: number) => number;
-  /** Air between the scene's edge and the copies, and outside them. */
-  hueco: number;
-  /** Where the first copy stands, so none sits right behind the centre from the camera. */
-  giro: number;
+  /** The part of the copied scene that is kept: its own place, without the trees and island edge round it. */
+  recorte: number;
+  /** A ring round the scene… */
+  n?: number;
+  /** …just outside its content (the edge of what it draws, at angle `t`)… */
+  borde?: (t: number) => number;
+  /** …with this much air between the scene and the copies, and between copies… */
+  hueco?: number;
+  /** …the first copy at this angle, so none sits right behind the centre from the camera. */
+  giro?: number;
+  /** The radius of the scene's own island, which grows to hold the ring. */
+  isla?: number;
+  /** Or fixed places, inside the scene (the cities of a country, the countries of a continent). */
+  sitios?: Array<[number, number]>;
+  /** How much farther the camera stands. */
+  camara: number;
+  /** Pieces of this scale that the copies now are (the aldea's homes are its hogares): their label stands on the copy
+   *  nearest to where the piece was, and their area lights the whole ring. */
+  piezas?: Record<string, [number, number]>;
 };
 const fijo = (r: number) => () => r;
 export const MUNECAS: Partial<Record<IdEscala, Muneca>> = {
-  hogar: { de: 'individuo', n: 5, s: 0.34, radio: 14, borde: fijo(24), hueco: 0.8, giro: 0.35 },
-  aldea: { de: 'hogar', n: 6, s: 0.3, radio: 24, borde: fijo(40), hueco: 1, giro: 0.2 },
-  pueblo: { de: 'aldea', n: 6, s: 0.27, radio: 40, borde: fijo(70), hueco: 1.5, giro: 0.45 },
-  ciudad: { de: 'pueblo', n: 7, s: 0.23, radio: 70, borde: fijo(110), hueco: 2, giro: 0.1 },
-  // Clear of the port (8°) and of the boats' lane in the country, of the cables (west) and the offshore wind (north) in
-  // the continent.
-  pais: { de: 'ciudad', n: 7, s: 0.17, radio: 110, borde: PAIS, hueco: 3, giro: 0.45 },
-  continente: { de: 'pais', n: 8, s: 0.14, radio: 165, borde: CONTINENTE, hueco: 3, giro: 0.39 },
+  // A family of four round its house and garden.
+  hogar: { de: 'individuo', s: 0.8, recorte: 9.5, n: 4, borde: fijo(23), hueco: 1.5, giro: 0.6, isla: 24, camara: 1.3 },
+  // «Siete hogares forman la aldea» (escalas.ts): the hogares are the aldea's homes, so «los nidos» leave the centre.
+  aldea: { de: 'hogar', s: 0.4, recorte: 19, n: 7, borde: fijo(39), hueco: 1.5, giro: 0.25, isla: 40, camara: 1.3, piezas: { nidos: [-10, 19] } },
+  // «Diez aldeas forman el pueblo»: the aldeas are its neighbourhoods; the centre keeps the square and the services.
+  pueblo: { de: 'aldea', s: 1, recorte: 38, n: 10, borde: fijo(62), hueco: 2, giro: 0.15, isla: 70, camara: 1.35, piezas: { tejados: [36, 22], barrio: [-26, -14] } },
+  // The towns round the city are its neighbourhoods; the centre keeps the downtown and the city's institutions.
+  ciudad: { de: 'pueblo', s: 1, recorte: 62, n: 8, borde: fijo(107), hueco: 3, giro: 0.4, isla: 110, camara: 1.3, piezas: { barrios: [-58, 34] } },
+  // A country's cities stand where its city clusters stood, all at one size; the capital is one of them.
+  pais: { de: 'ciudad', s: 0.11, recorte: 100, sitios: [[0, 0], [-80, 34], [72, 42], [40, -46], [-50, -24], [98, -18], [20, 32], [-30, 50]], camara: 1, piezas: { capital: [0, 0] } },
+  // A continent's countries stand on its capitals; its core keeps the continental institutions and the central capital.
+  continente: { de: 'pais', s: 0.2, recorte: 175, sitios: CAPITALES.slice(1).filter(([x, z]) => dentro(CONTINENTE, x, z, 18)), camara: 1 },
 };
-/** How much the ground of a scale grows to hold its ring. */
+/** Where the copies stand, in the scale's own coordinates. */
+export function sitiosDe(escala: IdEscala): Array<[number, number]> {
+  const m = MUNECAS[escala];
+  if (!m) return [];
+  if (m.sitios) return m.sitios;
+  const n = m.n!, rc = m.s * m.recorte, h = m.hueco!;
+  // Just outside the scene, or farther if the copies would not fit side by side.
+  const lejos = (n * (2 * rc + h)) / (2 * Math.PI);
+  return Array.from({ length: n }, (_, i) => {
+    const t = m.giro! + (i / n) * Math.PI * 2, d = Math.max(m.borde!(t) + h + rc, lejos);
+    return [Math.cos(t) * d, Math.sin(t) * d] as [number, number];
+  });
+}
+/** How much the island of a scale grows to hold its ring (none for fixed places). */
 export function ampliacion(escala: IdEscala) {
   const m = MUNECAS[escala];
-  return m ? 2 * m.s * m.radio + 2 * m.hueco : 0;
+  if (!m || m.sitios) return 0;
+  const lejos = Math.max(...sitiosDe(escala).map(([x, z]) => Math.hypot(x, z)));
+  return Math.max(0, lejos + m.s * m.recorte + m.hueco! - m.isla!);
 }
-/** How much farther the camera stands to take the ring in: a little less than the ground grew, so the scale's own
- *  centre keeps most of its size and the nearest copies may touch the bottom edge. */
+/** How much farther the camera stands to take the ring in. */
 export function alejamiento(escala: IdEscala) {
-  const m = MUNECAS[escala];
-  if (!m) return 1;
-  let b = 0;
-  for (let i = 0; i < 36; i++) b += m.borde((i / 36) * Math.PI * 2) / 36;
-  return 1 + 0.85 * (ampliacion(escala) / b);
+  return MUNECAS[escala]?.camara ?? 1;
+}
+/** The copy nearest to a point: where a piece that the copies now are has its label. */
+function masCercana(sitios: Array<[number, number]>, [x, z]: [number, number]) {
+  let k = 0, d = Infinity;
+  sitios.forEach(([sx, sz], i) => { const e = Math.hypot(sx - x, sz - z); if (e < d) { d = e; k = i; } });
+  return k;
 }
 
 const ESCENA: Partial<Record<IdEscala, () => ReactElement>> = {
@@ -72,29 +104,39 @@ const nada = () => {};
 
 export function Munecas({ escala }: { escala: IdEscala }) {
   const m = MUNECAS[escala];
-  return m ? <Anillo m={m} /> : null;
+  return m ? <Anillo m={m} escala={escala} /> : null;
 }
 
-function Anillo({ m }: { m: Muneca }) {
+function Anillo({ m, escala }: { m: Muneca; escala: IdEscala }) {
   const c = useContext(ContextoMapa)!;
   const Escena = ESCENA[m.de]!;
-  const rc = m.s * m.radio;
-  const sitios = useMemo(() => Array.from({ length: m.n }, (_, i) => {
-    const t = m.giro + (i / m.n) * Math.PI * 2, d = m.borde(t) + m.hueco + rc, x = Math.cos(t) * d, z = Math.sin(t) * d, giro = i * 1.7 + 0.4;
-    const matriz = new THREE.Matrix4().compose(new THREE.Vector3(x, 0.06, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), giro), new THREE.Vector3(m.s, m.s, m.s));
+  const rc = m.s * m.recorte;
+  const sitios = useMemo(() => sitiosDe(escala).map(([x, z], i) => {
+    // Each copy turned differently, so they read as neighbours and not as clones; a hair higher each, so the land of
+    // two countries that touch never flickers.
+    const giro = i * 1.7 + 0.4, y = 0.06 + i * 0.015;
+    const matriz = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), giro), new THREE.Vector3(m.s, m.s, m.s));
     return { id: `muneca:${i}`, x, z, matriz };
-  }), [m, rc]);
+  }), [m, escala]);
+  // The pieces the copies now are: their labels stand on the nearest copy, and their area lights the whole ring.
+  const piezas = useMemo(() => Object.entries(m.piezas || {}).map(([id, p]) => ({ id, k: masCercana(sitios.map(q => [q.x, q.z] as [number, number]), p) })), [m, sitios]);
+  const areasPiezas = useMemo(() => new Set(piezas.flatMap(p => areasDePieza(escala, p.id))), [piezas, escala]);
+  const encendido = (!!c.area && areasPiezas.has(c.area)) || (!!c.areaEncima && areasPiezas.has(c.areaEncima)) || piezas.some(p => c.resaltar?.has(p.id) || c.pieza === p.id);
   // The copies are coloured as their own scale is: what the association works on there, in colour; the rest, a model.
   const ctxMini = useMemo(() => ({
     escala: m.de, enMarcha: (id: string) => (c.enMarchaEn ? c.enMarchaEn(m.de, id) : true),
     encima: null, setEncima: nada, areaEncima: null, area: null, pieza: null, elegir: nada, registrar: nada,
   }), [m.de, c.enMarchaEn]);
-  // Where the pointer's note stands: above the middle of each copy.
+  // Where the pointer's note stands: above the middle of each copy; and the labels of the pieces they now are.
   useEffect(() => {
     for (const p of sitios) {
-      c.registrar(p.id, { pos: new THREE.Vector3(p.x, rc * 0.45, p.z), normal: null, etiqueta: `${UNO[m.de]} · entrar`, movil: false });
+      c.registrar(p.id, { pos: new THREE.Vector3(p.x, Math.min(rc * 0.3, 6), p.z), normal: null, etiqueta: `${UNO[m.de]} · entrar`, movil: false });
     }
-  }, [sitios, rc, m.de]);
+    for (const p of piezas) {
+      const q = sitios[p.k];
+      c.registrar(p.id, { pos: new THREE.Vector3(q.x, Math.min(rc * 0.3, 6), q.z), normal: null, etiqueta: UNO[m.de] || '', movil: false });
+    }
+  }, [sitios, piezas, rc, m.de]);
 
   // Drawn once, hidden, and repeated: the previous scale is mounted as an invisible template; two frames later (so the
   // pieces that place themselves in their first frame have done so) its meshes are merged by material and repeated
@@ -108,7 +150,7 @@ function Anillo({ m }: { m: Muneca }) {
     const f1 = requestAnimationFrame(() => {
       f2 = requestAnimationFrame(() => {
         if (!vivo || !molde.current || !salida.current) return;
-        hechas = repetir(molde.current, sitios.map(p => p.matriz));
+        hechas = repetir(molde.current, sitios.map(p => p.matriz), m.recorte);
         for (const o of hechas) salida.current.add(o);
       });
     });
@@ -123,13 +165,15 @@ function Anillo({ m }: { m: Muneca }) {
       <group ref={molde} visible={false}>
         <EnMiniatura.Provider value>
           <Ampliar.Provider value={0}>
-            <ContextoMapa.Provider value={ctxMini}>
-              <Escena />
-            </ContextoMapa.Provider>
+            <Recorte.Provider value={m.recorte}>
+              <ContextoMapa.Provider value={ctxMini}>
+                <Escena />
+              </ContextoMapa.Provider>
+            </Recorte.Provider>
           </Ampliar.Provider>
         </EnMiniatura.Provider>
       </group>
-      <group ref={salida} />
+      <Select enabled={encendido}><group ref={salida} /></Select>
       {/* One invisible drum per copy takes the pointer: cheaper than testing every triangle of every copy, and the
           whole copy is one thing to click. On hover, a yellow ring round its plot (the outline would light them all). */}
       {sitios.map(p => (
@@ -154,12 +198,15 @@ const ARO = new THREE.MeshBasicMaterial({ color: new THREE.Color('rgb(252,228,56
 
 /** Every visible mesh under `raiz`, repeated at each matrix of `copias`: plain meshes merged by material (and shadow
  *  flags) into one instanced mesh each; instanced meshes (trees, blocks) and multi-material ones repeated as they are. */
-function repetir(raiz: THREE.Group, copias: THREE.Matrix4[]): THREE.InstancedMesh[] {
+function repetir(raiz: THREE.Group, copias: THREE.Matrix4[], recorte: number): THREE.InstancedMesh[] {
   raiz.updateWorldMatrix(true, true);
   const inv = raiz.matrixWorld.clone().invert(), n = copias.length;
   const grupos = new Map<string, { material: THREE.Material; sombra: boolean; recibe: boolean; geos: THREE.BufferGeometry[] }>();
   const out: THREE.InstancedMesh[] = [];
-  const rel = new THREE.Matrix4(), m = new THREE.Matrix4(), mi = new THREE.Matrix4(), color = new THREE.Color();
+  const rel = new THREE.Matrix4(), m = new THREE.Matrix4(), mi = new THREE.Matrix4(), color = new THREE.Color(), c = new THREE.Vector3();
+  // Only the copied scene's own place: what stands beyond `recorte` from its middle (its ring of trees, its island's
+  // edge) is left out, so a copy is the place itself and not a second island.
+  const dentroDe = (x: number, z: number) => Math.hypot(x, z) <= recorte;
   const nueva = (geo: THREE.BufferGeometry, material: THREE.Material | THREE.Material[], cuantas: number, sombra: boolean, recibe: boolean, propia: boolean) => {
     const o = new THREE.InstancedMesh(geo, material, cuantas);
     o.castShadow = sombra; o.receiveShadow = recibe; o.raycast = () => {}; o.userData.propia = propia;
@@ -172,16 +219,23 @@ function repetir(raiz: THREE.Group, copias: THREE.Matrix4[]): THREE.InstancedMes
     rel.multiplyMatrices(inv, malla.matrixWorld);
     const im = o as THREE.InstancedMesh;
     if (im.isInstancedMesh) {
-      const k = im.count;
+      const quedan: number[] = [];
+      for (let i = 0; i < im.count; i++) { im.getMatrixAt(i, mi); c.setFromMatrixPosition(m.multiplyMatrices(rel, mi)); if (dentroDe(c.x, c.z)) quedan.push(i); }
+      const k = quedan.length;
+      if (!k) return;
       const r = nueva(im.geometry, im.material, k * n, im.castShadow, im.receiveShadow, false);
-      for (let j = 0; j < n; j++) for (let i = 0; i < k; i++) {
+      for (let j = 0; j < n; j++) quedan.forEach((i, q) => {
         im.getMatrixAt(i, mi);
-        r.setMatrixAt(j * k + i, m.multiplyMatrices(copias[j], rel).multiply(mi));
-        if (im.instanceColor) { im.getColorAt(i, color); r.setColorAt(j * k + i, color); }
-      }
+        r.setMatrixAt(j * k + q, m.multiplyMatrices(copias[j], rel).multiply(mi));
+        if (im.instanceColor) { im.getColorAt(i, color); r.setColorAt(j * k + q, color); }
+      });
       r.computeBoundingSphere();
       return;
     }
+    const geo0 = malla.geometry;
+    if (!geo0.boundingSphere) geo0.computeBoundingSphere();
+    c.copy(geo0.boundingSphere!.center).applyMatrix4(rel);
+    if (!dentroDe(c.x, c.z)) return;
     if (Array.isArray(malla.material)) {
       const r = nueva(malla.geometry, malla.material, n, malla.castShadow, malla.receiveShadow, false);
       for (let j = 0; j < n; j++) r.setMatrixAt(j, m.multiplyMatrices(copias[j], rel));

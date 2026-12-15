@@ -2863,3 +2863,18 @@ la escala anterior… en el centro cosas nuevas». `disenoCinco/munecas.tsx`.
   view when the mode ends; it runs after the map's own reset, so it wins when the map's shape changes on a phone.
 - **Videos and press** come from `/api/sitio/noticias/:raizId` (cached 5 min, also fetched by the news section below),
   filtered by the area's projects' urls. `raizId` is a new prop of `PortadaDisenoCinco`.
+
+### 2026-12-15 (13:34) — Russian doll at one scale: size by proportion, stand-ins, trimming
+Replaces the 12:13 layout (copies shrunk to fit a ring). `munecas.tsx`:
+- **`s` is a proportion, not a fit.** The scenes were each drawn at their own zoom (a house is 9 wide in the hogar,
+  3.6 in the aldea, 5 in the town; people are ~1.6 everywhere). Each copy's factor makes its people and houses match
+  the scene round it; the ring is then placed as far out as the copies need (`sitiosDe`).
+- **Stand-ins.** What a scene draws to represent the scale below (the aldea's homes, the town's houses, the city's
+  residential blocks, the country's city clusters, the continent's frontiers, regional mountains, forests and fields)
+  is drawn only `EnMiniatura`: on its own map the real copies take its place; as a copy, its ring is not drawn (one
+  level deep), so the stand-ins show what it is made of.
+- **Trimming** (`recorte`): `repetir()` keeps only meshes and instances whose centre is within the copied scene's own
+  place, and its `Isla` becomes a plot of that radius (`Recorte` context).
+- **Labels of replaced pieces** (`piezas` in the settings) are registered on the nearest copy; their area lights the
+  ring through one `<Select>` round the instanced copies.
+- **Country and continent use fixed places** (`sitios`), not a ring: on a map the cities and countries stand inside.

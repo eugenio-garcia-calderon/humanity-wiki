@@ -11,7 +11,7 @@ import { esNivel, nivelesDe, type Nivel } from './saber';
 import { BloqueAprender, Lector, useDocumentos } from './Saber';
 import { IconoEscala } from './iconosEscala';
 import { Ampliar, ContextoMapa, type Ancla } from './piezas';
-import { Munecas, alejamiento, ampliacion, esMuneca } from './munecas';
+import { Munecas, alejamiento, ampliacion, esMuneca, sitiosDe } from './munecas';
 import { FLUJOS, sistemaDe, type Sistema } from './sistemas';
 import { PanelSistema } from './PanelSistema';
 import { Aldea3D, Pueblo3D } from './Escenas';
@@ -100,11 +100,14 @@ const VISTA0: Record<IdEscala, Vista> = {
   continente: { pos: [276, 252, 328], cerca: 90, lejos: 820, sombra: 230, niebla: [800, 1500] },
   planeta: { pos: [0, 36, 150], cerca: 55, lejos: 320, sombra: 45, espacio: true },
 };
-// The Russian doll (2026-12-15, 12:13): each map's ground grows by a ring of copies of the previous scale, so the
-// camera, its zoom limits, the sun's shadow box and the haze move out by the same factor (`munecas.tsx`).
+// The Russian doll (2026-12-15, 12:13; at one scale since 13:34): each map's ground grows by a ring of copies of the
+// previous scale at their real size, so the camera, its zoom limits and the haze move out by the scale's factor
+// (`munecas.tsx`): the copies behind are seen in the background, those in front are cut by the bottom edge.
 const VISTA = Object.fromEntries(Object.entries(VISTA0).map(([e, v]) => {
   const f = alejamiento(e as IdEscala);
-  return [e, { ...v, pos: v.pos.map(x => x * f) as Vista['pos'], cerca: v.cerca * f, lejos: v.lejos * f, sombra: v.sombra * f, niebla: v.niebla && [v.niebla[0] * f, v.niebla[1] * f] }];
+  // The sun's shadow box covers the whole ring, so the copies cast and receive shadows like the centre.
+  const sombra = Math.max(v.sombra * f, v.sombra + ampliacion(e as IdEscala));
+  return [e, { ...v, pos: v.pos.map(x => x * f) as Vista['pos'], cerca: v.cerca * f, lejos: v.lejos * f, sombra, niebla: v.niebla && [v.niebla[0] * f, v.niebla[1] * f] }];
 })) as Record<IdEscala, Vista>;
 // Round 1 of the evaluator (2026-12-13): the cold grey-blue sky had nothing to do with the purple and gold column.
 // A soft lilac at the top fading to cream at the horizon ties the two halves together.
@@ -174,13 +177,13 @@ function Camara({ escala, mando, enfoque }: { escala: IdEscala; mando: React.Mut
 
 /** The flows of a system (2026-12-15, «que aparezcan todos los flujos de energía»): an arc from piece to piece, in the
  *  colour of what runs through it, its dashes moving the way it runs. Drawn only in the system's mode. */
-function Flujos({ sistema }: { sistema: Sistema }) {
+function Flujos({ sistema, escala }: { sistema: Sistema; escala: IdEscala }) {
   const lineas = useRef<Array<{ material: { dashOffset: number } } | null>>([]);
-  const curvas = useMemo(() => sistema.flujos.map(f => {
+  const curvas = useMemo(() => sistema.flujos.flatMap(f => (f.a === 'hogares' ? sitiosDe(escala) : [f.a]).map(a => ({ ...f, a }))).map(f => {
     const [x1, z1] = f.de, [x2, z2] = f.a, d = Math.hypot(x2 - x1, z2 - z1);
     const c = new THREE.QuadraticBezierCurve3(new THREE.Vector3(x1, 1.4, z1), new THREE.Vector3((x1 + x2) / 2, 2.6 + d * 0.24, (z1 + z2) / 2), new THREE.Vector3(x2, 1.4, z2));
     return { puntos: c.getPoints(40), color: FLUJOS[f.tipo].color };
-  }), [sistema]);
+  }), [sistema, escala]);
   useFrame((_, dt) => { for (const l of lineas.current) if (l) l.material.dashOffset -= dt * 2.4; });
   return (
     <group>
@@ -631,7 +634,7 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
                 </Selection>
               </Suspense>
               <Desplazar px={ancho ? colW : 0} />
-              {sistema && <Flujos sistema={sistema} />}
+              {sistema && <Flujos sistema={sistema} escala={escala} />}
               <ColocarEtiquetas claves={claves} anclas={anclasEtiquetas} posiciones={posiciones} etiquetas={etiquetas} lineas={lineas} aviso={aviso} encima={encima}
                 derecha={ancho ? colW : 0} obstaculos={obstaculos} caja={caja} />
               <Camara escala={escala} mando={mando} enfoque={sistema?.enfoque || null} />
