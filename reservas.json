@@ -17,6 +17,12 @@
       "ruta": "src/App.tsx",
       "motivo": "contabilidad",
       "desde": "2026-12-15T13:05:45.191Z"
+    },
+    {
+      "agente": "prog1",
+      "ruta": "src/server/modulos.ts",
+      "motivo": "contabilidad",
+      "desde": "2026-12-15T13:05:47.791Z"
     }
   ]
 }
