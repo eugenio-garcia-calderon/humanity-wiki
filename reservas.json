@@ -11,6 +11,12 @@
       "ruta": "src/server/utilidadPublica.ts",
       "motivo": "humanity.wiki/utilidad-publica: la gincana de María",
       "desde": "2026-12-15T11:45:52.588Z"
+    },
+    {
+      "agente": "prog1",
+      "ruta": "src/server/utilidadPublicaBorradores.ts",
+      "motivo": "humanity.wiki/utilidad-publica: la gincana de María",
+      "desde": "2026-12-15T11:45:54.843Z"
     }
   ]
 }
