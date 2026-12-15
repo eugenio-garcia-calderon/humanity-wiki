@@ -194,14 +194,20 @@ export default function CabeceraSitio({ raizId, ruta, simple = false, vistaInici
   // drawn at 0.75 (`zoom`) and the bar's padding shrinks with them; the menus that open from them (results, design,
   // languages) are drawn back at full size, so only the bar shrinks. Phones keep their one-line bar.
   if (escaparate) return (
-    <header data-cabecera-sitio data-compacta="" data-tema={morado ? 'morado' : undefined} className={cn("sticky top-0 z-40 -mt-[18px] mb-4 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 border-b px-3 py-2 backdrop-blur sm:py-1.5 sm:[&>div]:[zoom:0.75] transition-[transform,background-color] duration-300 [grid-template-areas:'marca_buscar_menu'] sm:-mt-5 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-x-6 sm:px-6 sm:[grid-template-areas:'buscar_marca_acciones']",
+    // ONE STRIP (2026-12-15, 13:39, Eugenio: «el logo, ponlo a la izquierda del todo, y lo de buscar proyectos, ponlo
+    // mucho más pequeño y que sea solo buscar, y ponlo al lado de participa y idioma, y así… subir el menú de individuo,
+    // hogar, aldea, pueblo… arriba del todo»): from `sm`, logo | the page's own slot (`data-ranura-barra`, where the
+    // map of Diseño 5 puts its scale menu; empty elsewhere) | Buscar, Participa, idioma. Phones keep their line.
+    <header data-cabecera-sitio data-compacta="" data-tema={morado ? 'morado' : undefined} className={cn("sticky top-0 z-40 -mt-[18px] mb-4 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 border-b px-3 py-2 backdrop-blur sm:py-1.5 sm:[&>div]:[zoom:0.75] transition-[transform,background-color] duration-300 [grid-template-areas:'marca_buscar_menu'] sm:-mt-5 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-x-4 sm:px-5 sm:[grid-template-areas:'marca_ranura_acciones']",
       morado ? 'border-white/10 bg-[rgb(46_34_92)]/95' : 'border-slate-100 bg-white/95',
       oculta && 'max-sm:-translate-y-full')}
       style={{ width: '100vw', marginLeft: 'calc(50% - 50vw)' }}>
       <style>{'html { overflow-x: clip; } @media (min-width: 640px) { [data-cabecera-sitio][data-compacta] :is([data-resultados-barra], [role=menu], ul.absolute) { zoom: 1.3334; } }'}</style>
-      <div className="min-w-0 [grid-area:buscar]"><BuscarBarra raizId={raizId} enLinea ancha /></div>
+      <div className="min-w-0 [grid-area:buscar] sm:hidden"><BuscarBarra raizId={raizId} enLinea ancha /></div>
+      {/* Not a <div>: the page's own menu keeps its size, the bar's 0.75 does not apply to it. */}
+      <section data-ranura-barra className="hidden min-w-0 justify-center [grid-area:ranura] sm:flex" />
       {/* La marca y el eslogan del mismo ancho que el nombre (2026-11-06, Eugenio). */}
-      <div className="flex min-w-0 items-center justify-center gap-1.5 [grid-area:marca] sm:gap-3">
+      <div className="flex min-w-0 items-center justify-center gap-1.5 [grid-area:marca] sm:justify-start sm:gap-3">
         {/* TOCANDO EL LOGO SE ELIGE EL DISEÑO (2026-11-27, and again 2026-12-02 evening, Eugenio): the picture opens
             «Diseño 1 / Diseño 2»; the name still goes home. */}
         {icono && <SelectorDiseno titulo={raiz?.titulo || ''}>{(/^(https?:|\/)/.test(icono)
@@ -217,6 +223,7 @@ export default function CabeceraSitio({ raizId, ruta, simple = false, vistaInici
       </Link>
       </div>
       <div className="hidden min-w-0 items-center justify-end gap-2 [grid-area:acciones] sm:flex">
+        <BuscarBarra raizId={raizId} etiqueta />
         {participa}
         <SelectorIdioma />
         <AccesoEquipo raizId={raizId} />

@@ -2897,3 +2897,13 @@ Replaces the 12:13 layout (copies shrunk to fit a ring). `munecas.tsx`:
 - **Labels of replaced pieces** (`piezas` in the settings) are registered on the nearest copy; their area lights the
   ring through one `<Select>` round the instanced copies.
 - **Country and continent use fixed places** (`sitios`), not a ring: on a map the cities and countries stand inside.
+
+### 2026-12-15 (13:39) — Scale menu in the site bar through a portal; the system as an SVG circle
+- `CabeceraSitio` exposes an empty `<section data-ranura-barra>` in the middle of the showcase bar (a `<section>`, not a
+  `<div>`, so the bar's `zoom: 0.75` on its divs does not shrink what a page puts there). Diseño 5 renders its scale
+  menu into it with `createPortal` when its two-column layout is on (≥ 1024 px, `useRanuraBarra`). Alternative: lift
+  the scale to a context shared by the bar and the map; rejected for now, since only one page uses the slot.
+- The menu in the bar uses explicit colours: `--morado` is defined by the map's container, not by the bar.
+- `PanelSistema` draws the system as one SVG (480 units): flows from `sistemas.ts` (piece to piece as a curve, piece
+  to the middle as a straight arrow, one per pair and kind), CSS-animated dashes (off with reduced motion). The detail
+  under the circle reuses `BloqueAprender` (cloned with `abierto`) and the panel's people chips.
