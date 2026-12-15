@@ -44,12 +44,6 @@
     },
     {
       "agente": "prog1",
-      "ruta": "drizzle/0280_utilidad_publica_feedback.sql",
-      "motivo": "botón de feedback de María",
-      "desde": "2026-12-15T13:11:59.119Z"
-    },
-    {
-      "agente": "prog1",
       "ruta": "src/server/utilidadPublica.ts",
       "motivo": "botón de feedback de María",
       "desde": "2026-12-15T13:12:06.349Z"
