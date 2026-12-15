@@ -2851,3 +2851,35 @@ la escala anterior… en el centro cosas nuevas». `disenoCinco/munecas.tsx`.
   would be slow), a yellow ring marks it on hover (the outline effect would light every copy at once, since they share
   meshes), the note says «Un hogar · entrar», and a click goes to that scale.
 - What stood at sea in the country and continent (port, boats, offshore wind, cables) follows the wider coast.
+
+### 2026-12-15 — Diseño 5: an area as a system (Energía en la aldea first)
+- **Data, not code, per system**: `disenoCinco/sistemas.ts` holds, per scale and area, the camera's focus, the
+  components (piece → name), the flows (ground points and a type) and the suppliers (ids of `PROVEEDORES` in
+  `src/data/redIntercambio.ts`). The next area is a new entry, not a new component. Flow endpoints are copied from the
+  pieces' positions in `Escenas.tsx`: if a piece moves, its flows must be moved by hand (there is no lookup by id yet).
+- **Labels by key**: `ColocarEtiquetas` takes `claves` (areas, or `c:<pieza>` for components) instead of iterating
+  `ORDEN_AREAS`, so the same overlap-free layout names the components.
+- **Camera**: a second effect in `Camara` travels to `enfoque` (scaled by the portrait factor) and back to the map's
+  view when the mode ends; it runs after the map's own reset, so it wins when the map's shape changes on a phone.
+- **Videos and press** come from `/api/sitio/noticias/:raizId` (cached 5 min, also fetched by the news section below),
+  filtered by the area's projects' urls. `raizId` is a new prop of `PortadaDisenoCinco`.
+
+## 2026-12-15 — Alberche regulations as pictures in the repo, defaults only until the first save
+
+**Decision:** the underlined regulations are JPEG captures in `public/alberche/normativa/` plus a metadata file
+(`normativa.ts`), not text extracted into the database. **Why:** Eugenio wants to *see* the official page with the
+underlining, the way the architects present it, so the team knows exactly which document and which lines. The
+alternative (text + highlight spans rendered by us) would be searchable but would no longer look like the
+official source, and the NNSS are a scan anyway.
+
+**Decision:** documents resolved by public research are marked through `defecto` in `documentos.ts`. `limpiarNotas`
+only uses a default when nothing has been saved for that document; the first save writes every state. So any
+later change of defaults does not reach a page that has been saved — that is intended (the team's record wins), and
+a future «this is now resolved» must be done by editing the page, not the defaults.
+
+## 2026-12-15 — Alberche: soil classes are a fixed snapshot, the map layer is live
+
+The class of each parcel is stored in `datos.ts` (read once from the SIT WFS and crossed on a 10 m grid) because the
+panel, table and dashboard need numbers; the map shows the same layer live from the Comunidad's WMS. If the
+municipality modifies its planning, the map changes and the numbers do not: re-run the crossing. The architect's
+notes are paraphrased and checked on the public page without his name.

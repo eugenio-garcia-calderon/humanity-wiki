@@ -34,3 +34,8 @@ export const FORESTAL: Record<string, { nombre: string; color: string }> = {
   quemado: { nombre: 'Desarbolado tras incendio', color: '#7f1d1d' },
   no_forestal: { nombre: 'No forestal (cultivo, edificios)', color: '#cbd5e1' },
 };
+
+/** Urban-planning classes of datos.ts (NNSS 1997), as the panel paints them. */
+export const COLOR_SUELO: Record<'I2' | 'II' | 'III' | 'V', string> = {
+  V: '#d97706', I2: '#0ea5e9', II: '#15803d', III: '#84cc16',
+};

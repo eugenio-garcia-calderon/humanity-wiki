@@ -41,6 +41,8 @@ type Ctx = {
   enMarchaEn?: (escala: IdEscala, pieza: string) => boolean;
   /** Go to a scale: a click on a copy of the previous scale enters it. */
   irEscala?: (escala: IdEscala) => void;
+  /** In an area's system mode, its components light up too, even those of another area (the forest's firewood). */
+  resaltar?: Set<string> | null;
 };
 export const ContextoMapa = createContext<Ctx | null>(null);
 
@@ -113,7 +115,7 @@ export function Punto({ id, en, alto = 5, marca, marcaEn, fijo, normal, etiqueta
       }
     });
   }, [pendiente]);
-  const encendido = c.encima === id || (!!c.area && areas.includes(c.area)) || (!!c.areaEncima && areas.includes(c.areaEncima));
+  const encendido = c.encima === id || (!!c.area && areas.includes(c.area)) || (!!c.areaEncima && areas.includes(c.areaEncima)) || !!c.resaltar?.has(id);
   if (mini) return <group ref={grupo} position={en}>{children}</group>;
   return (
     <group ref={grupo} position={en}
