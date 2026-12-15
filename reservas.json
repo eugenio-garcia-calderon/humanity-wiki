@@ -59,6 +59,12 @@
       "ruta": "src/pages/UtilidadPublica.tsx",
       "motivo": "botón de feedback de María",
       "desde": "2026-12-15T13:12:08.824Z"
+    },
+    {
+      "agente": "prog1",
+      "ruta": "src/components/utilidadPublica",
+      "motivo": "botón de feedback de María",
+      "desde": "2026-12-15T13:12:11.368Z"
     }
   ]
 }
