@@ -1296,18 +1296,16 @@ Each deploy builds an image with only the new `dist/`, so a tab opened before it
 - A project is tied to a solution by a pattern on its title (`/calefacci/i`…): renaming a project to words the pattern
   does not know turns its solution back to «Pendiente de trabajar» with no warning. The link column above fixes it too.
 
-<<<<<<< HEAD
-### 2026-12-13 — Alberche page
-- Like the other project pages (CalefaccionRenovable…), it uses bare `<button>` (≈ 25) and Tailwind colour classes,
-  and `components/alberche/colores.ts` holds 18 hex colours for Leaflet. Moving the buttons to `ui/core` is ≈ 40 min.
-- `documentos.ts` quotes figures from `datos.ts` in prose (119,2 ha, 18 ha, 17 ha, 2.495 m², 12 ha, 35 ha). If the data
-  is regenerated, the texts must be read again by hand (≈ 15 min to template them from `datos.ts`).
-- The parcel geometry is a snapshot of 2026-12-13. A cadastral change (segregation, regrouping) is not picked up.
-=======
 ### 2026-12-15 — The knowledge texts live in the repository
 - Only someone with the code can correct a figure in «Energía en la aldea»; the «¿Sabes de esto? Ayúdanos a mejorarlo»
   button leads to Participa, not to an editor. Moving the texts to platform pages is ≈ 1 day today (see 03_DECISIONS);
   the cost grows with the review workflow built around the files, not with the number of texts.
 - The two Esencial texts were checked by the same session that wrote them; the `verificador-saber` agent (an
   independent check) has not run on them yet. Running it is ≈ 30 min per area.
->>>>>>> origin/main
+
+### 2026-12-13 — Alberche page
+- Like the other project pages (CalefaccionRenovable…), it uses bare `<button>` (≈ 25) and Tailwind colour classes,
+  and `components/alberche/colores.ts` holds 18 hex colours for Leaflet. Moving the buttons to `ui/core` is ≈ 40 min.
+- `documentos.ts` quotes figures from `datos.ts` in prose (119,2 ha, 18 ha, 17 ha, 2.495 m², 12 ha, 35 ha). If the data
+  is regenerated, the texts must be read again by hand (≈ 15 min to template them from `datos.ts`).
+- The parcel geometry is a snapshot of 2026-12-13. A cadastral change (segregation, regrouping) is not picked up.
