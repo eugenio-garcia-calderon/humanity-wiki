@@ -1,6 +1,8 @@
 import { cloneElement, isValidElement, useEffect, useState, type ComponentType, type ReactElement, type ReactNode } from 'react';
 import {
-  ArrowRight, ArrowUpRight, Axe, BatteryCharging, BookOpen, Clapperboard, Flame, FolderKanban, Fuel, Heater, ListChecks, MapPin, Newspaper, Store, Sun, Users, X,
+  ArrowLeftRight, ArrowRight, ArrowUpRight, Axe, BatteryCharging, Bike, BookOpen, Building2, Cable, Car, ChartPie, Clapperboard, Flame, FolderKanban, Fuel,
+  Gauge, Globe, GraduationCap, HandHeart, Heater, Laptop, Lightbulb, Link, ListChecks, MapPin, Network, Newspaper, PlugZap, Server, Share2, Store, Sun,
+  Users, Waves, Wind, X, Zap,
 } from 'lucide-react';
 import { FLUJOS, type Sistema } from './sistemas';
 import { PROVEEDOR } from '../../../data/redIntercambio';
@@ -42,7 +44,24 @@ function useNoticias(raizId: string | null) {
 
 type IdNodo = 'soluciones' | 'aprender' | 'proveedores' | 'personas' | 'proyectos' | 'videos' | 'contenido';
 type Icono = ComponentType<{ className?: string; x?: number; y?: number; width?: number; height?: number; strokeWidth?: number }>;
-const ICONO_PIEZA: Record<string, Icono> = { fotovoltaica: Sun, baterias: BatteryCharging, generador: Fuel, biomasa: Flame, calefaccion: Heater, bosque: Axe };
+const ICONO_PIEZA: Record<string, Icono> = {
+  // aldea
+  fotovoltaica: Sun, baterias: BatteryCharging, generador: Fuel, biomasa: Flame, calefaccion: Heater, bosque: Axe,
+  // individuo
+  mochila: Sun, bateriaPortatil: BatteryCharging, luzSolar: Lightbulb, portatil: Laptop, bici: Bike, saberSolar: GraduationCap,
+  // hogar
+  pergolaSolar: Sun, inversor: Zap, bateriaCasa: BatteryCharging, contador: Gauge, estufa: Heater, cocheFam: Car,
+  // pueblo
+  tejados: Sun, ayuntamiento: Users, reparto: ChartPie, bateriaPueblo: BatteryCharging, rio: Waves, aparcamiento: PlugZap,
+  // ciudad
+  eolica: Wind, redCiudad: Network, autoconsumoRemoto: Share2, datos: Server, redCalor: Flame, rehabilitacion: Building2,
+  // país
+  plantaSolar: Sun, eolicaPais: Wind, presa: Waves, redElectrica: Zap, intercambio: ArrowLeftRight, autoconsumoPais: Share2,
+  // continente
+  eolicaMar: Wind, solarSur: Sun, superred: Cable, interconexiones: Link, almacenCont: BatteryCharging,
+  // planeta
+  solarPlaneta: Sun, cablesIntercont: Cable, minirredes: Lightbulb, accesoUniversal: HandHeart, proyectosInt: Globe,
+};
 
 // The circle's geometry, in its own units.
 const T = 480, C = T / 2, R_NUCLEO = 54, R_SIS = 122, R_FUERA = 192, N_SIS = 26, N_FUERA = 23;
@@ -298,7 +317,7 @@ function FichaComponente({ c, sistema, soluciones, proveedores, cerrar }: {
   proveedores: Array<(typeof PROVEEDOR)[string]>; cerrar: () => void;
 }) {
   const I = ICONO_PIEZA[c.pieza] || MapPin;
-  const nombreDe = (id: string) => sistema.lugares[id]?.nombre || id;
+  const nombreDe = (id: string) => sistema.componentes.find(x => x.pieza === id)?.nombre || sistema.lugares[id]?.nombre || id;
   const recibe = sistema.flujos.filter(f => f.a === c.pieza), da = sistema.flujos.filter(f => f.de === c.pieza);
   const Flujo = ({ f, de }: { f: Sistema['flujos'][number]; de: boolean }) => (
     <li className="flex items-center gap-1.5 rounded-full bg-white py-1 pl-2 pr-2.5 text-[12px] font-bold text-slate-700 ring-1 ring-slate-200">
