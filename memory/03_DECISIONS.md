@@ -2773,3 +2773,27 @@ Eugenio wants to edit the texts and colours of «La pirámide del amor» and «L
 - **The reference values are saved by an administrator; anybody can try others in the page** without saving (Eugenio: «que estos valores de referencia se puedan ajustar»).
 - **Bank values are shown at market price, not as points × the point's average value.** With Eugenio's four references the point is 1,50 € through kWh and 12 € through acorn flour; multiplying stock points by the 4,63 € average would show 355.550 € of backing where the stock is worth 124.200 €. The page warns when the references differ by more than 1,5×.
 - **Banner placement**: above the site's menu, as «arriba del todo, arriba del menú» says; the message also mentioned «está el menú y luego pon un mensaje», read as the order of the page as a whole.
+
+## 2026-12-15 · Diseño 5: the knowledge lives in markdown files, read by a small parser of our own
+
+- **Decision**: each text is a markdown file in the repository (`disenoCinco/saber/<escala>/<area>/<nivel>.md`), loaded
+  with `import.meta.glob` as its own chunk and parsed by `saber.ts` into plain data that React draws. No markdown
+  library and no `dangerouslySetInnerHTML`: the format is a fixed subset (nine `##` sections, `###`, lists, tables,
+  one `>` key idea, links, `[n]` citations), so nothing in a file can inject HTML.
+- **Why files and not pages of the platform**: the format and the design were being validated with two texts; agents
+  write and check files directly; a review is a diff. Alternative: one platform page per scale × area × level, editable
+  from the site by Eugenio and the community (≈ 1 day for the page type and a migration script; the markdown converts
+  mechanically, so the cost of switching later grows only with the review workflow, not with the number of texts).
+- **The reader replaces the map instead of opening on top of it**: a fixed layer over the canvas is what made Chrome skip
+  drawing a band of it on phones (2026-12-13). The map stays mounted and hidden, so going back is instant.
+- **One URL parameter, `saber`**: `?area=` already belongs to the home page of other sites (`VistaProyectosSitio`).
+- **Lakabe as the aldea's example for every area**, like Spain for the country: one place the reader gets to know,
+  real, documented, governed in assembly and off the grid for four decades. World references (Feldheim, the Valencia
+  water tribunal, Swiss communal assemblies) go in «Lo que funciona en el mundo».
+
+## 2026-12-15 · Educación is its own innovation sector
+
+- The area Educación existed in Sistemas but belonged to «Innovación en Cultura», whose icon was «Educación». The new
+  sector takes the area and the icon; the Cultura sector gets the icon «Cultura». `areaDeIcono` now asks the title
+  first (cultura → conciencia) and then the icon (educa → educacion), so both read right before and after 0275 runs.
+  Alternative: keep the old icon on Cultura and give Educación another one (no data change, but an icon name that lies).

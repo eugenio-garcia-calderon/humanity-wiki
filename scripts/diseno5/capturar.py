@@ -33,6 +33,7 @@ PAGINA = """<!doctype html><html lang="es"><head><meta charset="utf-8"><meta nam
 <body class="bg-white"><div class="h-[72px] border-b bg-white"></div><div style="zoom:0.9"><div id="r" class="mx-auto max-w-[1400px] px-4"></div></div>
 <script type="module" src="/src/zz-prueba-d5.tsx"></script></body></html>"""
 CODIGO = """import { createRoot } from 'react-dom/client';
+import { BrowserRouter } from 'react-router-dom';
 import './index.css';
 import PortadaDisenoCinco from './components/sitio/disenoCinco/PortadaDisenoCinco';
 const P = (titulo: string, fila: string) => ({ pagina: fila, fila, titulo, url: '#' + fila, descripcion: 'Proyecto de ejemplo para ver la tarjeta.', portada: null, ano: '2025', estado: null, color: null, areas: [], lugar: null });
@@ -42,13 +43,14 @@ const portada = { noticias: 0, medios: 0, historia: [], proyectos: [
   P('Plataforma de agregación del conocimiento de la medicina', 'i'), P('Planificador económico de proyectos', 'j'), P('Humanity.wiki', 'l'),
   P('Democracia directa', 'm'), P('La escalera de la consciencia', 'n'), P('Manual de comunicación no violenta', 'o'),
   P('Comunidad Villalbilla', 'p'), P('La pirámide del amor', 't'), P('Fábrica de Casas Ecológicas', 'u'), P('Viviendas Mínimas Viables', 'v'),
+  P('Red de Conocimiento Ordenado', 'w'),
 ] };
 const personas = [
   { id: 'x1', nombre: 'Mohamed Said', foto: null, areas: ['Energía'], proyectos: [] },
   { id: 'x2', nombre: 'Tomás Bensadón', foto: null, areas: ['Energía'], proyectos: [] },
   { id: 'x3', nombre: 'Amparo Ariza', foto: null, areas: ['Salud'], proyectos: ['i'] },
 ];
-createRoot(document.getElementById('r')!).render(<PortadaDisenoCinco portada={portada} personas={personas} enlaceProyecto={p => p.url} enlacePersona={id => '#' + id} logo="/logo-v2.png" marca="Luz & Humanidad" participa="#participa" />);
+createRoot(document.getElementById('r')!).render(<BrowserRouter><PortadaDisenoCinco portada={portada} personas={personas} enlaceProyecto={p => p.url} enlacePersona={id => '#' + id} logo="/logo-v2.png" marca="Luz & Humanidad" participa="#participa" /></BrowserRouter>);
 """
 
 MEDIR = """(() => {
@@ -73,7 +75,8 @@ def capturar(destino: pathlib.Path):
             pg.evaluate("document.querySelector('[data-ancla=proyectos]').scrollIntoView()")
             pg.wait_for_timeout(5000)
             def foto(nombre: str):
-                pg.screenshot(path=str(destino / f'{tag}-{nombre}.png'))
+                # SwiftShader draws the map at about two frames a second: a screenshot can wait for a slow one.
+                pg.screenshot(path=str(destino / f'{tag}-{nombre}.png'), timeout=120000)
                 informe.append(f'{tag}-{nombre}: {pg.evaluate(MEDIR)}')
             foto('01-aldea')
             energia = pg.locator('.luz5-marcador[data-area=energia]')
@@ -81,9 +84,23 @@ def capturar(destino: pathlib.Path):
             foto('02-aldea-energia')
             if movil:
                 pg.screenshot(path=str(destino / f'{tag}-03-panel-completo.png'), full_page=True)
+            # The knowledge (2026-12-15): the reader of «Energía en la aldea», its top, its real case and the way back
+            lee = pg.locator('[data-nivel=esencial]').first
+            (lee.tap() if movil else lee.click()); pg.wait_for_timeout(2500)
+            pg.screenshot(path=str(destino / f'{tag}-04-lector.png'))
+            pg.evaluate("document.querySelector('[id^=s-ejemplo]')?.scrollIntoView()"); pg.wait_for_timeout(800)
+            pg.screenshot(path=str(destino / f'{tag}-05-lector-ejemplo.png'))
+            pg.evaluate("document.querySelector('[id^=s-para-decidir]')?.scrollIntoView()"); pg.wait_for_timeout(800)
+            pg.screenshot(path=str(destino / f'{tag}-06-lector-decidir.png'))
+            informe.append(f'{tag}-04-lector: dirección {pg.evaluate("location.search")} · secciones {pg.evaluate("document.querySelectorAll(\'[data-saber] section\').length")} · fuentes {pg.evaluate("document.querySelectorAll(\'[id^=fuente-]\').length")}')
+            pg.go_back(); pg.wait_for_timeout(6000)
+            foto('07-vuelta-al-mapa')
+            educa = pg.locator('.luz5-marcador[data-area=educacion]')
+            (educa.tap() if movil else educa.click()); pg.wait_for_timeout(2500)
+            foto('08-aldea-educacion')
             pg.keyboard.press('Escape'); pg.wait_for_timeout(800)
             pg.evaluate("document.querySelector('[data-ancla=proyectos]').scrollIntoView()"); pg.wait_for_timeout(800)
-            for i, e in enumerate(['Individuo', 'Pueblo', 'Ciudad', 'Planeta'] if movil else ['Individuo', 'Familia', 'Pueblo', 'Ciudad', 'País', 'Continente', 'Planeta']):
+            for i, e in enumerate(['Individuo', 'Pueblo', 'Ciudad', 'Planeta'] if movil else ['Individuo', 'Hogar', 'Pueblo', 'Ciudad', 'País', 'Continente', 'Planeta']):
                 boton = pg.locator('nav[aria-label=Escala] button', has_text=e)
                 (boton.tap() if movil else boton.click()); pg.wait_for_timeout(6000)
                 foto(f'{10 + i:02d}-{e.lower().replace("í", "i")}')

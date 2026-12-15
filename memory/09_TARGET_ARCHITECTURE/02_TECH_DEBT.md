@@ -1295,3 +1295,10 @@ Each deploy builds an image with only the new `dist/`, so a tab opened before it
   them to a «Soluciones» table with a link column to Proyectos is ≈ half a day today, more once ciudad/país have maps.
 - A project is tied to a solution by a pattern on its title (`/calefacci/i`…): renaming a project to words the pattern
   does not know turns its solution back to «Pendiente de trabajar» with no warning. The link column above fixes it too.
+
+### 2026-12-15 — The knowledge texts live in the repository
+- Only someone with the code can correct a figure in «Energía en la aldea»; the «¿Sabes de esto? Ayúdanos a mejorarlo»
+  button leads to Participa, not to an editor. Moving the texts to platform pages is ≈ 1 day today (see 03_DECISIONS);
+  the cost grows with the review workflow built around the files, not with the number of texts.
+- The two Esencial texts were checked by the same session that wrote them; the `verificador-saber` agent (an
+  independent check) has not run on them yet. Running it is ≈ 30 min per area.

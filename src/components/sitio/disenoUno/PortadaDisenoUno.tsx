@@ -182,6 +182,7 @@ export const TINTA: Record<string, { barra: string; texto: string; chip: string 
   salud: { barra: 'border-red-400', texto: 'text-red-600', chip: 'bg-red-50 text-red-800 ring-red-200' },
   seguridad: { barra: 'border-blue-400', texto: 'text-blue-700', chip: 'bg-blue-50 text-blue-800 ring-blue-200' },
   relaciones: { barra: 'border-pink-400', texto: 'text-pink-600', chip: 'bg-pink-50 text-pink-800 ring-pink-200' },
+  educacion: { barra: 'border-orange-400', texto: 'text-orange-600', chip: 'bg-orange-50 text-orange-800 ring-orange-200' },
 };
 
 /** The key words of a vision, as pills in the area's colour. */
