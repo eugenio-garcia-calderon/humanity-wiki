@@ -2766,6 +2766,7 @@ Eugenio wants to edit the texts and colours of «La pirámide del amor» and «L
   map now shrinks to 52svh while an area is open and the panel follows in the page; the camera re-frames once when the
   map's shape changes. Alternative: keep the sheet and render the canvas into an offscreen buffer (heavier, untested).
 
+<<<<<<< HEAD
 ### 2026-12-13 — Alberche: fixed parcel data in code, live official layers, notes in the page
 - What the public maps say about each parcel is computed once and shipped in `components/alberche/datos.ts` (29 kB),
   because the side panel needs numbers (zone %, forest %, montes preservados) that a WMS image cannot give. The layers
@@ -2775,3 +2776,36 @@ Eugenio wants to edit the texts and colours of «La pirámide del amor» and «L
   for speed and because every Luz & Humanidad project is public; the editor warns on screen. Making them private means
   either a «solo miembros» rule on the page (`sitio_restricciones`, no code) or moving the notes out of `config`.
 - Leaflet, not Mapbox: it is already a dependency, needs no token, and WMS layers are first-class.
+=======
+## 2026-12-15 · Red de Intercambio: test points are not the platform's points
+
+- **Decision**: the demo's wallet is its own table (`red_carteras`), not `puntos`. The platform's points can be bought with Stripe; a demo that spent or granted them would let a «test purchase» move value people paid for. Nothing converts between the two, and the page says so.
+- **Prices are computed on the server** with the same functions the page uses (`src/data/redIntercambio.ts`); the browser only sends the product and the number of lots.
+- **The reference values are saved by an administrator; anybody can try others in the page** without saving (Eugenio: «que estos valores de referencia se puedan ajustar»).
+- **Bank values are shown at market price, not as points × the point's average value.** With Eugenio's four references the point is 1,50 € through kWh and 12 € through acorn flour; multiplying stock points by the 4,63 € average would show 355.550 € of backing where the stock is worth 124.200 €. The page warns when the references differ by more than 1,5×.
+- **Banner placement**: above the site's menu, as «arriba del todo, arriba del menú» says; the message also mentioned «está el menú y luego pon un mensaje», read as the order of the page as a whole.
+
+## 2026-12-15 · Diseño 5: the knowledge lives in markdown files, read by a small parser of our own
+
+- **Decision**: each text is a markdown file in the repository (`disenoCinco/saber/<escala>/<area>/<nivel>.md`), loaded
+  with `import.meta.glob` as its own chunk and parsed by `saber.ts` into plain data that React draws. No markdown
+  library and no `dangerouslySetInnerHTML`: the format is a fixed subset (nine `##` sections, `###`, lists, tables,
+  one `>` key idea, links, `[n]` citations), so nothing in a file can inject HTML.
+- **Why files and not pages of the platform**: the format and the design were being validated with two texts; agents
+  write and check files directly; a review is a diff. Alternative: one platform page per scale × area × level, editable
+  from the site by Eugenio and the community (≈ 1 day for the page type and a migration script; the markdown converts
+  mechanically, so the cost of switching later grows only with the review workflow, not with the number of texts).
+- **The reader replaces the map instead of opening on top of it**: a fixed layer over the canvas is what made Chrome skip
+  drawing a band of it on phones (2026-12-13). The map stays mounted and hidden, so going back is instant.
+- **One URL parameter, `saber`**: `?area=` already belongs to the home page of other sites (`VistaProyectosSitio`).
+- **Lakabe as the aldea's example for every area**, like Spain for the country: one place the reader gets to know,
+  real, documented, governed in assembly and off the grid for four decades. World references (Feldheim, the Valencia
+  water tribunal, Swiss communal assemblies) go in «Lo que funciona en el mundo».
+
+## 2026-12-15 · Educación is its own innovation sector
+
+- The area Educación existed in Sistemas but belonged to «Innovación en Cultura», whose icon was «Educación». The new
+  sector takes the area and the icon; the Cultura sector gets the icon «Cultura». `areaDeIcono` now asks the title
+  first (cultura → conciencia) and then the icon (educa → educacion), so both read right before and after 0275 runs.
+  Alternative: keep the old icon on Cultura and give Educación another one (no data change, but an icon name that lies).
+>>>>>>> origin/main

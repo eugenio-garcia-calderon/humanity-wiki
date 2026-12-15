@@ -6,7 +6,7 @@
 // area's colour behind a thin, round-capped line drawing, plus one soft second tone.
 // viewBox 0 0 32 32. Colours are literal Tailwind classes so the build keeps them.
 
-type Area = 'energia' | 'movilidad' | 'vivienda' | 'politica' | 'economia' | 'agricultura' | 'informatica' | 'conciencia' | 'salud' | 'seguridad' | 'relaciones';
+type Area = 'energia' | 'movilidad' | 'vivienda' | 'politica' | 'economia' | 'agricultura' | 'informatica' | 'conciencia' | 'salud' | 'seguridad' | 'relaciones' | 'educacion';
 
 const TONO: Record<Area | 'otra', { disco: string; trazo: string; suave: string }> = {
   energia: { disco: 'fill-amber-100', trazo: 'stroke-amber-600', suave: 'fill-amber-300' },
@@ -20,6 +20,7 @@ const TONO: Record<Area | 'otra', { disco: string; trazo: string; suave: string 
   salud: { disco: 'fill-red-100', trazo: 'stroke-red-500', suave: 'fill-red-300' },
   seguridad: { disco: 'fill-blue-100', trazo: 'stroke-blue-600', suave: 'fill-blue-300' },
   relaciones: { disco: 'fill-pink-100', trazo: 'stroke-pink-600', suave: 'fill-pink-300' },
+  educacion: { disco: 'fill-orange-100', trazo: 'stroke-orange-600', suave: 'fill-orange-300' },
   otra: { disco: 'fill-slate-100', trazo: 'stroke-slate-500', suave: 'fill-slate-300' },
 };
 
@@ -140,6 +141,15 @@ function Dibujo({ area }: { area: string }) {
           <circle cx={12} cy={16} r={6.5} />
           <circle cx={20} cy={16} r={6.5} />
           <path d="M16,13.2c-1-1.6-3.6-1.3-3.6,.9c0,1.8 2.3,3.1 3.6,4.2c1.3-1.1 3.6-2.4 3.6-4.2c0-2.2-2.6-2.5-3.6-.9z" />
+        </g>
+      </>}
+      {area === 'educacion' && <>
+        {/* Un libro abierto y, encima, tres niveles de conocimiento unidos */}
+        <path d="M16,19.5c-2.6-1.6-6-2-9-1.4v7c3-.6 6.4-.2 9,1.4c2.6-1.6 6-2 9-1.4v-7c-3-.6-6.4-.2-9,1.4z" className={t.suave} opacity={0.5} />
+        <g {...s}>
+          <path d="M16,19.5c-2.6-1.6-6-2-9-1.4v7c3-.6 6.4-.2 9,1.4c2.6-1.6 6-2 9-1.4v-7c-3-.6-6.4-.2-9,1.4zM16,19.5v7" />
+          <path d="M16,7.5L11.5,11.5M16,7.5l4.5,4M11.5,11.5l-3,3.5M11.5,11.5l3,3.5M20.5,11.5l-3,3.5M20.5,11.5l3,3.5" opacity={0.75} />
+          <circle cx={16} cy={7} r={1.6} />
         </g>
       </>}
       {clave === 'otra' ? <>

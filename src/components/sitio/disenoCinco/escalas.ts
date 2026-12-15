@@ -13,6 +13,7 @@
 // of love).
 // 22:49: «en vez de comunidad llámalo aldea a esa escala… mete la escala también de planeta… desarrolla en 3D la
 // ciudad, país, continente, familia e individuo» → eight scales, every one with its own map.
+// 2026-12-15: «En vez de familia, llámalo hogar… Ponlo hogar en todos lados» → the scale is «Hogar» (id `hogar`).
 //
 // The aldea's services follow the association's «Modelo urbanístico orgánico» (page KWMUZGRQ7VHB14, lámina
 // «Comunidad Circular Humana»): ~70 people, a social centre with assembly hall, dining room, common kitchen and
@@ -23,8 +24,8 @@
 // its link, its picture and its people come from the tables; a solution whose pattern finds no project is shown as
 // «Pendiente de trabajar», never as done.
 
-export type IdArea = 'energia' | 'movilidad' | 'vivienda' | 'agricultura' | 'salud' | 'seguridad' | 'economia' | 'informatica' | 'politica' | 'conciencia' | 'relaciones';
-export type IdEscala = 'individuo' | 'familia' | 'aldea' | 'pueblo' | 'ciudad' | 'pais' | 'continente' | 'planeta';
+export type IdArea = 'energia' | 'movilidad' | 'vivienda' | 'agricultura' | 'salud' | 'seguridad' | 'economia' | 'informatica' | 'educacion' | 'politica' | 'conciencia' | 'relaciones';
+export type IdEscala = 'individuo' | 'hogar' | 'aldea' | 'pueblo' | 'ciudad' | 'pais' | 'continente' | 'planeta';
 export type Solucion = { titulo: string; texto: string; pieza?: string; proyecto?: RegExp };
 /** `ancla`: the piece the area's name stands on, when the first solution's piece is a poor spot (hidden, crowded). */
 export type AreaEnEscala = { lema: string; soluciones: Solucion[]; subir?: string; ancla?: string };
@@ -32,7 +33,7 @@ export type AreaEnEscala = { lema: string; soluciones: Solucion[]; subir?: strin
 export const ESCALAS: Array<{ id: IdEscala; nombre: string; personas: string; de: string; titulo: string; texto: string }> = [
   { id: 'individuo', nombre: 'Individuo', personas: '1 persona', de: 'una persona',
     titulo: 'Donde empieza todo', texto: 'La conciencia de cada persona, su salud y cómo se relaciona con los demás.' },
-  { id: 'familia', nombre: 'Familia', personas: '2 – 10 personas', de: 'una familia',
+  { id: 'hogar', nombre: 'Hogar', personas: '2 – 10 personas', de: 'un hogar',
     titulo: 'El nido', texto: 'La casa, su energía, su huerto y los cuidados de cada día.' },
   { id: 'aldea', nombre: 'Aldea', personas: '5 – 100 personas', de: 'una aldea',
     titulo: 'Lo básico, resuelto entre vecinos', texto: 'Personas que producen su energía, su comida y sus cuidados, y solo suben a la escala siguiente cuando de verdad lo necesitan.' },
@@ -49,10 +50,10 @@ export const ESCALAS: Array<{ id: IdEscala; nombre: string; personas: string; de
 ];
 export const NOMBRE_ESCALA = Object.fromEntries(ESCALAS.map(e => [e.id, e.nombre])) as Record<IdEscala, string>;
 
-export const ORDEN_AREAS: IdArea[] = ['energia', 'movilidad', 'vivienda', 'agricultura', 'salud', 'seguridad', 'economia', 'informatica', 'politica', 'conciencia', 'relaciones'];
+export const ORDEN_AREAS: IdArea[] = ['energia', 'movilidad', 'vivienda', 'agricultura', 'salud', 'seguridad', 'economia', 'informatica', 'educacion', 'politica', 'conciencia', 'relaciones'];
 export const NOMBRE_AREA: Record<IdArea, string> = {
   energia: 'Energía', movilidad: 'Movilidad', vivienda: 'Vivienda', agricultura: 'Agricultura', salud: 'Salud', seguridad: 'Seguridad',
-  economia: 'Economía', informatica: 'Informática', politica: 'Política', conciencia: 'Conciencia', relaciones: 'Relaciones',
+  economia: 'Economía', informatica: 'Informática', educacion: 'Educación', politica: 'Política', conciencia: 'Conciencia', relaciones: 'Relaciones',
 };
 
 // Patterns for the association's projects, shared by several scales.
@@ -65,6 +66,8 @@ const P = {
   economiaPublica: /econom[ií]a p[uú]blica/i, democraciaOrg: /democracia org/i, desmantelamiento: /desmantelamiento/i,
   geometria: /geometr[ií]a pol/i, comunidadEnergetica: /^comunidad (villalbilla|nuevo|solar)/i, comercializadora: /comercializadora/i,
   hidro: /hidroel/i, triciclo: /triciclo/i, barco: /barco solar/i,
+  // 2026-12-15: the knowledge per scale and area is this project of the area Educación, at every scale.
+  red: /conocimiento ordenado/i,
 };
 
 export const CONTENIDO: Record<IdEscala, Record<IdArea, AreaEnEscala>> = {
@@ -75,7 +78,7 @@ export const CONTENIDO: Record<IdEscala, Record<IdArea, AreaEnEscala>> = {
         { titulo: 'Energía en la mochila', texto: 'Un panel plegable y una batería pequeña para la luz, el móvil y el ordenador.', pieza: 'mochila' },
         { titulo: 'Saber instalar placas', texto: 'Aprender a montar una instalación solar con las propias manos.', pieza: 'mochila', proyecto: P.instalador },
       ],
-      subir: 'La calefacción y el tejado solar se comparten en familia.',
+      subir: 'La calefacción y el tejado solar se comparten en el hogar.',
     },
     movilidad: {
       lema: 'Moverse por uno mismo, con casi nada de energía.',
@@ -95,7 +98,7 @@ export const CONTENIDO: Record<IdEscala, Record<IdArea, AreaEnEscala>> = {
       soluciones: [
         { titulo: 'Germinados y aromáticas', texto: 'Brotes, hierbas y algo de verdura en el balcón o la ventana.', pieza: 'maceta' },
       ],
-      subir: 'El huerto de verdad se cuida en familia y en la aldea.',
+      subir: 'El huerto de verdad se cuida en el hogar y en la aldea.',
     },
     salud: {
       lema: 'La base de la salud: armonía, movimiento, descanso y buena comida.',
@@ -104,7 +107,7 @@ export const CONTENIDO: Record<IdEscala, Record<IdArea, AreaEnEscala>> = {
         { titulo: 'Buena nutrición', texto: 'Comida de verdad, fresca y variada: la primera medicina.', pieza: 'esterilla' },
         { titulo: 'Conocimiento médico abierto', texto: 'Entender el propio cuerpo con información fiable y al alcance de todos.', pieza: 'esterilla', proyecto: P.medicina },
       ],
-      subir: 'Cuando hace falta ayuda: la familia y la consulta de la aldea.',
+      subir: 'Cuando hace falta ayuda: el hogar y la consulta de la aldea.',
     },
     seguridad: {
       lema: 'Saber cuidarse y cuidar a otros en una urgencia.',
@@ -134,6 +137,14 @@ export const CONTENIDO: Record<IdEscala, Record<IdArea, AreaEnEscala>> = {
         { titulo: 'Votar informado', texto: 'Comparar propuestas con datos, no con eslóganes.', pieza: 'urna' },
       ],
     },
+    educacion: {
+      lema: 'Aprender a aprender, toda la vida.',
+      soluciones: [
+        { titulo: 'Red de Conocimiento Ordenado', texto: 'Lo que hay que saber de cada área para decidir bien, en tres niveles: lo esencial, lo profundo y la maestría.', pieza: 'libros', proyecto: P.red },
+        { titulo: 'Aprender a aprender', texto: 'Curiosidad, hábitos de estudio y un rato al día para aprender algo nuevo.', pieza: 'libros' },
+      ],
+      subir: 'Aprender con otros empieza en casa: el hogar.',
+    },
     conciencia: {
       lema: 'Conocerse y crecer: aquí empieza todo lo demás.',
       soluciones: [
@@ -150,7 +161,7 @@ export const CONTENIDO: Record<IdEscala, Record<IdArea, AreaEnEscala>> = {
       ],
     },
   },
-  familia: {
+  hogar: {
     energia: {
       ancla: 'pergolaSolar',
       lema: 'Una casa que se calienta y se ilumina con el sol y la leña.',
@@ -164,21 +175,21 @@ export const CONTENIDO: Record<IdEscala, Record<IdArea, AreaEnEscala>> = {
     movilidad: {
       lema: 'Un vehículo para cada viaje, sin un coche por persona.',
       soluciones: [
-        { titulo: 'Velomóvil familiar', texto: 'Para el colegio, la compra y el pueblo de al lado.', pieza: 'velomovilFam', proyecto: P.velomovil },
-        { titulo: 'Coche eléctrico compartido', texto: 'Uno para varias familias, cargado con el sol de casa.', pieza: 'cocheFam', proyecto: P.aptera },
+        { titulo: 'Velomóvil del hogar', texto: 'Para el colegio, la compra y el pueblo de al lado.', pieza: 'velomovilFam', proyecto: P.velomovil },
+        { titulo: 'Coche eléctrico compartido', texto: 'Uno para varios hogares, cargado con el sol de casa.', pieza: 'cocheFam', proyecto: P.aptera },
       ],
     },
     vivienda: {
       lema: 'Una casa sana, barata de construir y pensada para crecer.',
       soluciones: [
-        { titulo: 'El nido y su taller', texto: 'La vivienda de la familia en el modelo urbanístico orgánico.', pieza: 'casaFamilia', proyecto: P.urbanismo },
+        { titulo: 'El nido y su taller', texto: 'La vivienda de cada hogar en el modelo urbanístico orgánico.', pieza: 'casaFamilia', proyecto: P.urbanismo },
         { titulo: 'Casa de madera prefabricada', texto: 'Hecha en taller y montada en días.', pieza: 'casaFamilia', proyecto: P.fabrica },
       ],
     },
     agricultura: {
       lema: 'Parte de la comida, a unos pasos de la cocina.',
       soluciones: [
-        { titulo: 'Huerto familiar', texto: 'Bancales, compost y semillas propias.', pieza: 'huertoFam' },
+        { titulo: 'Huerto del hogar', texto: 'Bancales, compost y semillas propias.', pieza: 'huertoFam' },
         { titulo: 'Frutales y gallinas', texto: 'Unos árboles y un gallinero que cierran el ciclo.', pieza: 'huertoFam', proyecto: P.sintropica },
       ],
     },
@@ -194,40 +205,47 @@ export const CONTENIDO: Record<IdEscala, Record<IdArea, AreaEnEscala>> = {
       lema: 'Una casa preparada para una emergencia.',
       soluciones: [
         { titulo: 'Agua de lluvia y extintor', texto: 'Un depósito siempre lleno y un extintor a mano.', pieza: 'deposito' },
-        { titulo: 'Plan de emergencia familiar', texto: 'Saber qué hacer y dónde encontrarse si algo pasa.', pieza: 'deposito' },
+        { titulo: 'Plan de emergencia del hogar', texto: 'Saber qué hacer y dónde encontrarse si algo pasa.', pieza: 'deposito' },
       ],
     },
     economia: {
       lema: 'Las cuentas de casa claras, y reparar antes que comprar.',
       soluciones: [
-        { titulo: 'Presupuesto familiar', texto: 'Ingresos, gastos y proyectos de la familia, con su herramienta.', pieza: 'tallerFam', proyecto: P.planificador },
+        { titulo: 'Presupuesto del hogar', texto: 'Ingresos, gastos y proyectos del hogar, con su herramienta.', pieza: 'tallerFam', proyecto: P.planificador },
         { titulo: 'Taller para reparar', texto: 'Herramientas para arreglar y fabricar en casa.', pieza: 'tallerFam' },
       ],
     },
     informatica: {
-      lema: 'Conectados, con los datos de la familia en casa.',
+      lema: 'Conectados, con los datos del hogar guardados en casa.',
       soluciones: [
         { titulo: 'Conexión y servidor en casa', texto: 'Internet por antena y las fotos y documentos en un servidor propio.', pieza: 'antenaFam' },
-        { titulo: 'Conocimiento abierto', texto: 'humanity.wiki para aprender en familia.', pieza: 'antenaFam', proyecto: P.wiki },
+        { titulo: 'Conocimiento abierto', texto: 'humanity.wiki para aprender juntos en el hogar.', pieza: 'antenaFam', proyecto: P.wiki },
       ],
     },
     politica: {
       lema: 'Decidir juntos lo que afecta a todos en casa.',
       soluciones: [
-        { titulo: 'Consejo de familia', texto: 'Un rato a la semana para hablar y decidir, también con los pequeños.', pieza: 'hogueraFam' },
+        { titulo: 'Consejo del hogar', texto: 'Un rato a la semana para hablar y decidir, también con los pequeños.', pieza: 'hogueraFam' },
       ],
+    },
+    educacion: {
+      lema: 'Aprender en casa: libros, juego y naturaleza.',
+      soluciones: [
+        { titulo: 'Red de Conocimiento Ordenado', texto: 'Lo esencial de cada área para las decisiones de casa: la energía, la salud, las cuentas.', pieza: 'estudio', proyecto: P.red },
+        { titulo: 'Aprender en casa', texto: 'Libros, juego y naturaleza.', pieza: 'estudio' },
+      ],
+      subir: 'Aprender con otros niños: la escuela de la aldea.',
     },
     conciencia: {
       lema: 'Crecer juntos: padres que aprenden y niños que juegan.',
       soluciones: [
         { titulo: 'Crianza consciente', texto: 'Acompañar sin gritos ni castigos.', pieza: 'columpio' },
-        { titulo: 'Aprender en casa', texto: 'Libros, juego y naturaleza.', pieza: 'columpio' },
       ],
     },
     relaciones: {
-      lema: 'La mesa: el lugar donde la familia se encuentra.',
+      lema: 'La mesa: el lugar donde se encuentra todo el hogar.',
       soluciones: [
-        { titulo: 'Comunicación no violenta en familia', texto: 'Hablar de lo difícil sin romper la relación.', pieza: 'mesa', proyecto: P.cnv },
+        { titulo: 'Comunicación no violenta en el hogar', texto: 'Hablar de lo difícil sin romper la relación.', pieza: 'mesa', proyecto: P.cnv },
         { titulo: 'La pirámide del amor', texto: 'Cuidar el amor de la pareja y el de los hijos.', pieza: 'mesa', proyecto: P.piramide },
         { titulo: 'Comer juntos', texto: 'Al menos una comida al día, todos a la mesa.', pieza: 'mesa' },
       ],
@@ -259,7 +277,7 @@ export const CONTENIDO: Record<IdEscala, Record<IdArea, AreaEnEscala>> = {
     vivienda: {
       lema: 'Casas sanas y baratas de construir, para vivir juntos sin perder la intimidad.',
       soluciones: [
-        { titulo: 'Los nidos', texto: 'Viviendas para una o dos personas rodeadas de frutales; siete familias forman la aldea.', pieza: 'nidos', proyecto: /urban[ií]stico/i },
+        { titulo: 'Los nidos', texto: 'Viviendas para una o dos personas rodeadas de frutales; siete hogares forman la aldea.', pieza: 'nidos', proyecto: /urban[ií]stico/i },
         { titulo: 'Centro social', texto: 'Sala de asambleas, comedor, cocina común y biblioteca en el centro.', pieza: 'casa', proyecto: /urban[ií]stico/i },
         { titulo: 'Viviendas mínimas viables', texto: 'Módulos pequeños para empezar y crecer poco a poco.', pieza: 'nidos', proyecto: /m[ií]nimas/i },
         { titulo: 'Fábrica de casas ecológicas', texto: 'Casas de madera prefabricadas en taller y montadas en días.', pieza: 'nidos', proyecto: /f[aá]brica/i },
@@ -318,12 +336,19 @@ export const CONTENIDO: Record<IdEscala, Record<IdArea, AreaEnEscala>> = {
       ],
       subir: 'Lo que afecta a varias aldeas: el ayuntamiento del pueblo.',
     },
-    conciencia: {
-      lema: 'Aprender y crecer como personas: la escuela, el silencio y el arte.',
+    educacion: {
+      lema: 'Aprender de la vida de la aldea, y saber lo necesario para decidir juntos.',
       soluciones: [
+        { titulo: 'Red de Conocimiento Ordenado', texto: 'Lo esencial, lo profundo y la maestría de cada área a escala de aldea, para decidir bien en la asamblea. Ya están Energía y Política.', pieza: 'escuela', proyecto: P.red },
         { titulo: 'Escuela multiedad', texto: 'De 0 a 12 años, aprendiendo de la vida de la aldea.', pieza: 'escuela' },
-        { titulo: 'Espacio de conciencia', texto: 'Un domo para meditar, estudiar la conciencia y crear.', pieza: 'domo', proyecto: /estudio sobre la conciencia|escalera/i },
         { titulo: 'Biblioteca', texto: 'En el centro social, abierta a todos.', pieza: 'casa' },
+      ],
+      subir: 'Secundaria y oficios: la escuela del pueblo.',
+    },
+    conciencia: {
+      lema: 'Crecer como personas: el silencio, el estudio de la conciencia y el arte.',
+      soluciones: [
+        { titulo: 'Espacio de conciencia', texto: 'Un domo para meditar, estudiar la conciencia y crear.', pieza: 'domo', proyecto: /estudio sobre la conciencia|escalera/i },
       ],
     },
     relaciones: {
@@ -408,11 +433,18 @@ export const CONTENIDO: Record<IdEscala, Record<IdArea, AreaEnEscala>> = {
       ],
       subir: 'Leyes y servicios grandes: la ciudad, el país.',
     },
+    educacion: {
+      lema: 'Una escuela que une a las aldeas, y el saber de cada oficio.',
+      soluciones: [
+        { titulo: 'Red de Conocimiento Ordenado', texto: 'Lo que hay que saber de cada área a escala de pueblo: la comunidad energética, el ayuntamiento, el centro de salud.', pieza: 'escuela', proyecto: P.red },
+        { titulo: 'Escuela del pueblo', texto: 'Secundaria y oficios, conectada con las aldeas.', pieza: 'escuela' },
+      ],
+      subir: 'La universidad, en la ciudad.',
+    },
     conciencia: {
-      lema: 'Cultura y aprendizaje para crecer como personas.',
+      lema: 'Cultura y arte para crecer como personas.',
       soluciones: [
         { titulo: 'Centro cultural y festival', texto: 'Talleres, música y el festival de arte.', pieza: 'cultura', proyecto: /festival/i },
-        { titulo: 'Escuela del pueblo', texto: 'Secundaria y oficios, conectada con las aldeas.', pieza: 'escuela' },
       ],
     },
     relaciones: {
@@ -489,10 +521,16 @@ export const CONTENIDO: Record<IdEscala, Record<IdArea, AreaEnEscala>> = {
         { titulo: 'Mapas de los retos sociales', texto: 'Los problemas de la ciudad, en un mapa, para decidir qué va primero.', pieza: 'ayuntamientoCiudad', proyecto: P.retos },
       ],
     },
-    conciencia: {
-      lema: 'Aprender toda la vida: universidad, museos y arte.',
+    educacion: {
+      lema: 'Aprender toda la vida, a cualquier edad.',
       soluciones: [
+        { titulo: 'Red de Conocimiento Ordenado', texto: 'Lo esencial y lo profundo de cada área a escala de ciudad: de los niveles de hospital a la red de calor.', pieza: 'universidad', proyecto: P.red },
         { titulo: 'Universidad abierta', texto: 'Saber para quien quiera aprender, a cualquier edad.', pieza: 'universidad' },
+      ],
+    },
+    conciencia: {
+      lema: 'Museos, teatro y arte para toda la ciudad.',
+      soluciones: [
         { titulo: 'Festival de arte', texto: 'Arte para la humanidad, en la calle.', pieza: 'teatro', proyecto: P.festival },
       ],
     },
@@ -569,10 +607,17 @@ export const CONTENIDO: Record<IdEscala, Record<IdArea, AreaEnEscala>> = {
         { titulo: 'Democracia organizada', texto: 'Más participación, mejores reglas.', pieza: 'parlamento', proyecto: P.democraciaOrg },
       ],
     },
-    conciencia: {
+    educacion: {
       lema: 'Educación pública que forma personas, no solo trabajadores.',
       soluciones: [
+        { titulo: 'Red de Conocimiento Ordenado', texto: 'Cómo funciona un país en cada área —su economía, su energía, sus leyes—, con España como ejemplo: su historia y sus retos.', pieza: 'universidadPais', proyecto: P.red },
         { titulo: 'Educación pública', texto: 'Escuelas y universidades al servicio de la vida.', pieza: 'universidadPais' },
+      ],
+    },
+    conciencia: {
+      lema: 'Un país que cuida la vida interior de su gente.',
+      soluciones: [
+        { titulo: 'Espacios de silencio', texto: 'Lugares públicos para el silencio, la meditación y la naturaleza.', pieza: 'domoPais' },
       ],
     },
     relaciones: {
@@ -640,10 +685,17 @@ export const CONTENIDO: Record<IdEscala, Record<IdArea, AreaEnEscala>> = {
         { titulo: 'Parlamento continental', texto: 'Decisiones comunes, votadas por todos.', pieza: 'parlamentoCont' },
       ],
     },
+    educacion: {
+      lema: 'Estudiar en otros países para entenderse.',
+      soluciones: [
+        { titulo: 'Red de Conocimiento Ordenado', texto: 'Lo que ningún país resuelve solo, explicado área por área: la superred, el tren, la paz.', pieza: 'intercambio', proyecto: P.red },
+        { titulo: 'Intercambio de estudiantes', texto: 'Estudiar un tiempo en otro país.', pieza: 'intercambio' },
+      ],
+    },
     conciencia: {
       lema: 'Conocer otras culturas para entenderse.',
       soluciones: [
-        { titulo: 'Intercambio de estudiantes', texto: 'Estudiar un tiempo en otro país.', pieza: 'intercambio' },
+        { titulo: 'Diálogo entre tradiciones', texto: 'Las tradiciones de sabiduría del continente, en diálogo.', pieza: 'domoCont' },
       ],
     },
     relaciones: {
@@ -709,6 +761,12 @@ export const CONTENIDO: Record<IdEscala, Record<IdArea, AreaEnEscala>> = {
         { titulo: 'Gobernanza global', texto: 'Acuerdos que se cumplen para los bienes comunes.', pieza: 'naciones' },
       ],
     },
+    educacion: {
+      lema: 'Todo lo que sabe la humanidad, ordenado y al alcance de todos.',
+      soluciones: [
+        { titulo: 'Red de Conocimiento Ordenado', texto: 'El clima, los océanos, la paz: lo que hay que saber a escala de planeta, en tres niveles.', pieza: 'bibliotecaPlaneta', proyecto: P.red },
+      ],
+    },
     conciencia: {
       lema: 'Sabernos parte de un solo planeta.',
       soluciones: [
@@ -718,7 +776,7 @@ export const CONTENIDO: Record<IdEscala, Record<IdArea, AreaEnEscala>> = {
     relaciones: {
       lema: 'Una sola humanidad.',
       soluciones: [
-        { titulo: 'Una sola humanidad', texto: 'Ocho mil millones de personas, una sola familia.', pieza: 'humanidad' },
+        { titulo: 'Una sola humanidad', texto: 'Ocho mil millones de personas, un solo hogar.', pieza: 'humanidad' },
       ],
     },
   },

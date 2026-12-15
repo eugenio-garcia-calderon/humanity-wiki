@@ -14228,11 +14228,12 @@ personas… van apareciendo ramas… energía… movilidad… economía… comun
   the legend's «pendiente» outline at 4.6:1; the individual's legs tapered with feet; the family's router and dish
   visible. The capture script taps on phones: a mouse click there produced a hover highlight phones never get.
 
+<<<<<<< HEAD
 ### 2026-12-13 (night) — Proyecto Alberche: the estate on a map (luzhumanidad.com/alberche)
 - Eugenio (20:32): «crea un proyecto… que se llame Alberche… haz un mapita mirando el catastro, todas las 9 parcelas…
   la especial protección… zona verde… zona salmón… en un mapa interactivo donde podamos agregar la información de
   interés… para poder saber qué tipo de documentación podemos ir recopilando», with the team's Notion folder.
-- Migration 0273: page `KWALBERCHE0001` (`config.aplicacion = 'alberche'`, slug `alberche`) and its row in «Proyectos»
+- Migration 0276: page `KWALBERCHE0001` (`config.aplicacion = 'alberche'`, slug `alberche`) and its row in «Proyectos»
   (`BDFALBERCHE0001`, area found by name «Vivienda…», team Eugenio), guarded like 0241.
 - `src/pages/Alberche.tsx` + `src/components/alberche/`: three tabs. «Mapa» (Leaflet: PNOA orthophoto or OSM; the nine
   parcels from the Catastro; the A/B/C zones of the Alberche–Cofio Red Natura management plan; live WMS from IDEM —
@@ -14249,3 +14250,68 @@ personas… van apareciendo ramas… energía… movilidad… economía… comun
 - Checked in a local harness (Vite, headless Chrome, permission and save endpoints stubbed) at 1440 and 390 px: map,
   parcel panel, adding a point, table, checklist. The IGN tiles and the IDEM/Catastro WMS could not load from the
   build machine (network); not seen with real tiles before the deploy.
+=======
+## 2026-12-15 · Red de Intercambio (luzhumanidad.com/economia/red-de-intercambio)
+
+- Eugenio: a new project in the Economía innovation area, «el Amazon de las participaciones», public, with a working demo: login, 100 test points on first entry, test purchases, providers from the existing projects, a big «web piloto en pruebas» banner above the site menu, the point defined by standard measures and compared with currencies, a time bank, a section for providers, and how many points the network's stock can put on sale with a 10 % commission.
+- **Migration 0273**: tables `red_carteras`, `red_movimientos`, `red_tenencias`, `red_ofertas`, `red_tiempo`, `red_proveedores`, `red_ajustes` (FK indexes included); page `KWREDINTERCAM01` (`config.aplicacion` = 'red-intercambio', slug `economia/red-de-intercambio`, 301s from `red-de-intercambio` and others); Proyectos row `BDFREDINTERCAM01`, area Economía; Eugenio in its team. Tested twice on stub tables in a scratch Postgres.
+- **Data and arithmetic** (`src/data/redIntercambio.ts`, shared by page and server): 8 standard measures, adjustable reference values (1 punto = 0,25 L AOVE = 15 kWh = 0,1 noche = 1 kg harina de bellota; euro prices; weights; commission; inventory), 14 catalogue products with their provider and guarantor taken from luzhumanidad.com's Proyectos and Personas tables (Paco Ragageles → Comercializadora Comunidad Solar; María Roca → Oasis del Jarama, olive trees and a room; Raquel Dominguez → Ikigaia; Gemma → Villabosque; Valdepiélagos, encinares, flota, madera, huevos and cristal say «persona garante por confirmar»).
+- **Server** (`src/server/redIntercambio.ts`, module `red-intercambio`): wallet created with the gift idempotently (5 parallel first calls → 1 gift), purchases priced server-side inside a transaction with `FOR UPDATE`, resale market with both wallets locked in id order and the commission kept, time bank (10 open per person), providers form (session required, no contact stored; 5 a day), admin-only reference values, ECB 90-day rates cached 6 h. All routes exercised against the scratch DB.
+- **Page** (`src/pages/RedIntercambio.tsx`, `src/components/red/`): Tienda, Mercado entre personas, Mi cartera, Banco de tiempo, El punto (adjustable table, dispersion warning, currencies, a dollar chart), Lo que respalda la red (76.876 points on sale with the defaults; 7.688 commission; 124.200 € at market price), Proveedores (we buy farms, olive groves, holm-oak groves, solar surplus, used vehicles; the 1 % purchase option in three steps). The pilot banner is `BannerPiloto` in `SubpaginaSitio.tsx`, above the site bar (`PILOTOS`).
+- Checked in headless Chrome at 1360 and 390 px through a temporary harness against the test server (purchase, wallet, resale, adjusting values); no horizontal overflow, no JS errors. ECB rates could not be fetched from the sandbox.
+
+## 2026-12-15 · Red de Intercambio, second version: one page, euros, surplus in points, neobank look
+
+- Eugenio, the morning after: «Comprar» instead of «Tienda», a small header «Creado por Luz & Humanidad», no site menu, the pilot notice as a small floating note bottom right, one participation per kind of production priced in euros, points only for surpluses («si alguien tiene mucha participación de energía, puede venderlos por puntos»), an animated «cómo funciona», a floating wallet with the total in points and its breakdown, «un poco de todo» for his account, «Vender» as its own block with example sales, no time bank, everything on one compact page with collapsibles, «muy a lo Revolut», and a bot to evaluate design and ease.
+- **Migration 0274**: `red_existencias` (unused production per account and measure), movement kinds `excedente` and `intercambio`, an `euros` column; first-version catalogue holdings and open offers removed (pilot test data); Eugenio's account (owner of luzhumanidad.com's root page) seeded once with one participation of each kind (two olive trees) and its first year's production (energy: the 300 kWh a home would not use). Tested twice on the scratch DB.
+- **Data**: `PARTICIPACIONES` (energía 1.000 €, aceite 300 €, huevos 100 €, harina de bellota 100 €, vivienda 1.000 €, transporte 500 €; yields roughly 10 % a year in product, illustrative), `INTERCAMBIOS`, `EJEMPLOS_VENTA`, `puntosDeExcedente` (full equivalence) and `puntosDeIntercambio` (plus commission).
+- **Server**: `comprar` (simulated euro payment, adds the first year's production), `excedente` (production → points), `intercambiar` (points → production, +10 %), offers now of production for points; time-bank routes removed (`red_tiempo` stays, unused). All exercised against the scratch DB.
+- **Page**: `src/pages/RedIntercambio.tsx` rewritten; blocks `Animacion`, `Comprar`, `Vender`, `Cartera` (floating wallet + pilot note), `Proveedores`, `Valor` inside collapsibles. Site menu and top banner removed for this page (`CON_BARRA`, `PILOTOS` in `SubpaginaSitio.tsx`).
+- **Design evaluator**: `.claude/agents/evaluador-red.md` (blind, judges screenshots against a neobank bar). Round 1: 5,9/10; round 2 after its fixes: 6,9/10. Applied after round 2: «Tu producción de este año» with the energy row explained, clearer block names, wallet labels, pilot note inside the wallet pill on phones, no broken prices. Not applied: one segmented control for the three selling blocks, and a bottom sheet per surplus row.
+
+## 2026-12-15 · Diseño 5: knowledge in three levels, «Hogar», the Educación area and the «Red de Conocimiento Ordenado»
+
+Eugenio, 02:00: «En cada una de las escalas tiene que haber una parte pedagógica… no solo de proyectos, sino conocimiento
+esencial de ese tema a esa escala… En vez de familia, llámalo hogar… lo básico… lo avanzado (10 veces mayor)… maestra…
+Esos 3 niveles tienen que estar en todas las áreas… divídelo en agentes… empieza por una, por ejemplo la de Aldea…
+energía en la aldea y política en la aldea. Lo esencial, lo profundo y la maestría.» 02:13: «Todo esto también tiene
+que estar integrado en un proyecto que sea de educación y que esté en todas las escalas… "Red de Conocimiento
+Ordenado"… en el área de innovación en educación. Si ese área todavía no existe, crea ese área.» 09:59: «Ese mensaje de
+abajo a la izquierda, quítalo… la rueda de la derecha… quita el fondo morado y deja solo morado los pequeños
+circulitos… dale más protagonismo a la elección de individuo, familia, aldea, pueblo… centrado».
+
+- **Knowledge per scale and area** (`disenoCinco/saber.ts`, `Saber.tsx`, texts in `disenoCinco/saber/<escala>/<area>/<nivel>.md`):
+  - Three levels: Esencial (anyone), Profundo (whoever runs the project), Maestría (whoever designs the models). Each
+    text has the same nine sections: why it matters, how it works, how it evolved, the challenges, what works in the
+    world, a real example, Spain, «Para decidir bien» and numbered sources; every figure carries its `[n]`.
+  - The aldea's example is **Lakabe** (Navarra), as Spain will be the country's.
+  - Written now: **Energía en la aldea** and **Política en la aldea**, level Esencial (≈ 1.600 words each, 15 and 23
+    sources, every citation matched to its source and every source cited). Profundo and Maestría show «en preparación».
+  - The panel of an area starts with «Aprender»: the three levels with their reading time. The reader takes the map's
+    place (the map stays mounted and hidden, its render loop stops), with an index, level tabs, cards for the real case,
+    Spain and the decisions, sources with anchors, and «Siguiente nivel». Its address is `?diseno=5&saber=aldea/energia/esencial`,
+    so a level can be shared and «back» closes it. Each text is its own chunk (≈ 6 kB gzip), fetched when its area opens.
+  - Agents `redactor-saber` and `verificador-saber` (`.claude/agents/`) define how the remaining texts are written and
+    checked. The two writers launched tonight were stopped without leaving text; the two Esencial texts were written
+    and checked against their sources in the main session.
+- **«Familia» is «Hogar»** in Diseño 5 (scale id `hogar`; `?saber=familia/…` still opens it): menu, texts, solutions and
+  the 3D labels. The other pages with their own scale lists (Sociedad, Economía pública) are unchanged.
+- **Educación, a twelfth area** (migration 0275): sector «Innovación en Educación» after «Innovación en Cultura», which
+  loses the area Educación and the icon «Educación» (now «Cultura»); «Cursos Instaladores Solares» and «Divulgación en
+  Colegios» move with their area. Project **Red de Conocimiento Ordenado** (`/red-conocimiento-ordenado`, En curso,
+  2026) with a page explaining the network and links to both texts. Key `educacion` in every design (orange in Diseños
+  1–2, a book under three levels of nodes in Diseños 3–5); Diseño 4 has twelve circles.
+- **Educación in every Diseño 5 scale**, the project first: new pieces for its label (books on the individual's ring,
+  now 11 places; a study corner in the home; a library on the planet), and the school-type solutions moved from
+  Conciencia (aldea school and library, town school, university, public education, student exchange). Conciencia got
+  «Espacios de silencio» (país) and «Diálogo entre tradiciones» (continente), each with a dome. Its panel lists what the
+  network already holds.
+- **Layout**: the scale menu is centred over the whole screen and larger (number, name and people on every computer);
+  the scale card at the bottom left is gone (its legend is under the circle of areas; phones keep a «Elegir un área»
+  button); the circle of areas has no purple panel: the sky goes on under it, with a soft halo, deeper gold lines and
+  night-purple words (light ones on the planet's black sky).
+- Checked: `tsc`, `build`, the migration twice on stub tables, the parser on both texts, and the capture script (now
+  also the reader, its real case, its decisions, «back» and Educación) at 1440 and 390 px: 12 of 12 labels, no overlap
+  except one on the phone's half-height map with Educación open.
+- Follow-up: closing the reader gives the browser tab its page title back (it kept «Energía en la aldea · Esencial», seen in production).
+>>>>>>> origin/main

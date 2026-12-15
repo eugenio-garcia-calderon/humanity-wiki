@@ -117,6 +117,8 @@ export const AREAS: Record<string, { nombre: string; corto?: string; lema: strin
   seguridad: { nombre: 'Seguridad', lema: 'Una protección cercana, que cuida la paz y la libertad.' },
   // 2026-12-12, Eugenio: «crea una nueva rama de innovación que sea "Relaciones"».
   relaciones: { nombre: 'Relaciones', lema: 'Relaciones humanas basadas en el amor, la escucha y el respeto.' },
+  // 2026-12-15, Eugenio: «en el área de innovación en educación… si ese área todavía no existe, crea ese área».
+  educacion: { nombre: 'Educación', lema: 'Aprender lo que hace falta para decidir bien, a cada escala.' },
 };
 
 const sinTildes = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -133,6 +135,8 @@ export function areaDeIcono(icono: string, titulo = ''): string {
   if (/vivienda/.test(t)) return 'vivienda';
   if (/agricult|alimenta/.test(t)) return 'agricultura';
   if (/informat|otras/.test(t)) return 'informatica';
-  if (/educa|cultura|concien|arte/.test(t)) return 'conciencia';
+  // «Innovación en Cultura» carried the icon «Educación» until 2026-12-15: its title decides, so it stays Conciencia.
+  if (/cultura|concien|arte/.test(t)) return 'conciencia';
+  if (/educa|aprend|conocimiento ordenado/.test(t)) return 'educacion';
   return 'informatica';
 }

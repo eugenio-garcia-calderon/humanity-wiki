@@ -297,6 +297,8 @@ function ciudadEn(cx: number, cz: number, radio: number, n: number, semilla: num
 // ============================================================================
 export function Individuo3D() {
   const en = (g: number, r = 7.2): [number, number, number] => [Math.cos(rad(g)) * r, 0, Math.sin(rad(g)) * r];
+  // Eleven places around the person since 2026-12-15 (Educación's books joined the ring).
+  const A = (i: number) => (i * 360) / 11;
   const bob = useRef<THREE.Group>(null);
   useFrame(({ clock }) => { if (bob.current) bob.current.position.y = 4.1 + Math.sin(clock.elapsedTime * 1.6) * 0.18; });
   const pinos = useMemo(() => anillo(22, 12.2).map(([x, z], i) => [x, z, 0.7 + (i % 3) * 0.2] as [number, number, number]), []);
@@ -335,23 +337,33 @@ export function Individuo3D() {
         {escalones.map((c, i) => <Caja key={i} en={[0, 0, -2.1 - i * 0.62]} tam={[2.1, 0.34 * (i + 1), 0.62]} color={c} />)}
       </Punto>
 
-      <Punto id="mochila" en={en(0)} alto={3} etiqueta="Panel y batería portátiles">
+      <Punto id="mochila" en={en(A(0))} alto={3} etiqueta="Panel y batería portátiles">
         <Caja en={[0, 0, 0]} tam={[0.9, 1.2, 0.55]} color="#e76f51" />
         <Caja en={[0, 0.25, 0.3]} tam={[0.6, 0.45, 0.12]} color="#c4553d" />
         <mesh position={[0.9, 0.62, -0.2]} rotation={[0, 0.3, -0.9]} castShadow material={mat(COLORES.panel, { roughness: 0.2, metalness: 0.6 })}><boxGeometry args={[1.4, 0.05, 1.1]} /></mesh>
         <Caja en={[-0.8, 0, 0.3]} tam={[0.5, 0.3, 0.35]} color="#2b2d42" />
         <mesh position={[-0.8, 0.31, 0.3]} material={mat('#2ecc71', { emissive: '#2ecc71', emissiveIntensity: 1.5 })}><boxGeometry args={[0.1, 0.02, 0.1]} /></mesh>
       </Punto>
-      <Punto id="bici" en={en(36)} alto={3} etiqueta="Velomóvil personal">
-        <group rotation-y={-rad(126)} scale={0.8}><Velomovil color="#4ea8de" /></group>
+      <Punto id="bici" en={en(A(1))} alto={3} etiqueta="Velomóvil personal">
+        <group rotation-y={-rad(A(1) + 90)} scale={0.8}><Velomovil color="#4ea8de" /></group>
       </Punto>
-      <Punto id="portatil" en={en(72)} alto={2.6} etiqueta="Conocimiento abierto">
+      <Punto id="portatil" en={en(A(2))} alto={2.6} etiqueta="Conocimiento abierto">
         <mesh position={[0, 0.4, 0]} castShadow material={mat('#8b5e3c')}><cylinderGeometry args={[0.6, 0.7, 0.8, 9]} /></mesh>
         <Caja en={[0, 0.8, 0.05]} tam={[0.9, 0.05, 0.6]} color="#2b2d42" />
         <mesh position={[0, 1.1, -0.24]} rotation-x={-0.25} material={mat('#2b2d42')}><boxGeometry args={[0.9, 0.6, 0.04]} /></mesh>
         <mesh position={[0, 1.1, -0.215]} rotation-x={-0.25} material={mat('#8ecae6', { emissive: '#8ecae6', emissiveIntensity: 0.9 })}><planeGeometry args={[0.8, 0.5]} /></mesh>
       </Punto>
-      <Punto id="hucha" en={en(108)} alto={2.4} etiqueta="Las cuentas personales">
+      {/* Educación: a stack of books with one open on top */}
+      <Punto id="libros" en={en(A(3))} alto={2.4} etiqueta="Libros: aprender a aprender">
+        <group rotation-y={-rad(A(3))}>
+          {['#5b3fa0', '#e9c46a', '#2a9d8f', '#e76f51'].map((c, i) => <Caja key={c} en={[0, i * 0.2, 0]} tam={[1.15 - i * 0.06, 0.2, 0.82 - i * 0.04]} color={c} rot={(i % 2 ? 1 : -1) * 0.12} />)}
+          <group position={[0, 0.82, 0]}>
+            {[-1, 1].map(k => <mesh key={k} position={[k * 0.33, 0.05, 0]} rotation-z={-k * 0.16} castShadow material={mat('#fbf7ee')}><boxGeometry args={[0.64, 0.05, 0.78]} /></mesh>)}
+            <mesh position={[0, 0.0, 0]} material={mat('#8b5e3c')}><boxGeometry args={[1.36, 0.04, 0.84]} /></mesh>
+          </group>
+        </group>
+      </Punto>
+      <Punto id="hucha" en={en(A(4))} alto={2.4} etiqueta="Las cuentas personales">
         <group position={[0, 0.7, 0]}>
           <mesh scale={[1.3, 1, 1]} castShadow material={mat('#f4a3b4', { flatShading: false })}><sphereGeometry args={[0.55, 14, 10]} /></mesh>
           <mesh position={[0.75, 0, 0]} rotation-z={Math.PI / 2} material={mat('#f28ca2')}><cylinderGeometry args={[0.2, 0.2, 0.15, 10]} /></mesh>
@@ -360,7 +372,7 @@ export function Individuo3D() {
         </group>
         {[0, 1, 2].map(i => <mesh key={i} position={[-1, 0.06 + i * 0.12, 0.4]} material={mat('#f2c230', { metalness: 0.5, roughness: 0.3 })}><cylinderGeometry args={[0.25, 0.25, 0.1, 14]} /></mesh>)}
       </Punto>
-      <Punto id="maceta" en={en(144)} alto={2.6} etiqueta="Macetas y germinados">
+      <Punto id="maceta" en={en(A(5))} alto={2.6} etiqueta="Macetas y germinados">
         {[[-0.7, 0, 1], [0.4, 0.3, 0.8], [0.2, -0.7, 0.65]].map(([x, z, s], i) => (
           <group key={i} position={[x, 0, z]} scale={s}>
             <mesh position={[0, 0.4, 0]} castShadow material={mat('#c96f4a')}><cylinderGeometry args={[0.45, 0.32, 0.8, 10]} /></mesh>
@@ -368,7 +380,7 @@ export function Individuo3D() {
           </group>
         ))}
       </Punto>
-      <Punto id="esterilla" en={en(180)} alto={2.4} etiqueta="Armonía, movimiento y buena comida">
+      <Punto id="esterilla" en={en(A(6))} alto={2.4} etiqueta="Armonía, movimiento y buena comida">
         <Caja tam={[2.4, 0.06, 0.95]} color="#2a9d8f" />
         <mesh position={[1.6, 0.35, 0.5]} material={mat('#8ecae6', { transparent: true, opacity: 0.8 })}><cylinderGeometry args={[0.13, 0.13, 0.7, 10]} /></mesh>
         <group position={[1.6, 0, -0.5]}>
@@ -376,24 +388,24 @@ export function Individuo3D() {
           {['#e63946', '#f4a261', '#8ccf4d'].map((c, i) => <mesh key={c} position={[-0.15 + i * 0.15, 0.32, (i % 2) * 0.12 - 0.05]} material={mat(c)}><sphereGeometry args={[0.15, 8, 6]} /></mesh>)}
         </group>
       </Punto>
-      <Punto id="botiquin" en={en(216)} alto={2.4} etiqueta="Primeros auxilios">
+      <Punto id="botiquin" en={en(A(7))} alto={2.4} etiqueta="Primeros auxilios">
         <Caja tam={[1, 0.65, 0.55]} color="#ffffff" />
         <group position={[0, 0.33, 0]}><Cruz y={0} z={0.29} /></group>
         <mesh position={[-1.1, 0, 0]} castShadow material={mat('#e63946')}><sphereGeometry args={[0.45, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2]} /></mesh>
       </Punto>
-      <Punto id="refugio" en={en(252, 7.8)} alto={4.6} etiqueta="Vivienda mínima">
-        <group rotation-y={rad(252) + Math.PI / 2}>
+      <Punto id="refugio" en={en(A(8), 7.8)} alto={4.6} etiqueta="Vivienda mínima">
+        <group rotation-y={rad(A(8)) + Math.PI / 2}>
           <Tejado2 ancho={3.2} fondo={3.4} alto={3.4} color="#9c6b43" y={0} />
           <mesh position={[1.92, 0.75, 0]} rotation-y={Math.PI / 2} material={mat('#6b4a32')}><planeGeometry args={[0.8, 1.5]} /></mesh>
         </group>
       </Punto>
-      <Punto id="urna" en={en(288)} alto={2.8} etiqueta="Entender la política">
+      <Punto id="urna" en={en(A(9))} alto={2.8} etiqueta="Entender la política">
         <Caja tam={[1.2, 0.5, 1]} color="#8b5e3c" />
         <mesh position={[0, 0.95, 0]} material={mat('#dff3ff', { transparent: true, opacity: 0.45, roughness: 0.1 })}><boxGeometry args={[0.85, 0.9, 0.85]} /></mesh>
         <mesh position={[0, 0.8, 0]} rotation-z={0.3} material={mat('#ffffff')}><boxGeometry args={[0.45, 0.02, 0.6]} /></mesh>
         <Caja en={[0, 1.4, 0]} tam={[0.5, 0.04, 0.08]} color="#2b2d42" />
       </Punto>
-      <Punto id="corazon" en={en(324)} alto={5.6} etiqueta="La pirámide del amor">
+      <Punto id="corazon" en={en(A(10))} alto={5.6} etiqueta="La pirámide del amor">
         {Array.from({ length: 8 }, (_, i) => {
           const c = new THREE.Color('#f8c6d0').lerp(new THREE.Color('#d62845'), i / 7).getStyle();
           return <Caja key={i} en={[0, i * 0.34, 0]} tam={[2.6 - i * 0.3, 0.34, 2.6 - i * 0.3]} color={c} />;
@@ -416,7 +428,7 @@ export function Individuo3D() {
 // ============================================================================
 // 2 · THE FAMILY
 // ============================================================================
-export function Familia3D() {
+export function Hogar3D() {
   const pinos = useMemo(() => {
     const r = rng(5), out: Array<[number, number, number]> = [];
     for (let i = 0; i < 40; i++) { const a = r() * Math.PI * 2; if (Math.abs(Math.sin(a) - 1) < 0.08) continue; const d = 20 + r() * 3; out.push([Math.cos(a) * d, Math.sin(a) * d, 0.8 + r() * 0.5]); }
@@ -430,7 +442,7 @@ export function Familia3D() {
       {/* The garden's low wall */}
       {anillo(36, 17.5).map(([x, z], i) => (i % 9 === 0 ? null : <Caja key={i} en={[x, 0, z]} tam={[2.4, 0.6, 0.35]} rot={-Math.atan2(z, x) + Math.PI / 2} color="#cdbfa6" />))}
 
-      <Punto id="casaFamilia" en={[0, 0, -2]} alto={10} etiqueta="La casa de la familia">
+      <Punto id="casaFamilia" en={[0, 0, -2]} alto={10} etiqueta="La casa">
         <Casa ancho={9} fondo={6.5} alto={5.6} pisos={2} color="#f3efe6" tejado="#b5523b" />
         <mesh position={[0, 1.1, 3.28]} material={mat('#6b4a32')}><boxGeometry args={[1.3, 2.2, 0.06]} /></mesh>
       </Punto>
@@ -463,7 +475,7 @@ export function Familia3D() {
         <mesh position={[0.6, 6, 0]} rotation-z={-Math.PI / 2.4} material={mat('#e8ecef', { side: THREE.DoubleSide })}><sphereGeometry args={[1.4, 16, 8, 0, Math.PI * 2, 0, Math.PI / 3.5]} /></mesh>
         <LuzParpadeo en={[0, 7.2, 0]} />
       </Punto>
-      <Punto id="velomovilFam" en={[8.5, 0, -6]} alto={3.4} etiqueta="Velomóvil familiar">
+      <Punto id="velomovilFam" en={[8.5, 0, -6]} alto={3.4} etiqueta="Velomóvil del hogar">
         <group rotation-y={0.4}><Velomovil color="#e9c46a" /></group>
       </Punto>
       <Punto id="cocheFam" en={[11.5, 0, -1]} alto={4.4} etiqueta="Coche compartido">
@@ -491,14 +503,14 @@ export function Familia3D() {
         <Caja en={[0.4, 1.6, -0.3]} tam={[0.3, 0.8, 0.3]} color="#8a8178" />
       </Punto>
       <Humo en={[-3.6, 2.6, 8.2]} cantidad={3} color="#ece8e2" />
-      <Punto id="mesa" en={[5, 0, 7]} alto={3.6} etiqueta="La mesa de la familia">
+      <Punto id="mesa" en={[5, 0, 7]} alto={3.6} etiqueta="La mesa del hogar">
         <Caja en={[0, 0.8, 0]} tam={[3.6, 0.12, 1.3]} color={COLORES.madera} />
         {[-1.6, 1.6].map(x => [-0.5, 0.5].map(z => <Caja key={`${x}${z}`} en={[x, 0, z]} tam={[0.1, 0.8, 0.1]} color="#6b4a32" />))}
         <Banco en={[0, 0, -1.3]} /><Banco en={[0, 0, 1.3]} />
         {[[-1, -1.3], [0.9, -1.3], [-0.6, 1.3], [1.1, 1.3]].map(([x, z], i) => <group key={i} position={[x, 0.15, z]} scale={i === 3 ? 0.7 : 0.95}><Persona color={['#e07a5f', '#3d405b', '#81b29a', '#f2cc8f'][i]} /></group>)}
         {['#e63946', '#8ccf4d', '#f4a261'].map((c, i) => <mesh key={c} position={[-0.8 + i * 0.8, 0.95, 0]} material={mat(c)}><sphereGeometry args={[0.18, 8, 6]} /></mesh>)}
       </Punto>
-      <Punto id="hogueraFam" en={[2, 0, 13]} alto={3} etiqueta="Consejo de familia">
+      <Punto id="hogueraFam" en={[2, 0, 13]} alto={3} etiqueta="Consejo del hogar">
         <group scale={0.7}><Fuego /></group>
         {Array.from({ length: 5 }, (_, i) => { const a = (i / 5) * Math.PI * 2; return (
           <group key={i} position={[Math.cos(a) * 1.8, 0, Math.sin(a) * 1.8]} rotation-y={-a - Math.PI / 2}>
@@ -512,6 +524,20 @@ export function Familia3D() {
         <Caja en={[0, 0.7, 0]} tam={[0.7, 0.06, 0.35]} color="#457b9d" />
         {[-0.3, 0.3].map(x => <mesh key={x} position={[x, 1.6, 0]} material={mat('#555')}><cylinderGeometry args={[0.02, 0.02, 1.8, 4]} /></mesh>)}
         <group position={[1.8, 0, 1.2]}>{['#e63946', '#2a9d8f', '#f4a261'].map((c, i) => <Caja key={c} en={[0, i * 0.18, 0]} tam={[0.6, 0.16, 0.45]} color={c} />)}</group>
+      </Punto>
+      {/* Educación (2026-12-15): a bookshelf and a small table with an open book, facing the camera */}
+      <Punto id="estudio" en={[-11, 0, -7.5]} alto={3.8} etiqueta="Rincón de estudio">
+        <group rotation-y={Math.PI / 4}>
+          <Caja en={[0, 0, -0.32]} tam={[2.4, 2.2, 0.1]} color="#8b5e3c" />
+          {[-1.15, 1.15].map(x => <Caja key={x} en={[x, 0, 0]} tam={[0.1, 2.2, 0.62]} color="#7a5232" />)}
+          {[0, 0.72, 1.44, 2.14].map(y => <Caja key={y} en={[0, y, 0]} tam={[2.4, 0.08, 0.62]} color="#7a5232" />)}
+          {[0.08, 0.8, 1.52].map((y, f) => Array.from({ length: 8 }, (_, i) => (
+            <Caja key={`${f}${i}`} en={[-0.95 + i * 0.26, y, 0.02]} tam={[0.2, 0.42 + ((i * 7 + f * 3) % 4) * 0.06, 0.46]}
+              color={['#5b3fa0', '#e9c46a', '#2a9d8f', '#e76f51', '#457b9d', '#f4a261', '#8ccf4d', '#c3a2b0'][(i + f * 3) % 8]} />
+          )))}
+          <Caja en={[0, 0, 1.45]} tam={[1.5, 0.78, 0.85]} color={COLORES.madera} />
+          {[-1, 1].map(k => <mesh key={k} position={[k * 0.26, 0.82, 1.45]} rotation-z={-k * 0.14} castShadow material={mat('#fbf7ee')}><boxGeometry args={[0.5, 0.04, 0.62]} /></mesh>)}
+        </group>
       </Punto>
       <Punto id="tallerFam" en={[11, 0, 9]} alto={5.4} etiqueta="Taller y presupuesto">
         <Caja tam={[4.4, 2.8, 3.2]} color="#b9c1c9" />
@@ -817,6 +843,11 @@ export function Pais3D() {
         <Caja tam={[10, 4, 6]} color="#b8c0c8" />
         <group position={[7, 0, 0]}><Torre alto={18} /></group>
       </Punto>
+      {/* Conciencia (2026-12-15, when Educación took the university): a dome for silence in the country */}
+      <Punto id="domoPais" en={[60, 0, 70]} alto={9} etiqueta="Espacios de silencio">
+        <Domo radio={5} color="#f4f1ea" />
+        {anillo(7, 8.5).map(([x, z], i) => <Arbol key={i} en={[x, 0, z]} s={1.4} color="#6fae5a" />)}
+      </Punto>
       <Punto id="fiesta" en={[-34, 0, 24]} alto={9} etiqueta="Cultura y fiestas">
         <Caja en={[0, 0, -4]} tam={[10, 1.2, 6]} color="#3d405b" />
         <Caja en={[0, 1.2, -6.6]} tam={[10, 5, 0.6]} color="#2b2d42" />
@@ -941,6 +972,10 @@ export function Continente3D() {
         <group position={[3, 0, 0]}><Banderas n={6} r={3} /></group>
         <Gente n={10} r={3} />
       </Punto>
+      <Punto id="domoCont" en={[-20, 0, 92]} alto={11} etiqueta="Diálogo entre tradiciones">
+        <Domo radio={6.5} color="#f4f1ea" />
+        {anillo(8, 11).map(([x, z], i) => <Arbol key={i} en={[x, 0, z]} s={1.8} color="#6fae5a" />)}
+      </Punto>
       <Punto id="encuentro" en={[-104, 0, 58]} alto={10} etiqueta="Festivales entre culturas">
         {[0, 1, 2].map(i => <mesh key={i} position={[0, 0.6 + i * 1.1, 0]} material={mat('#d9cbb3')}><cylinderGeometry args={[14 - i * 2.6, 14 - i * 2.6, 1.2, 24, 1, false, -Math.PI / 2, Math.PI]} /></mesh>)}
         <Caja en={[4, 0, 0]} tam={[4, 1, 8]} color="#3d405b" />
@@ -1041,7 +1076,7 @@ float relieveG(vec3 d) { float s = 0.0, n = 0.0; for (int i = 0; i < ${DIRS.leng
   const sitios = useMemo(() => ({
     // All on the hemisphere the camera first sees (longitude 20°–160°); the rest of the world is a drag away.
     solar: lugar(22, 40), barco: lugar(5, 70, false), comercio: lugar(30, 150, false), ballena: lugar(-40, 118, false),
-    salud: lugar(8, 95), desarme: lugar(45, 60), naciones: lugar(35, 125),
+    salud: lugar(8, 95), desarme: lugar(45, 60), naciones: lugar(35, 125), biblioteca: lugar(-28, 100),
     ciudades: [lugar(48, 85), lugar(25, 140), lugar(-20, 60), lugar(-30, 150), lugar(55, 30)],
     selvas: [lugar(-5, 75), lugar(0, 120), lugar(-10, 40)],
   }), []);
@@ -1086,6 +1121,14 @@ float relieveG(vec3 d) { float s = 0.0, n = 0.0; for (int i = 0; i < ${DIRS.leng
           <mesh position={[-0.9, 0.35, 0]} rotation-z={Math.PI / 2} material={mat('#9aa3ad')}><cylinderGeometry args={[0.35, 0.35, 2, 10]} /></mesh>
           <mesh position={[1.2, 0.35, 0.3]} rotation={[0, 0.5, -Math.PI / 2]} material={mat('#9aa3ad')}><coneGeometry args={[0.35, 1, 10]} /></mesh>
           {[[0.2, -0.6], [-0.4, 0.7], [0.8, 0.9]].map(([x, z], i) => <mesh key={i} position={[x, 0.3, z]} material={mat(['#e63946', '#fce438', '#f4a3b4'][i])}><sphereGeometry args={[0.2, 6, 5]} /></mesh>)}
+        </EnGlobo>
+      </Punto>
+      <Punto id="bibliotecaPlaneta" en={s.biblioteca.pos} marcaEn={marca(s.biblioteca)} normal={s.biblioteca.normal} etiqueta="El conocimiento de la humanidad">
+        <EnGlobo sitio={s.biblioteca} s={0.34}>
+          <Caja tam={[4.4, 0.35, 3]} color="#e9e2d2" />
+          <group position={[0, 0.35, 0.9]}><Columnas n={5} ancho={3.4} alto={2.4} color="#fbf7ee" /></group>
+          <Caja en={[0, 0.35, -0.4]} tam={[3.8, 2.4, 1.6]} color="#efe6d6" />
+          <group position={[0, 3.35, 0.2]}><Tejado2 ancho={4.6} fondo={2.6} alto={1.1} color="#c9a74a" y={0} /></group>
         </EnGlobo>
       </Punto>
       <Punto id="naciones" en={s.naciones.pos} marcaEn={marca(s.naciones)} normal={s.naciones.normal} etiqueta="Gobernanza global">

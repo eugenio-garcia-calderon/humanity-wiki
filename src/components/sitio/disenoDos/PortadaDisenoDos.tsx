@@ -49,6 +49,8 @@ const COLOR: Record<string, { anillo: string; trazo: string }> = {
   conciencia: { anillo: 'ring-violet-300', trazo: 'text-violet-300' },
   salud: { anillo: 'ring-red-300', trazo: 'text-red-300' },
   seguridad: { anillo: 'ring-blue-300', trazo: 'text-blue-300' },
+  relaciones: { anillo: 'ring-pink-300', trazo: 'text-pink-300' },
+  educacion: { anillo: 'ring-orange-300', trazo: 'text-orange-300' },
 };
 const colorDe = (area: string) => COLOR[area] || COLOR.informatica;
 

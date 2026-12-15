@@ -1,14 +1,17 @@
-import { memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement } from 'react';
+import { memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { CameraControls, CameraControlsImpl, Environment, Lightformer } from '@react-three/drei';
 import { EffectComposer, N8AO, Outline, Selection, ToneMapping } from '@react-three/postprocessing';
 import { ToneMappingMode } from 'postprocessing';
 import * as THREE from 'three';
 import { ArrowLeft, ArrowUp, ArrowUpRight, Check, Clock, Hand, Home as Casa, MapPin, Minus, Plus, Users } from 'lucide-react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { CONTENIDO, ESCALAS, NOMBRE_AREA, ORDEN_AREAS, areasDePieza, type IdArea, type IdEscala } from './escalas';
+import { esNivel, nivelesDe, type Nivel } from './saber';
+import { BloqueAprender, Lector, useDocumentos } from './Saber';
 import { ContextoMapa, type Ancla } from './piezas';
 import { Aldea3D, Pueblo3D } from './Escenas';
-import { Individuo3D, Familia3D, Ciudad3D, Pais3D, Continente3D, Planeta3D } from './Escenas2';
+import { Individuo3D, Hogar3D, Ciudad3D, Pais3D, Continente3D, Planeta3D } from './Escenas2';
 import { Geometria, ANILLO, radioDe } from '../disenoCuatro/geometria';
 import { EmblemaArea } from '../disenoTres/emblemas';
 import { MARCA } from '../disenoTres/marca';
@@ -40,7 +43,7 @@ import type { DatosPortada, ProyectoPortada } from '../portadaEscaparate';
 export type PersonaMapa = { id: string; nombre: string; foto: string | null; rol?: string; areas: string[]; proyectos: string[] };
 
 /** Diseño 4's order round the ring: neighbours are related. */
-const ORDEN_CIRCULO: IdArea[] = ['energia', 'movilidad', 'informatica', 'economia', 'politica', 'seguridad', 'conciencia', 'relaciones', 'salud', 'agricultura', 'vivienda'];
+const ORDEN_CIRCULO: IdArea[] = ['energia', 'movilidad', 'informatica', 'educacion', 'economia', 'politica', 'seguridad', 'conciencia', 'relaciones', 'salud', 'agricultura', 'vivienda'];
 const NOCHE = { ...MARCA, '--noche': 'rgb(46 34 92)', '--noche-2': 'rgb(30 22 62)', '--oro': 'rgb(236 210 130)' } as CSSProperties;
 const TINTAS_ORO = { '--morado': 'rgb(236 210 130)', '--amarillo': 'rgb(236 210 130 / 0.28)', '--verde': 'rgb(236 210 130 / 0.8)' } as CSSProperties;
 
@@ -59,15 +62,24 @@ function areaDeNombre(nombre: string): IdArea | null {
   if (/vivienda|comunidad/.test(t)) return 'vivienda';
   if (/agricult|alimenta/.test(t)) return 'agricultura';
   if (/informat/.test(t)) return 'informatica';
-  if (/concien|educa|cultura|arte/.test(t)) return 'conciencia';
+  if (/concien|cultura|arte/.test(t)) return 'conciencia';
+  if (/educa/.test(t)) return 'educacion';
   return null;
+}
+
+/** `aldea/energia/esencial` → its parts, or null if any is unknown. «familia» is the old name of «hogar». */
+function leerSaber(v: string | null): { escala: IdEscala; area: IdArea; nivel: Nivel } | null {
+  const [e0, a, n] = (v || '').split('/');
+  const e = e0 === 'familia' ? 'hogar' : e0;
+  if (!ESCALAS.some(x => x.id === e) || !ORDEN_AREAS.includes(a as IdArea) || !esNivel(n || null)) return null;
+  return { escala: e as IdEscala, area: a as IdArea, nivel: n as Nivel };
 }
 
 // Where the camera stands for each map: the whole world in view, a little from above, like a game board.
 type Vista = { pos: [number, number, number]; cerca: number; lejos: number; sombra: number; niebla?: [number, number]; espacio?: boolean };
 const VISTA: Record<IdEscala, Vista> = {
   individuo: { pos: [20, 17, 24], cerca: 8, lejos: 70, sombra: 18, niebla: [80, 160] },
-  familia: { pos: [35, 31, 41], cerca: 12, lejos: 130, sombra: 28, niebla: [130, 260] },
+  hogar: { pos: [35, 31, 41], cerca: 12, lejos: 130, sombra: 28, niebla: [130, 260] },
   aldea: { pos: [69, 57, 80], cerca: 14, lejos: 200, sombra: 46, niebla: [200, 380] },
   pueblo: { pos: [118, 100, 137], cerca: 20, lejos: 320, sombra: 76, niebla: [300, 600] },
   ciudad: { pos: [172, 152, 198], cerca: 40, lejos: 480, sombra: 118, niebla: [440, 880] },
@@ -142,7 +154,7 @@ function Desplazar({ px }: { px: number }) {
 }
 
 const ESCENA: Record<IdEscala, () => ReactElement> = {
-  individuo: Individuo3D, familia: Familia3D, aldea: Aldea3D, pueblo: Pueblo3D, ciudad: Ciudad3D, pais: Pais3D, continente: Continente3D, planeta: Planeta3D,
+  individuo: Individuo3D, hogar: Hogar3D, aldea: Aldea3D, pueblo: Pueblo3D, ciudad: Ciudad3D, pais: Pais3D, continente: Continente3D, planeta: Planeta3D,
 };
 /** Memoised: the world must not re-render when an area is chosen. A re-render re-ran the environment's one-off cube
  *  render, which left a transparent band across the map on the next frame (seen 2026-12-13 on a phone-sized screen). */
@@ -345,8 +357,14 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
   /** Where «Participa» leads (the site's own setting), for «Quiero ayudar con esto» under each pending solution. */
   participa?: string | null;
 }) {
-  const [escala, setEscala] = useState<IdEscala>('aldea');
-  const [area, setArea] = useState<IdArea | null>(null);
+  // The reader is in the address (`?saber=aldea/energia/esencial`), so a level can be shared and «back» closes it.
+  // One parameter of its own: `?area=` already belongs to the home page of other sites.
+  const [params, setParams] = useSearchParams();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const saber = leerSaber(params.get('saber'));
+  const [escala, setEscala] = useState<IdEscala>(() => saber?.escala || 'aldea');
+  const [area, setArea] = useState<IdArea | null>(() => saber?.area || null);
   const [pieza, setPieza] = useState<string | null>(null);
   const [encima, setEncima] = useState<string | null>(null);
   const [areaEncima, setAreaEncima] = useState<IdArea | null>(null);
@@ -438,20 +456,60 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
   const siguiente = ESCALAS[idx + 1] || null;
   const imagenLogo = logo && /^(https?:|\/)/.test(logo) ? miniatura(logo, 400) : null;
 
+  // ── The knowledge: the three levels of the open area, and the reader ──
+  const { docs, fallo } = useDocumentos(escala, area);
+  // A link that names another scale or area (or «back» to one) brings the map there too.
+  useEffect(() => {
+    if (!saber) return;
+    if (saber.escala !== escala) { posiciones.current.clear(); setEscala(saber.escala); setPieza(null); }
+    if (saber.area !== area) setArea(saber.area);
+  }, [params]); // eslint-disable-line react-hooks/exhaustive-deps
+  const lectura: Nivel | null = saber && saber.escala === escala && saber.area === area && nivelesDe(escala, area!).includes(saber.nivel) ? saber.nivel : null;
+  const abrir = (n: Nivel, e: IdEscala = escala, a: IdArea | null = area) => {
+    if (!a) return;
+    const q = new URLSearchParams(params); q.set('diseno', '5'); q.set('saber', `${e}/${a}/${n}`);
+    if (e !== escala) { posiciones.current.clear(); setEscala(e); }
+    if (a !== area) setArea(a);
+    setTocado(true);
+    setParams(q, { state: { saber: true } });
+  };
+  const cambiarNivel = (n: Nivel) => {
+    const q = new URLSearchParams(params); q.set('saber', `${escala}/${area}/${n}`);
+    setParams(q, { replace: true, state: location.state });
+  };
+  const cerrar = () => {
+    if ((location.state as { saber?: boolean } | null)?.saber) { navigate(-1); return; }
+    const q = new URLSearchParams(params); q.delete('saber');
+    setParams(q, { replace: true });
+  };
+  // Back on the map, the area's panel is where the reader was opened from.
+  const leia = useRef(false);
+  useEffect(() => {
+    if (lectura) { leia.current = true; return; }
+    if (!leia.current) return;
+    leia.current = false;
+    requestAnimationFrame(() => (ancho ? caja.current : bajo.current)?.scrollIntoView({ block: 'start' }));
+  }, [lectura, ancho]);
+
   const columnaContenido = area
     ? <Panel {...{ escala, area, pieza, cargando, proyectosDe, enlaceProyecto, enlacePersona, personas }} participa={participa || null}
+        aprender={<BloqueAprender escala={escala} area={area} docs={docs} abrir={n => abrir(n)} abrirOtro={(e, a) => abrir('esencial', e, a)} />}
         volver={() => elegirArea(null)} elegir={elegir} subir={siguiente ? () => irA(siguiente.id) : null} siguiente={siguiente?.nombre || null} />
-    : <CirculoAreas escala={escala} elegir={a => elegirArea(a)} logo={imagenLogo} marca={marca || ''} />;
+    : <CirculoAreas escala={escala} elegir={a => elegirArea(a)} logo={imagenLogo} marca={marca || ''} oscuro={!!VISTA[escala].espacio && ancho} />;
 
   return (
     <div data-diseno="5" style={NOCHE}>
+      {lectura && area && (
+        <Lector escala={escala} area={area} nivel={lectura} docs={docs} fallo={fallo} cambiar={cambiarNivel} cerrar={cerrar}
+          participa={participa || null} estilo={deshacer} />
+      )}
       <style>{'.luz-oro .fill-white{fill:rgb(236 210 130 / .1)}'}</style>
       {/* 2026-12-13 (19:03), Eugenio: «quita lo de soluciones para comunidades humanas en grande y el logo… que eso ya
           está en el menú superior». The heading stays for screen readers and search engines only. */}
       <h1 className="sr-only">Soluciones para comunidades humanas</h1>
 
       {/* THE WORLD, filling the screen */}
-      <section ref={caja} data-ancla="proyectos" aria-label="Mapa de soluciones por escala"
+      <section ref={caja} data-ancla="proyectos" aria-label="Mapa de soluciones por escala" hidden={!!lectura}
         className={`relative ml-[calc(50%-50vw)] w-screen scroll-mt-[72px] overflow-hidden outline-none ${!ancho && area ? 'h-[52svh] min-h-[320px]' : 'h-[calc(100svh-72px)] min-h-[520px]'}`}
         style={{ ...deshacer, background: VISTA[escala].espacio ? ESPACIO : CIELO }}>
         {gl ? (
@@ -514,21 +572,23 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
           </div>
         )}
 
-        {/* THE SCALES: the menu along the top */}
-        <nav ref={el => { obstaculos.current[2] = el; }} aria-label="Escala" className="absolute inset-x-0 top-0 z-50 flex justify-center px-3 pt-3 sm:px-5 sm:pt-4" style={{ right: ancho ? colW : 0 }}>
+        {/* THE SCALES: the menu along the top. 2026-12-15 (09:59), Eugenio: «dale más protagonismo a la elección de
+            individuo, familia, aldea, pueblo. Eso puede estar centrado en vez de en un lateral izquierdo y que eso
+            afecte tanto al mapa como a los círculos de la derecha»: centred over the whole screen, map and column. */}
+        <nav ref={el => { obstaculos.current[2] = el; }} aria-label="Escala" className="absolute inset-x-0 top-0 z-50 flex justify-center px-3 pt-3 sm:px-5 sm:pt-4">
           <div className="relative max-w-full">
-          <ol ref={menu} onScroll={medirMenu} className="flex max-w-full gap-1 overflow-x-auto rounded-2xl bg-[rgb(252_251_252)] p-1.5 shadow-lg [scrollbar-width:none]">
+          <ol ref={menu} onScroll={medirMenu} className="flex max-w-full gap-1 overflow-x-auto rounded-2xl bg-[rgb(252_251_252)] p-1.5 shadow-[0_10px_30px_-10px_rgb(30_22_62/0.45)] ring-1 ring-[rgb(91_70_170/0.12)] [scrollbar-width:none] lg:gap-1.5 lg:rounded-[22px] lg:p-2">
             {ESCALAS.map((e, i) => {
               const act = e.id === escala;
               return (
                 <li key={e.id} className="shrink-0">
                   <button type="button" onClick={() => irA(e.id)} aria-current={act ? 'page' : undefined}
-                    className={`flex min-h-[44px] flex-col items-center justify-center rounded-xl px-2.5 py-1.5 leading-tight transition-colors lg:min-h-0 2xl:px-3.5 ${act ? 'bg-[var(--morado)] text-white' : 'text-slate-700 hover:bg-slate-100'}`}>
-                    <span className="flex items-center gap-1.5 text-[13px] font-black sm:text-sm">
-                      <span className={`hidden h-5 w-5 place-items-center rounded-full text-[10px] font-black 2xl:grid ${act ? 'bg-[var(--amarillo)] text-[var(--morado)]' : 'bg-slate-100 text-slate-500'}`}>{i + 1}</span>
+                    className={`flex min-h-[44px] flex-col items-center justify-center rounded-xl px-2.5 py-1.5 leading-tight transition-colors lg:min-h-[58px] lg:rounded-2xl lg:px-4 2xl:px-5 ${act ? 'bg-[var(--morado)] text-white shadow-md' : 'text-slate-700 hover:bg-[rgb(242_238_250)]'}`}>
+                    <span className="flex items-center gap-2 text-[13px] font-black sm:text-sm lg:text-[17px]">
+                      <span className={`hidden h-6 w-6 place-items-center rounded-full text-[11px] font-black lg:grid ${act ? 'bg-[rgb(252_228_56)] text-[rgb(30_24_60)]' : 'bg-[rgb(242_238_250)] text-[var(--morado)]'}`}>{i + 1}</span>
                       {e.nombre}
                     </span>
-                    <span className={`hidden text-[10px] font-semibold 2xl:block ${act ? 'text-white/75' : 'text-slate-500'}`}>{e.personas}</span>
+                    <span className={`hidden text-[11.5px] font-semibold lg:block ${act ? 'text-white/80' : 'text-slate-500'}`}>{e.personas}</span>
                   </button>
                 </li>
               );
@@ -539,21 +599,11 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
           </div>
         </nav>
 
-        {/* WHAT THIS SCALE IS */}
-        <div ref={el => { obstaculos.current[0] = el; }} className="pointer-events-none absolute bottom-4 left-4 z-40 hidden max-w-sm rounded-2xl bg-[rgb(250_246_236)] p-4 shadow-lg lg:block">
-          <p className="text-[11px] font-black uppercase tracking-wider text-[var(--morado)]">Escala {idx + 1} · {def.nombre} · {def.personas}</p>
-          <p className="mt-0.5 text-lg font-black leading-snug text-slate-900">{def.titulo}</p>
-          <p className="mt-1 text-[13px] leading-snug text-slate-600">{def.texto}</p>
-          <Leyenda />
-        </div>
+        {/* 2026-12-15 (09:59), Eugenio: «ese mensaje de abajo a la izquierda, quítalo, no es necesario». The scale's card
+            is gone; its legend went under the circle of areas. On phones, only the button down to the areas. */}
         {!ancho && !area && (
-          <div ref={el => { obstaculos.current[3] = el; }} className="absolute bottom-3 left-3 right-[68px] z-40 rounded-2xl bg-[rgb(250_246_236)]/[0.97] p-3 shadow-lg">
-            <p className="text-[11px] font-black uppercase tracking-wider text-[var(--morado)]">Escala {idx + 1} · {def.nombre}</p>
-            <p className="mt-0.5 text-[17px] font-black leading-snug text-slate-900">{def.titulo}</p>
-            <Leyenda corta />
-            <button type="button" onClick={() => bajo.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-              className="mt-2 flex h-11 w-full items-center justify-center rounded-xl bg-[var(--morado)] text-[15px] font-black text-[var(--crema)]">Elegir un área</button>
-          </div>
+          <button ref={el => { obstaculos.current[3] = el; }} type="button" onClick={() => bajo.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+            className="absolute bottom-3 left-3 z-40 flex h-11 items-center justify-center rounded-full bg-[var(--morado)] px-5 text-[15px] font-black text-[var(--crema)] shadow-lg">Elegir un área</button>
         )}
 
         {/* ZOOM AND HOME */}
@@ -572,7 +622,7 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
 
         {/* FIRST-TIME HINT */}
         {gl && !tocado && (
-          <div className="pointer-events-none absolute left-1/2 top-24 z-30 -translate-x-1/2" style={ancho ? { left: `calc((100% - ${colW}px) / 2)` } : undefined}>
+          <div className="pointer-events-none absolute left-1/2 top-24 z-30 -translate-x-1/2 lg:top-[108px]" style={ancho ? { left: `calc((100% - ${colW}px) / 2)` } : undefined}>
             <p className="flex max-w-[calc(100vw-32px)] items-center gap-2 rounded-full bg-[var(--morado)]/90 px-4 py-2 text-left text-[13px] font-black text-white shadow-xl sm:whitespace-nowrap sm:text-sm">
               <Hand className="h-4 w-4 shrink-0 text-[var(--amarillo)]" />
               {tactil ? 'Toca un nombre para ver sus soluciones' : 'Pulsa un nombre o un objeto para ver sus soluciones'}
@@ -583,7 +633,7 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
         {/* THE RIGHT COLUMN: the circle of areas, or the chosen area */}
         {ancho && (
           <aside ref={columna} aria-label={area ? `Área de ${NOMBRE_AREA[area]}` : 'Áreas'}
-            className={`absolute bottom-3 right-3 top-3 z-40 w-[clamp(440px,40vw,720px)] overflow-hidden rounded-[28px] shadow-2xl ${area ? 'bg-white' : 'bg-[var(--noche)]'}`}>
+            className={`absolute bottom-3 right-3 top-[100px] z-40 w-[clamp(440px,40vw,720px)] overflow-hidden rounded-[28px] ${area ? 'bg-white shadow-2xl' : ''}`}>
             <div className="h-full overflow-y-auto">{columnaContenido}</div>
           </aside>
         )}
@@ -593,7 +643,7 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
           puts the area right under it, so its lit pieces stay in sight (round 1 of the evaluator: the page used to jump
           away from the map). Not a fixed sheet over the map: in Chrome that punched a blank band into the canvas. */}
       {!ancho && (
-        <div ref={bajo} style={deshacer} className={`ml-[calc(50%-50vw)] w-screen scroll-mt-[72px] ${area ? 'bg-white' : 'bg-[var(--noche)]'}`}>
+        <div ref={bajo} style={{ ...deshacer, background: area ? '#fff' : CIELO }} hidden={!!lectura} className="ml-[calc(50%-50vw)] w-screen scroll-mt-[72px]">
           <div className="mx-auto max-w-xl">{columnaContenido}</div>
         </div>
       )}
@@ -602,19 +652,25 @@ export default function PortadaDisenoCinco({ portada, personas, enlaceProyecto, 
   );
 }
 
-// ── Diseño 4's circle of areas, rescued: gold geometry on night purple, the logo in the middle ──
-function CirculoAreas({ escala, elegir, logo, marca }: { escala: IdEscala; elegir: (a: IdArea) => void; logo: string | null; marca: string }) {
+// ── Diseño 4's circle of areas, rescued: the logo in the middle ──
+// 2026-12-15 (09:59), Eugenio: «la rueda de la derecha… quita el fondo morado y deja solo morado los pequeños
+// circulitos para que esté más integrado con la ilustración de la izquierda». No panel behind it: the sky of the map
+// goes on under the circle, a soft halo of the same sky keeps it apart from what is drawn behind, the lines are a
+// deeper gold and the words night purple. On the planet's black sky, the words go light again.
+function CirculoAreas({ escala, elegir, logo, marca, oscuro }: { escala: IdEscala; elegir: (a: IdArea) => void; logo: string | null; marca: string; oscuro?: boolean }) {
   const n = ORDEN_CIRCULO.length;
   const angulos = useMemo(() => ORDEN_CIRCULO.map((_, i) => -90 + (i * 360) / n), [n]);
   const radio = radioDe(n);
   const def = ESCALAS.find(e => e.id === escala)!;
   return (
-    <div className="relative flex min-h-full flex-col justify-center px-4 py-6 sm:px-6">
-      <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(ellipse at 50% 45%, rgb(82 64 150 / 0.75) 0%, rgb(46 34 92 / 0) 65%)' }} />
-      <p className="relative text-center text-[11px] font-black uppercase tracking-[0.2em] text-[var(--oro)]">Áreas de innovación</p>
-      <h2 className="relative mt-2 text-center text-[22px] font-black leading-tight text-[rgb(250_246_236)]">¿Cómo puede vivir mejor {def.de}?</h2>
-      <p className="relative mx-auto mt-2 max-w-md text-center text-[15px] leading-snug text-[rgb(214_208_230)]">Elige un área para ver sus soluciones: las que ya están en marcha y las que nos quedan por trabajar.</p>
-      <div className="relative mx-auto mt-4 aspect-square w-full max-w-[560px]">
+    <div className="relative flex min-h-full flex-col justify-center px-4 py-6 sm:px-6" style={oscuro ? undefined : ({ '--oro': 'rgb(168 132 40)' } as CSSProperties)}>
+      <div aria-hidden className="pointer-events-none absolute inset-0"
+        style={{ background: oscuro ? 'radial-gradient(ellipse at 50% 55%, rgb(46 34 92 / 0.55) 0%, rgb(11 16 38 / 0) 70%)' : 'radial-gradient(ellipse at 50% 55%, rgb(246 242 247 / 0.92) 0%, rgb(246 242 247 / 0.7) 45%, rgb(246 242 247 / 0) 72%)' }} />
+      <p className={`relative text-center text-[11px] font-black uppercase tracking-[0.2em] ${oscuro ? 'text-[rgb(236_210_130)]' : 'text-[rgb(140_108_30)]'}`}>Áreas de innovación</p>
+      <h2 className={`relative mt-2 text-center text-[22px] font-black leading-tight ${oscuro ? 'text-[rgb(250_246_236)]' : 'text-[rgb(30_24_60)]'}`}>¿Cómo puede vivir mejor {def.de}?</h2>
+      <p className={`relative mx-auto mt-2 max-w-md text-center text-[15px] leading-snug ${oscuro ? 'text-[rgb(214_208_230)]' : 'text-[rgb(69_60_100)]'}`}>Elige un área para ver sus soluciones: las que ya están en marcha y las que nos quedan por trabajar.</p>
+      <div className={`relative mx-auto flex justify-center ${oscuro ? '[&_p]:text-[rgb(214_208_230)]' : ''}`}><Leyenda corta /></div>
+      <div className="relative mx-auto mt-3 aspect-square w-full max-w-[560px]">
         <Geometria angulos={angulos} />
         {ORDEN_CIRCULO.map((a, i) => {
           const g = (angulos[i] * Math.PI) / 180;
@@ -670,13 +726,15 @@ function Insignia({ si, cargando }: { si: boolean; cargando: boolean }) {
 }
 
 // ── The chosen area, large ──
-function Panel({ escala, area, pieza, cargando, proyectosDe, enlaceProyecto, enlacePersona, personas, volver, elegir, subir, siguiente, participa }: {
+function Panel({ escala, area, pieza, cargando, proyectosDe, enlaceProyecto, enlacePersona, personas, volver, elegir, subir, siguiente, participa, aprender }: {
   escala: IdEscala; area: IdArea; pieza: string | null; cargando: boolean;
   proyectosDe: (re?: RegExp) => ProyectoPortada[];
   enlaceProyecto: (p: ProyectoPortada) => string; enlacePersona: (id: string) => string;
   personas?: PersonaMapa[] | null;
   volver: () => void; elegir: (id: string) => void; subir: (() => void) | null; siguiente: string | null;
   participa: string | null;
+  /** «Aprender»: the three levels of knowledge of this area at this scale (2026-12-15). */
+  aprender: ReactNode;
 }) {
   const datos = CONTENIDO[escala][area];
   const def = ESCALAS.find(e => e.id === escala)!;
@@ -698,6 +756,8 @@ function Panel({ escala, area, pieza, cargando, proyectosDe, enlaceProyecto, enl
       </div>
       <div className="px-5 pb-8 pt-5 sm:px-6">
         <p className="text-xl font-black leading-snug text-slate-900 sm:text-2xl">{datos.lema}</p>
+
+        {aprender}
 
         {/* The people come first (round 1: they were 2,000 px down, after every card) */}
         {gente.length > 0 && (

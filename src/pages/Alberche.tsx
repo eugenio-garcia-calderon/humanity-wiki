@@ -20,7 +20,7 @@ import { cn } from '../utils/cn';
 // donde podamos agregar la información de interés de este proyecto. Para poder saber qué tipo de
 // documentación podemos ir recopilando.»
 //
-// The page of the project (`config.aplicacion` = 'alberche', migration 0273, luzhumanidad.com/alberche),
+// The page of the project (`config.aplicacion` = 'alberche', migration 0276, luzhumanidad.com/alberche),
 // under the site bar (SubpaginaSitio, CON_BARRA). Three tabs: the map with a panel per parcel, the table of
 // the nine parcels, and the checklist of documents. What the public maps say about each parcel is fixed data
 // (components/alberche/datos.ts, with its sources); what the team writes (points on the map, a note per

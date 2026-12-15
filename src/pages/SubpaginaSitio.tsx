@@ -46,7 +46,10 @@ const CalefaccionRenovable = lazy(() => import('./CalefaccionRenovable'));
 const PiramideAmor = lazy(() => import('./PiramideAmor'));
 const EscaleraConsciencia = lazy(() => import('./EscaleraConsciencia'));
 const Alberche = lazy(() => import('./Alberche'));
+const RedIntercambio = lazy(() => import('./RedIntercambio'));
 const APLICACIONES: Record<string, (p: { inicio: string; conBarra: boolean; pagina: DatosPagina }) => ReactNode> = {
+  // 2026-12-15 (Eugenio): «crea un nuevo proyecto que se llame Red de Intercambio… el Amazon de las participaciones».
+  'red-intercambio': () => <RedIntercambio />,
   conciencia: ({ inicio, conBarra }) => <Conciencia enSitio={{ inicio, conBarra }} />,
   'modelo-socioeconomico': ({ inicio }) => <ModeloSocioeconomico enSitio={{ inicio }} />,
   // Una página, varias webs: el mismo documento, con `config.vista` = 'geometria' en «Geometría política»,
@@ -79,7 +82,7 @@ const APLICACIONES: Record<string, (p: { inicio: string; conBarra: boolean; pagi
   'escalera-consciencia': ({ inicio, pagina }) => <EscaleraConsciencia inicio={inicio} pagina={pagina} />,
   // 2026-12-13 (Eugenio): «crea un proyecto… que se llame Alberche… haz un mapita mirando el catastro, todas las 9
   // parcelas… y hazlo en un mapa interactivo donde podamos agregar la información de interés». luzhumanidad.com/alberche
-  // (migration 0273). Shared notes in `config.alberche`, edited by whoever can edit the page (/api/alberche).
+  // (migration 0276). Shared notes in `config.alberche`, edited by whoever can edit the page (/api/alberche).
   alberche: ({ pagina }) => <Alberche pagina={pagina} />,
 };
 // Apps that sit under the site's own top bar, like any other page of the site
@@ -90,6 +93,10 @@ const APLICACIONES: Record<string, (p: { inicio: string; conBarra: boolean; pagi
 // The observatorio too (2026-11-12, Eugenio: «pon el menú superior en el observatorio de polarización»).
 // Política, not any more (2026-11-18, Eugenio: «quita el menú de Luz & Humanidad»): its footer names Luz & Humanidad instead.
 const CON_BARRA = new Set(['conciencia', 'sol-solidario', 'cadena-solar', 'calefaccion-renovable', 'piramide-amor', 'escalera-consciencia', 'alberche']);
+// PILOTS: the pilot banner above everything. Empty since the Red de Intercambio's second version (2026-12-15, Eugenio:
+// «No hace falta que aparezca… el menú superior. Luego, la web piloto en pruebas… ponlo como un mensaje flotando abajo
+// a la derecha en pequeño»): that page carries its own floating note. Kept for the next pilot that wants the banner.
+const PILOTOS = new Set<string>([]);
 // EMBEDDED IN THE PAGE (2026-11-12, Eugenio: «que el modelo socioeconómico esté
 // embebido en la página de luzhumanidad.com, que aparezca el menú de Luz &
 // Humanidad arriba, y que se pueda expandir a pantalla completa y salir»).
@@ -159,6 +166,7 @@ export default function SubpaginaSitio({ propio, idFijo, contexto }: { propio: b
       </div>
     </Suspense>;
     return <Suspense fallback={<Cargando />}>
+      {PILOTOS.has(nombreApp) && <BannerPiloto />}
       {conBarra && <>
         {/* The bar pulls itself up over the reading page's top margin (-mt-[18px] / sm:-mt-5);
             here there is no such margin, so this spacer gives it one. */}
@@ -227,5 +235,15 @@ export function SubpaginaEnCasa() {
     <ProveedorSitio sitio={sitioEnCasa(arroba.slice(1))}>
       <SubpaginaSitio propio={false} />
     </ProveedorSitio>
+  );
+}
+
+/** The pilot banner: the first thing on the page, above the site's menu, so nobody reads the demo as real. */
+function BannerPiloto() {
+  return (
+    <div role="note" className="relative z-40 border-b-4 border-amber-900 bg-amber-300 px-4 py-4 text-center text-stone-950 sm:py-5">
+      <p className="text-xl font-black uppercase tracking-wide sm:text-3xl">Web piloto en pruebas</p>
+      <p className="mt-1 text-base font-semibold sm:text-lg">La información que se ofrece es ilustrativa, no real.</p>
+    </div>
   );
 }

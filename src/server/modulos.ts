@@ -135,6 +135,7 @@ import { registrarFormulariosSitio } from './formulariosSitio.js';
 import { registrarFiguras } from './figuras.js';
 import { registrarPrestamos } from './prestamos.js';
 import { registrarPlanificador } from './planificador.js';
+import { registrarRedIntercambio } from './redIntercambio.js';
 import { registrarRedes } from './redes.js';
 
 /**
@@ -520,6 +521,13 @@ export const MODULOS: Modulo[] = [
     nota: 'Planificador económico de proyectos (2026-12-05, luzhumanidad.com/planificador): cada plan es una página privada '
         + '(`config.aplicacion = planificador`), su dossier para inversores otra pública con bloques «prestamo». Rutas '
         + '`/api/planificador/…`; el guardado trae su tipo (`application/x-planificador-json`) por el tope de 100 kB.',
+  },
+  {
+    nombre: 'red-intercambio',
+    montar: (app, db) => registrarRedIntercambio(app, db),
+    nota: 'Red de Intercambio (2026-12-15, luzhumanidad.com/economia/red-de-intercambio): demostración con puntos de prueba '
+        + '(`red_carteras`, 100 de regalo; no son los puntos de la plataforma), compras del catálogo, reventa entre personas, '
+        + 'banco de tiempo, ofertas de proveedores y valores de referencia. Rutas `/api/red/…`; lee req.user.',
   },
   {
     nombre: 'piramides',
