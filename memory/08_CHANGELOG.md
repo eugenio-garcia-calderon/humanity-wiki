@@ -14606,3 +14606,13 @@ energía… los proyectos internacionales… individuo… los sistemas de energ�
   internacionales: Mission 300, SEforALL, IRENA).
 - A component with no piece on the map (the inverter, the sharing coefficients) lives only in the circle; flows are
   drawn on the map between pieces that are on it, and not on the globe. Every component has its own icon.
+
+## 2026-12-15 (17:17) · Diseño 5: every area at every scale, under the map
+Eugenio: «cuando hagamos scroll down… tiene que aparecer… todas las áreas, empezando por la de energía… en diferentes
+escalas las soluciones… y los proyectos… se puede acceder… tanto a través del menú de arriba con las escalas como a
+través de los botones laterales de las áreas de innovación».
+- New section «Las áreas, escala a escala» under the map (`disenoCinco/AreasPorEscala.tsx`): one block per area in
+  the wheel's order (Energía first), each with its eight scales side by side (motto, solutions with their state,
+  project chips). On a computer a column of area buttons stays at the side; on a phone they scroll in a row.
+- Choosing a scale or a solution takes the map up to that scale and area (and that piece), in its system mode. The
+  derived system is worked out again 0.9 s after a scale changes, once its pieces have registered.
