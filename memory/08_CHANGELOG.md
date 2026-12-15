@@ -14356,3 +14356,14 @@ red de intercambio esté en todas las escalas. Dentro del área de economía.»
   (`Desplegable`, the pattern of the coming area menu).
 - **Red de Intercambio in Economía at all eight scales**, first in the list, matched by `/red de intercambio/i`.
 - The capture script now has a sticky bar with the page's gap, and opens «Aprendizajes» before the reader.
+
+## 2026-12-15 — Red de Intercambio v4: SolarCrowd (prog1/red-solarcrowd)
+
+- The Red de Intercambio is now the home page of solarcrowd.com (`PORTADA_APLICACION` in `AplicacionDeDominio.tsx`,
+  keyed by the root page KWMWAFZMATPX). The loan pages (`/prestamos/…`) and every other address of the site stay as they were.
+- Sticky top menu: SolarCrowd logo, the title «Participa en comunidades que producen», buttons «Venta de participaciones»,
+  «Nuestros productores», «Proyectos cerrados», «Cómo funciona». Claim: «Participa en la producción de energía, alimento, vivienda y movilidad».
+- Fifth category, Banca: participation in a loan (Asnuci, 2,5 % a year). Detail dialog has a smaller photo and more figures.
+- New sections: «Nuestros socios productores» (Comunidad Solar 4,8 ★, 409 Google reviews, consulted 15-12-2026) and
+  «Proyectos cerrados» (Hidroeléctrica del Pisuerga, Villalbilla, 17 funded SolarCrowd loans).
+- Vivienda card uses the Oasis del Jarama photo.

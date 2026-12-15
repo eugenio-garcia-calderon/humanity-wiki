@@ -148,6 +148,7 @@ export const PROVEEDORES: Proveedor[] = [
   { id: 'flota', nombre: 'Flota de vehículos de la red', tipo: 'banco', lugar: 'Vehículos para alquiler y uso' },
   { id: 'granja', nombre: 'Granja de la red', tipo: 'banco', lugar: 'Gallinas en libertad' },
   { id: 'cristal', nombre: 'Banco de cristal de la red', tipo: 'banco', lugar: 'Cristal para invernaderos y casas' },
+  { id: 'asnuci', nombre: 'ASNUCI', tipo: 'comunidad', lugar: 'Lepe, Huelva' },
 ];
 export const PROVEEDOR = Object.fromEntries(PROVEEDORES.map(p => [p.id, p])) as Record<string, Proveedor>;
 
@@ -158,9 +159,11 @@ export const PROVEEDOR = Object.fromEntries(PROVEEDORES.map(p => [p.id, p])) as 
 // gestionar los excedentes». So: a participation is bought in euros and produces every year a quantity of one measure;
 // what its owner does not use is a surplus, which becomes points, and points buy other measures.
 // Prices and yields are ILLUSTRATIVE (a return of roughly 10 % a year in product at the reference prices).
-export type Activo = 'alimento' | 'vivienda' | 'energia' | 'transporte';
+// Fourth version (2026-12-15, Eugenio): «participación en energía, alimento, movilidad, vivienda y banca. Que sean bancos
+// también, que puedan hacer un préstamo, como por ejemplo el de Asnuci… 2,5 % anual».
+export type Activo = 'alimento' | 'vivienda' | 'energia' | 'transporte' | 'banca';
 export const ACTIVOS: { id: Activo; nombre: string }[] = [
-  { id: 'alimento', nombre: 'Alimento' }, { id: 'vivienda', nombre: 'Vivienda' }, { id: 'energia', nombre: 'Energía' }, { id: 'transporte', nombre: 'Transporte' },
+  { id: 'energia', nombre: 'Energía' }, { id: 'alimento', nombre: 'Alimento' }, { id: 'transporte', nombre: 'Movilidad' }, { id: 'vivienda', nombre: 'Vivienda' }, { id: 'banca', nombre: 'Banca' },
 ];
 export type Participacion = {
   id: string; nombre: string; corto: string; activo: Activo; descripcion: string;
@@ -171,8 +174,10 @@ export type Participacion = {
   unidad: string;
   /** Price of one participation, in euros: the minimum participation. */
   euros: number;
-  /** What one participation produces in a year. */
-  produce: { medida: IdMedida; cantidad: number };
+  /** What one participation produces in a year. A loan produces interest, not a measure: `prestamo` instead. */
+  produce?: { medida: IdMedida; cantidad: number };
+  /** A loan to a community entity (banca): annual interest, term, and its page on solarcrowd.com with the contract. */
+  prestamo?: { interes: number; plazo: string; entidad: string; enlace: string };
   /** What its owner does with that production before any surplus. */
   uso: string;
   proveedores: string[];
@@ -205,12 +210,20 @@ export const PARTICIPACIONES: Participacion[] = [
     descripcion: 'Una parte de las viviendas ecológicas de las ecoaldeas de la red.', unidad: '1.000 € de vivienda',
     euros: 1000, produce: { medida: 'noche', cantidad: 4 }, uso: 'Puedes dormir esas noches en Ikigaia, Valdepiélagos u Oasis del Jarama.',
     proveedores: ['oasis-jarama', 'ikigaia', 'villabosque', 'valdepielagos'],
-    imagen: '/uploads/2026/10/0c6cc00d-54d8-4aec-bd94-c54e21f141a6.png' },
-  { id: 'transporte', titulo: 'Participación en una comunidad de transporte', producto: 'Kilómetros en un coche de la flota',
+    imagen: '/uploads/2026/10/6e43ab02-6c89-4834-984a-8425527e2add.jpg' },
+  { id: 'transporte', titulo: 'Participación en una comunidad de movilidad', producto: 'Kilómetros en un coche de la flota',
     nombre: 'Participación en producción de transporte', corto: 'Transporte', activo: 'transporte',
     descripcion: 'Una parte de la flota de coches de la red, para alquilar y usar.', unidad: '500 € de flota',
     euros: 500, produce: { medida: 'km', cantidad: 60 }, uso: 'Puedes recorrer esos kilómetros con un coche de la flota.', proveedores: ['flota'],
     imagen: '/uploads/2026/12/e407c028-bf2f-466f-8e61-73dfb0da6562.jpg' },
+  { id: 'banca-asnuci', titulo: 'Participación en una comunidad de banca', producto: 'Préstamo al Hogar de ASNUCI en Lepe',
+    nombre: 'Préstamo al Hogar de ASNUCI en Lepe', corto: 'Préstamo ASNUCI', activo: 'banca',
+    descripcion: 'Un préstamo puente a la Asociación Nueva Ciudadanía por la Interculturalidad (ASNUCI) para una vivienda para personas sin hogar en Lepe (Huelva), hasta que llegue una subvención europea.',
+    unidad: '100 € prestados', euros: 100,
+    uso: 'Cada año recibes los intereses, y al final del plazo, lo que prestaste.',
+    prestamo: { interes: 2.5, plazo: 'De 6 a 24 meses', entidad: 'ASNUCI (Asociación Nueva Ciudadanía por la Interculturalidad)', enlace: 'https://www.solarcrowd.com/prestamos/hogar-de-asnuci-en-lepe' },
+    proveedores: ['asnuci'],
+    imagen: '/uploads/2026/11/a8bbacc5-75a2-4cb4-be71-271ef2b048d6.jpg' },
 ];
 
 /** Years a participation is counted over to give a price per unit (Eugenio: «lo que obtienes por euro… el precio por
@@ -218,7 +231,8 @@ export const PARTICIPACIONES: Participacion[] = [
 export const ANOS_PRECIO = 10;
 /** What each unit of its production costs: the minimum participation over ANOS_PRECIO years of production. Transport
  *  is given per kilometre, not per 10 km. */
-export function precioPorUnidad(p: Participacion): { euros: number; unidad: string } {
+export function precioPorUnidad(p: Participacion): { euros: number; unidad: string } | null {
+  if (!p.produce) return null;
   const total = p.produce.cantidad * ANOS_PRECIO;
   if (p.produce.medida === 'km') return { euros: p.euros / (total * 10), unidad: 'km' };
   const unidad: Record<IdMedida, string> = { kwh: 'kWh', aove: 'litro', huevos: 'docena', bellota: 'kg', noche: 'noche', km: 'km', madera: 'kg', cristal: 'm²' };
@@ -228,7 +242,8 @@ export function precioPorUnidad(p: Participacion): { euros: number; unidad: stri
 /** Where each photograph comes from. Commons ones are licensed CC BY-SA 4.0 or CC BY 4.0 and need their credit. */
 export const FOTOS: { donde: string; autor: string; licencia: string; enlace: string }[] = [
   { donde: 'Comunidad energética', autor: 'Archivo de Light for Humanity (Cañada Solar)', licencia: 'propia', enlace: 'https://luzhumanidad.com' },
-  { donde: 'Vivienda', autor: 'Archivo de Light for Humanity (Viviendas Mínimas Viables)', licencia: 'propia', enlace: 'https://luzhumanidad.com' },
+  { donde: 'Vivienda', autor: 'Archivo de la Comunidad Oasis del Jarama', licencia: 'propia', enlace: 'https://luzhumanidad.com' },
+  { donde: 'Banca', autor: 'Archivo de ASNUCI y SolarCrowd', licencia: 'propia', enlace: 'https://www.solarcrowd.com' },
   { donde: 'Olivo', autor: 'Palauenc05', licencia: 'CC BY-SA 4.0', enlace: 'https://commons.wikimedia.org/wiki/File:Lun_olive_tree_1600_years.jpg' },
   { donde: 'Gallina', autor: 'Dominicus Johannes Bergsma', licencia: 'CC BY-SA 4.0', enlace: 'https://commons.wikimedia.org/wiki/File:Farm_Arpisson_(2327_m.)_Above_Gimillan_Cogne_Valley_(Italy)._Kippen_om_de_boerderij_02.jpg' },
   { donde: 'Bellota de encina', autor: 'Basotxerri', licencia: 'CC BY-SA 4.0', enlace: 'https://commons.wikimedia.org/wiki/File:Jard%C3%ADn_Bot%C3%A1nico_Olarizu_-_Bellota_de_encina_01.jpg' },
@@ -237,11 +252,61 @@ export const FOTOS: { donde: string; autor: string; licencia: string; enlace: st
 ];
 export const FOTO_HUEVOS = '/uploads/2026/12/6d6329e0-fc7f-4d0b-b649-b1cfbbdde8f6.jpg';
 
+// ── 5b. TRACK RECORD AND PRODUCER PARTNERS (2026-12-15, Eugenio) ──────────────
+// «añade proyectos históricos de comunidad solar, como la central hidroeléctrica del Pisuerga, las participaciones de
+// las comunidades energéticas de Villalbilla, para que la gente vea que hay un track record… un banner de nuestros
+// socios productores que desarrollan los proyectos comunitarios y los cuidan y los gestionan… todas las estrellas
+// positivas que tiene Comunidad Solar en Google».
+// Figures copied from their pages on luzhumanidad.com and from the database «Préstamos SolarCrowd» on 2026-12-15.
+export type Historico = { nombre: string; anio: string; lugar: string; cifra: string; detalle: string; enlace: string; imagen?: string; por: string };
+export const HISTORICOS_DESTACADOS: Historico[] = [
+  { nombre: 'Hidroeléctrica del Pisuerga', anio: '2023', lugar: 'Ligüérzana, Cervera de Pisuerga (Palencia)', por: 'Comunidad Solar',
+    cifra: '2.010 comuneros', detalle: 'Una minicentral de 500 kW sobre el río Pisuerga reparte su energía por autoconsumo remoto; cada participación dura 30 años.',
+    enlace: 'https://luzhumanidad.com/hidroelectrica-del-pisuerga', imagen: '/uploads/2026/11/c6a50c7b-1ab1-441f-9e3d-66efa26eb68c.jpg' },
+  { nombre: 'Comunidad energética de Villalbilla', anio: '2026', lugar: 'Villalbilla (Madrid)', por: 'Comunidad Solar',
+    cifra: '23–44 % de ahorro', detalle: '422 paneles en dos colegios públicos (255,32 kWp previstos) reparten su energía entre los vecinos que participan desde mayo de 2026.',
+    enlace: 'https://luzhumanidad.com/comunidad-villalbilla', imagen: '/uploads/2026/11/144a05f5-696a-4695-ad96-35c067d081d2.jpg' },
+];
+/** The 17 loans SolarCrowd financed in full (database «Préstamos SolarCrowd»). Interest 0 where none was set. */
+export const PRESTAMOS_CERRADOS: { nombre: string; area: string; euros: number; inversores?: number; interes?: number; anio?: string; lugar: string }[] = [
+  { nombre: 'Luz de la Cañada', area: 'Energía', euros: 28850, inversores: 17, interes: 4, anio: '2021', lugar: 'Madrid (España)' },
+  { nombre: 'Luz de Honduras', area: 'Energía', euros: 41750, inversores: 40, interes: 8, anio: '2023', lugar: 'Honduras' },
+  { nombre: 'Luz de Kenia', area: 'Energía', euros: 26054, inversores: 56, interes: 6, anio: '2023', lugar: 'Kisumu (Kenia)' },
+  { nombre: 'Luz de Honduras II', area: 'Energía', euros: 25800, inversores: 52, interes: 6, anio: '2023', lugar: 'Yoro (Honduras)' },
+  { nombre: 'Luz del Amazonas', area: 'Energía', euros: 25000, interes: 4, lugar: 'Breves, Pará (Brasil)' },
+  { nombre: 'Luz de España', area: 'Energía', euros: 24600, inversores: 19, interes: 4.5, anio: '2023', lugar: 'España' },
+  { nombre: 'Luz de Lázaro', area: 'Energía', euros: 21913, inversores: 32, interes: 5, anio: '2023', lugar: 'Madrid (España)' },
+  { nombre: 'Villabosque', area: 'Vivienda', euros: 20000, lugar: 'Villaviciosa de Odón (Madrid)' },
+  { nombre: 'Luz de Kenia II', area: 'Energía', euros: 17879, inversores: 20, interes: 6, anio: '2023', lugar: 'Kisumu (Kenia)' },
+  { nombre: 'Luz de Guajira', area: 'Energía', euros: 13813, inversores: 36, interes: 4, anio: '2022', lugar: 'La Guajira (Colombia)' },
+  { nombre: 'Luz de Honduras III', area: 'Energía', euros: 12245, inversores: 17, interes: 6, anio: '2023', lugar: 'Yoro (Honduras)' },
+  { nombre: 'Luz de Guajira II', area: 'Energía', euros: 11200, inversores: 11, interes: 3, anio: '2023', lugar: 'La Guajira (Colombia)' },
+  { nombre: 'Luz de Sagunto', area: 'Energía', euros: 7230, inversores: 2, interes: 4, anio: '2022', lugar: 'Sagunto (Valencia)' },
+  { nombre: 'Oasis del Jarama', area: 'Vivienda', euros: 7000, lugar: 'Río Jarama (Madrid)' },
+  { nombre: 'Riego Solar Magunde', area: 'Energía', euros: 5630, inversores: 7, interes: 4, anio: '2021', lugar: 'Magunde (Mozambique)' },
+  { nombre: 'Luz de Lepe', area: 'Energía', euros: 4600, inversores: 3, interes: 4.5, anio: '2023', lugar: 'Lepe (Huelva)' },
+  { nombre: 'Luz de Zaqueo', area: 'Energía', euros: 4150, inversores: 7, interes: 2, anio: '2023', lugar: 'Toledo (España)' },
+];
+/** A loan's page on solarcrowd.com (route `prestamos/{Nombre}` of its database). */
+export const enlacePrestamo = (nombre: string) =>
+  `https://www.solarcrowd.com/prestamos/${nombre.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`;
+
+export type Socio = { nombre: string; papel: string; enlace: string; valoracion?: { estrellas: number; resenas: number; fuente: string; fecha: string; enlace: string } };
+export const SOCIOS: Socio[] = [
+  { nombre: 'Comunidad Solar', papel: 'Desarrolla, cuida y gestiona las comunidades energéticas: la Hidroeléctrica del Pisuerga, Villalbilla, Cañada Solar, Mazarrón…',
+    enlace: 'https://comunidadsolar.es',
+    valoracion: { estrellas: 4.8, resenas: 409, fuente: 'Google', fecha: '15 de diciembre de 2026', enlace: 'https://www.google.com/maps/place/Comunidad+Solar/@40.5016009,-3.8755627,17z' } },
+  { nombre: 'Comunidad Oasis del Jarama', papel: 'Vivienda natural y olivos a orillas del Jarama', enlace: 'https://luzhumanidad.com/comunidad-oasis-del-jarama' },
+  { nombre: 'Comunidad Ikigaia', papel: 'Ecoaldea en Málaga', enlace: 'https://luzhumanidad.com/comunidad-ikigaia' },
+  { nombre: 'Ecoaldea Villabosque', papel: 'Ecoaldea en Villaviciosa de Odón', enlace: 'https://luzhumanidad.com/comunidad-y-ecoaldea-villabosque' },
+  { nombre: 'ASNUCI', papel: 'Vivienda y energía para personas sin hogar en Lepe', enlace: 'https://www.solarcrowd.com/prestamos/hogar-de-asnuci-en-lepe' },
+];
+
 export const PARTICIPACION = Object.fromEntries(PARTICIPACIONES.map(p => [p.id, p])) as Record<string, Participacion>;
 
 /** Euros a year that a participation's production is worth at the reference prices, and that as a return. */
 export function rendimiento(p: Participacion, a: Ajustes) {
-  const euros = p.produce.cantidad * a.euros[p.produce.medida];
+  const euros = p.produce ? p.produce.cantidad * a.euros[p.produce.medida] : p.euros * (p.prestamo?.interes ?? 0) / 100;
   return { euros, porcentaje: p.euros > 0 ? (euros / p.euros) * 100 : 0 };
 }
 

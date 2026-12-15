@@ -11,6 +11,14 @@ import { resolverPrecargado } from './utils/precargado';
 import { ProveedorEdicionSitio } from './components/sitio/edicion/edicionSitio';
 const EntrarSitio = lazy(() => import('./components/sitio/edicion/EntrarSitio'));
 const MapaDominio = lazy(() => import('./pages/MapaDominio'));
+const RedIntercambio = lazy(() => import('./pages/RedIntercambio'));
+// A SITE WHOSE HOME IS AN APPLICATION (2026-12-15, Eugenio: «Esto en realidad va a ser solarcrowd.com… reformar la web
+// de SolarCrowd, que estaba pensada para préstamos, y evolucionarla a participación colectiva en medios de producción»).
+// The home of these sites is the application; every other address of the site (its loan pages, its contracts) is still
+// the site's. Keyed by the root page, so it holds on solarcrowd.com, www.solarcrowd.com and solarcrowd.humanity.wiki.
+const PORTADA_APLICACION: Record<string, () => ReactNode> = {
+  KWMWAFZMATPX: () => <RedIntercambio />,
+};
 
 // The one exception to «no lazy» below: the order-tracking page. It is opened
 // from an order e-mail, never on a first visit, so it should not make every
@@ -119,7 +127,9 @@ export default function AplicacionDeDominio({ host }: { host: string }) {
                   ? <Suspense fallback={null}><MapaDominio /></Suspense>
                   : <RutaSitio propio siNo={perdida} />} />
                 {/* La portada: sólo `/`. */}
-                <Route index element={<PaginaDeDominio host={host} resuelto={resuelto} />} />
+                <Route index element={raizId && PORTADA_APLICACION[raizId]
+                  ? <Suspense fallback={null}>{PORTADA_APLICACION[raizId]()}</Suspense>
+                  : <PaginaDeDominio host={host} resuelto={resuelto} />} />
                 {/* Una página del sitio por su nombre corto (`/powerbanks`, su
                     dirección canónica) o una ficha por su dirección legible
                     (`/powerbanks/anker-737`, SEO R2). Si no es ninguna: «esta
