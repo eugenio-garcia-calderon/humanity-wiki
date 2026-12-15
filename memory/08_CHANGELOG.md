@@ -14291,3 +14291,12 @@ circulitos… dale más protagonismo a la elección de individuo, familia, aldea
   also the reader, its real case, its decisions, «back» and Educación) at 1440 and 390 px: 12 of 12 labels, no overlap
   except one on the phone's half-height map with Educación open.
 - Follow-up: closing the reader gives the browser tab its page title back (it kept «Energía en la aldea · Esencial», seen in production).
+
+## 2026-12-15 · Red de Intercambio, third version: photo cards first, full width, a simpler «cómo funciona»
+
+- Eugenio: cards with a real photo, the title («Participación en una comunidad energética / de alimentos…»), the minimum participation, the price per unit (litre, kWh, night) and who is behind it, and nothing else; first on the page; full width; «la animación de cómo funciona es terrible… pon más imágenes reales y hazlo más sencillo».
+- **Cards** (`Comprar.tsx`): photo 4:3, title, product, «Participación mínima», «Te sale a» (`precioPorUnidad`: the minimum over 10 years of production, so cards compare), provider and guarantor. Tapping opens a dialog with the details and the purchase. Grid of 1/2/3/4 columns; page width up to 1440 px.
+- **Prices adjusted** so every unit comes out below its reference price over 10 years: energía 500 € (0,5 kWp, 750 kWh/año → 0,067 €/kWh), aceite 300 € (7,5 €/L), huevos 100 € (2,5 docenas → 4 €), bellota 100 € (10 €/kg), vivienda 1.000 € (4 noches → 25 €), transporte 500 € (600 km → 0,083 €/km). Illustrative.
+- **Photos**: the network's own (Cañada Solar for energy, Viviendas Mínimas Viables for housing) and five from Wikimedia Commons (olive tree, hen, holm-oak acorn, car charging, eggs), CC BY-SA 4.0 / CC BY 4.0, uploaded to `/uploads/2026/12/` through the platform's upload endpoint from Eugenio's session and credited at the foot of the page (`FOTOS`).
+- **Cómo funciona** (`Animacion.tsx`): three photographs with one sentence each (participas · usas lo que produce · lo que te sobra, en puntos); the scripted animation is gone. The «lo que entra en la red» chips and the category filter are gone too.
+- Selling blocks in three columns on wide screens.
