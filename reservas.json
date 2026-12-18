@@ -2,12 +2,6 @@
   "reservas": [
     {
       "agente": "prog1",
-      "ruta": "src/components/jung/MapaJung.tsx",
-      "motivo": "Mapa de Jung de perfil, de izquierda a derecha",
-      "desde": "2026-12-18T11:40:30.144Z"
-    },
-    {
-      "agente": "prog1",
       "ruta": "src/components/jung/contenido.ts",
       "motivo": "Mapa de Jung de perfil, de izquierda a derecha",
       "desde": "2026-12-18T11:40:33.386Z"
