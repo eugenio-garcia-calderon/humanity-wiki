@@ -1,3 +1,10 @@
 {
-  "reservas": []
+  "reservas": [
+    {
+      "agente": "prog1",
+      "ruta": "src/pages/SubpaginaSitio.tsx",
+      "motivo": "Mapa de la psique de Jung",
+      "desde": "2026-12-18T11:00:48.295Z"
+    }
+  ]
 }
