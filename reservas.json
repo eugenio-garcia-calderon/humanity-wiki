@@ -2,12 +2,6 @@
   "reservas": [
     {
       "agente": "prog1",
-      "ruta": "src/components/jung/MapaJung.tsx",
-      "motivo": "Mapa de Jung: ánima y ánimus en dos mitades",
-      "desde": "2026-12-18T12:55:49.417Z"
-    },
-    {
-      "agente": "prog1",
       "ruta": "src/components/jung/contenido.ts",
       "motivo": "Mapa de Jung: ánima y ánimus en dos mitades",
       "desde": "2026-12-18T12:55:52.527Z"
