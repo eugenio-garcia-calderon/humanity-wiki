@@ -14627,3 +14627,29 @@ través de los botones laterales de las áreas de innovación».
 - What is written without an account is stored with no author.
 - Tests: `scripts/probar-contabilidad-servidor.ts` now has 125 checks, among them fifty addresses guessing at once. The door
   and the settings seen at 390 and 1280 px with the production build.
+
+## 2026-12-18 — Nuevo proyecto: «El mapa de la psique de Jung» (área Conciencia)
+
+- **Petición de Eugenio:** un mapa de la psique de Jung (Self, ego, persona, ánima, ánimus, inconsciente colectivo) en el área de conciencia. Esquema animado y bonito, con explicaciones al pasar el ratón por cada conexión. Debe mostrar qué está dentro de qué, quién supervisa a quién, los órdenes de jerarquía y cómo sirve para navegar el mundo exterior y el interior. Inspirado en el laboratorio de conciencia y en los esquemas de Jung. Publicarlo y él da su opinión.
+- **Página:** luzhumanidad.com/conciencia/mapa-de-jung, con `config.aplicacion` = `mapa-jung` y la barra del sitio. Se pinta en `components/jung/MapaJung.tsx` y su contenido está en `components/jung/contenido.ts`.
+- **El dibujo:**
+  - esferas concéntricas, la forma de los mandalas de Jung y del esquema que popularizó Jolande Jacobi;
+  - de fuera a dentro: persona, consciencia con el ego, inconsciente personal con la sombra y los complejos, el umbral del ánima y el ánimus, el inconsciente colectivo con los arquetipos (seis estrellas con nombre) y el Self como mandala dorado que gira en el centro;
+  - un círculo punteado recuerda que el Self es también el círculo entero;
+  - arriba el día (mundo exterior), abajo la noche y el mar (mundo interior).
+- **Interacción:**
+  - pasar el ratón o tocar una figura, un anillo o una línea la ilumina con sus conexiones, que fluyen y llevan su nombre;
+  - el panel de la derecha la explica, con un ejemplo, quién la ordena, a quién ordena y sus conexiones;
+  - hay 16 conexiones de 9 tipos: supervisa, se expresa, media con un mundo, rechaza, compensa, proyecta, puente, núcleo y sincronicidad.
+- **Cuatro pestañas:**
+  - **El mapa**;
+  - **Quién supervisa:** las figuras se deslizan a un árbol de cuatro niveles (`PADRE`);
+  - **Hacia fuera** y **Hacia dentro:** recorridos animados de 7 pasos cada uno, con pausa y pasos; el segundo es el camino de individuación.
+- **En el móvil:** nombres más grandes y sin la letra pequeña.
+- **Movimiento reducido:** se respeta `prefers-reduced-motion`.
+- **Migración 0282:**
+  - página `KWMAPAJUNGPSIQ` con su texto para buscadores y 10 direcciones antiguas;
+  - fila `BDFMAPAJUNGPSIQ` (Conciencia, Eugenio, En curso, Invento, 2026).
+  - Probada dos veces en un Postgres de usar y tirar.
+- **Portada ilustrada:** `scripts/jung/portada.py` → `public/mapa-jung/`.
+- **Pendiente de decidir con Eugenio:** los textos están en el código y no tienen editor como las pirámides. Se puede añadir si quiere editarlos él.
