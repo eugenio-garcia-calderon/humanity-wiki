@@ -5,6 +5,12 @@
       "ruta": "src/components/jung/MapaJung.tsx",
       "motivo": "Mapa de Jung: solo esferas, Ser",
       "desde": "2026-12-18T12:31:16.635Z"
+    },
+    {
+      "agente": "prog1",
+      "ruta": "src/components/jung/contenido.ts",
+      "motivo": "Mapa de Jung: solo esferas, Ser",
+      "desde": "2026-12-18T12:31:20.068Z"
     }
   ]
 }
