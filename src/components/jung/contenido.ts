@@ -160,6 +160,33 @@ export const NODOS: Nodo[] = [
   },
 ];
 
+/**
+ * The archetypes drawn as stars in the collective unconscious, each with its own card (14:05, Eugenio: «permite que
+ * los arquetipos se pueda pinchar en ellos o hacer hover y ver la información»). `a` is the star's angle around the
+ * sphere's centre.
+ */
+export interface Arquetipo { nombre: string; a: number; lema: string; texto: string; ejemplo: string }
+export const ARQUETIPOS: Arquetipo[] = [
+  { nombre: 'Gran Madre', a: -125, lema: 'Lo que nutre y lo que retiene',
+    texto: 'La fuerza que da vida, alimenta y protege; y, en su cara oscura, la que retiene y no deja marchar. Aparece como la tierra, el mar, la diosa, la abuela sabia o la bruja de los cuentos.',
+    ejemplo: 'La Madre Tierra, Deméter, la Virgen; también el hogar del que cuesta irse.' },
+  { nombre: 'Héroe', a: -90, lema: 'Salir, atreverse, volver cambiado',
+    texto: 'El impulso de dejar lo conocido, enfrentarse a la prueba y volver transformado. Es el ego que crece y se atreve. Su peligro es creerse invencible.',
+    ejemplo: 'Ulises, Hércules, el viaje del héroe de tantas películas, o cualquiera que empieza un camino difícil.' },
+  { nombre: 'Viejo Sabio', a: -55, lema: 'El guía que aparece cuando no sabemos',
+    texto: 'El consejo, el conocimiento y el sentido que llegan cuando estamos perdidos. Jung tuvo el suyo en sus sueños y visiones, un anciano al que llamó Filemón.',
+    ejemplo: 'Merlín, el maestro, el abuelo que dice la frase justa en el momento justo.' },
+  { nombre: 'Embaucador', a: 55, lema: 'El que rompe las reglas',
+    texto: 'El bromista que engaña, desordena y se ríe de lo sagrado. Trae el caos que obliga a cambiar y desinfla lo que se toma demasiado en serio.',
+    ejemplo: 'Hermes, Loki, el coyote de los cuentos, el bufón de la corte.' },
+  { nombre: 'Niño', a: 90, lema: 'Lo que está naciendo',
+    texto: 'El comienzo, la inocencia y lo posible: el futuro que aún no tiene forma. Cuando aparece en un sueño, suele anunciar que algo nuevo está naciendo dentro.',
+    ejemplo: 'El niño divino de los mitos, el recién nacido de un sueño, un proyecto que empieza.' },
+  { nombre: 'Padre', a: 125, lema: 'El orden y el límite',
+    texto: 'La ley, la protección, la autoridad y el sentido del deber. En su cara oscura es el tirano que no deja crecer.',
+    ejemplo: 'Zeus, el rey, el juez, la voz interior que marca los límites.' },
+];
+
 export const CONEXIONES: Conexion[] = [
   { de: 'self', a: 'ego', tipo: 'regula', titulo: 'El eje ego–Ser', curva: 330,
     texto: 'El ego nace del Ser como una isla emerge del mar. El Ser es el centro de la psique entera; el ego, solo el de la consciencia. Cuando el ego se cree el centro, se infla; cuando escucha al Ser, en sueños, intuiciones y síntomas, la vida se ordena.' },
