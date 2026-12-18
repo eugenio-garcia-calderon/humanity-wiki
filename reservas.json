@@ -1,3 +1,10 @@
 {
-  "reservas": []
+  "reservas": [
+    {
+      "agente": "prog1",
+      "ruta": "drizzle/0284_informatica_reparables.sql",
+      "motivo": "Fairphone y Framework en Informática",
+      "desde": "2026-12-18T15:47:49.289Z"
+    }
+  ]
 }
