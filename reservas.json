@@ -1,10 +1,3 @@
 {
-  "reservas": [
-    {
-      "agente": "prog1",
-      "ruta": "drizzle/0282_mapa_jung.sql",
-      "motivo": "Mapa de la psique de Jung",
-      "desde": "2026-12-18T11:00:51.469Z"
-    }
-  ]
+  "reservas": []
 }
