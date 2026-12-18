@@ -18,9 +18,19 @@
 // a la derecha del todo.» So the sphere is a head in profile looking left, at the outer world; its face is the
 // persona; each inner sphere is shifted to the right of the one that holds it, so depth reads left to right; and
 // the inner world is the starry night beyond the back of the head.
+//
+// 13:29, the same day: «Haz que la persona esté alineada en la misma línea horizontal entre el mundo exterior, el ego,
+// el self y el mundo interior. Cambia self por ser… el círculo de la persona que lo has puesto en gris, ponlo en otro
+// color… en vez de repetir [una figura] no solo en una esfera grande sino en una esfera pequeña… que sea estos que son
+// grandes en vez de los pequeños. Y que el mundo exterior también sea como otro círculo que está separado que es
+// grande. Y el mundo interior quítalo porque se entiende que es todo lo que está dentro de esa gran cabeza humana.»
+// So each figure IS its sphere (no small circles any more): persona = the head, ego = consciousness, shadow and
+// complexes = the two halves of the personal unconscious, anima/animus = the threshold, archetypes = the collective
+// unconscious, the Ser (Jung's Self) = the golden core; the outer world is a big circle of its own, apart; and the
+// inner world is no figure: it is everything inside the head. All names sit on one horizontal line.
 
 export type IdNodo =
-  | 'exterior' | 'persona' | 'ego' | 'sombra' | 'complejos' | 'anima' | 'arquetipos' | 'self' | 'interior';
+  | 'exterior' | 'persona' | 'ego' | 'sombra' | 'complejos' | 'anima' | 'arquetipos' | 'self';
 export type IdAnillo = 'persona' | 'consciencia' | 'personal' | 'umbral' | 'colectivo';
 
 export interface Nodo {
@@ -31,7 +41,7 @@ export interface Nodo {
   lema: string;
   texto: string;
   ejemplo: string;
-  /** The ring it lives in (none for the two worlds and the Self, which is everywhere). */
+  /** The sphere that draws it (none for the outer world and the Ser, which have their own circles). */
   dentroDe?: IdAnillo;
 }
 
@@ -68,23 +78,23 @@ export const TIPOS: Record<TipoConexion, { nombre: string; color: string; guion?
 
 export const ANILLOS: Anillo[] = [
   {
-    id: 'persona', nombre: 'Persona', cx: 500, r: 420,
+    id: 'persona', nombre: 'Persona', cx: 560, r: 450,
     texto: 'La cara: lo que el mundo exterior ve de nosotros. Es el borde donde lo de dentro se encuentra con lo de fuera.',
   },
   {
-    id: 'consciencia', nombre: 'Consciencia', cx: 540, r: 370,
+    id: 'consciencia', nombre: 'Consciencia', cx: 610, r: 395,
     texto: 'Todo lo que sé que pienso, siento, percibo e intuyo. Es la parte pequeña e iluminada de la psique, como la punta de un iceberg, y su centro es el ego.',
   },
   {
-    id: 'personal', nombre: 'Inconsciente personal', cx: 590, r: 300,
+    id: 'personal', nombre: 'Inconsciente personal', cx: 670, r: 330,
     texto: 'Lo que fue mío y ya no recuerdo, lo que reprimí y lo que aún no ha llegado a la consciencia. Aquí viven la sombra y los complejos. Es biográfico: cada uno tiene el suyo.',
   },
   {
-    id: 'umbral', nombre: 'Ánima · Ánimus', cx: 640, r: 235,
+    id: 'umbral', nombre: 'El umbral', cx: 730, r: 260,
     texto: 'El umbral entre lo personal y lo colectivo. Lo guardan el ánima y el ánimus, las figuras que conducen hacia lo más hondo.',
   },
   {
-    id: 'colectivo', nombre: 'Inconsciente colectivo', cx: 690, r: 180,
+    id: 'colectivo', nombre: 'Inconsciente colectivo', cx: 790, r: 195,
     texto: 'El fondo que compartimos todos los seres humanos, heredado como heredamos la forma del cuerpo. No contiene recuerdos, sino formas: los arquetipos, que aparecen igual en los mitos, los cuentos y los sueños de todas las culturas.',
   },
 ];
@@ -122,7 +132,7 @@ export const NODOS: Nodo[] = [
   {
     id: 'anima', nombre: 'Ánima y ánimus', alias: 'la imagen del otro polo', dentroDe: 'umbral',
     lema: 'La guía hacia dentro',
-    texto: 'La imagen interior del otro polo: lo femenino en el hombre (ánima), lo masculino en la mujer (ánimus); hoy se entiende como la parte complementaria de cada persona, sea cual sea su sexo. Inspira, seduce y conduce hacia las profundidades. Es para el mundo interior lo que la persona es para el exterior.',
+    texto: 'La imagen interior del otro polo: lo femenino en el hombre (ánima), lo masculino en la mujer (ánimus); hoy se entiende como la parte complementaria de cada persona, sea cual sea su sexo. Inspira, seduce y conduce hacia las profundidades. Es para el mundo interior lo que la persona es para el exterior: la persona media con el mundo de fuera; el ánima y el ánimus, con el de dentro.',
     ejemplo: 'La musa de un artista, la voz interior que exige y juzga, la figura que vuelve una y otra vez en los sueños.',
   },
   {
@@ -132,50 +142,43 @@ export const NODOS: Nodo[] = [
     ejemplo: 'El viaje del héroe, igual en la Odisea, en un cuento infantil y en una película de hoy.',
   },
   {
-    id: 'self', nombre: 'Self', alias: 'el sí-mismo',
+    id: 'self', nombre: 'Ser', alias: 'el Self o sí-mismo de Jung',
     lema: 'El centro y la totalidad',
     texto: 'El centro de la psique entera y, a la vez, su totalidad: el círculo y su centro. Ordena, regula y empuja a cada persona a llegar a ser quien es. Se expresa en símbolos de unidad, como el mandala, la piedra o el niño divino.',
     ejemplo: 'La sensación de que tu vida tiene un sentido que no has elegido tú del todo.',
   },
-  {
-    id: 'interior', nombre: 'Mundo interior', lema: 'Lo que está dentro de mí',
-    texto: 'Los sueños, las imágenes, las emociones y las intuiciones: un cielo tan grande como el de fuera, detrás de los ojos. Es tan real como el mundo exterior, y se navega igual: con un mediador, que aquí son el ánima y el ánimus.',
-    ejemplo: 'Un sueño que se repite, una corazonada, una imagen que no te quitas de la cabeza.',
-  },
 ];
 
 export const CONEXIONES: Conexion[] = [
-  { de: 'self', a: 'ego', tipo: 'regula', titulo: 'El eje ego–Self', curva: 0,
-    texto: 'El ego nace del Self como una isla emerge del mar. El Self es el centro de la psique entera; el ego, solo el de la consciencia. Cuando el ego se cree el centro, se infla; cuando escucha al Self, en sueños, intuiciones y síntomas, la vida se ordena.' },
-  { de: 'self', a: 'arquetipos', tipo: 'regula', titulo: 'El arquetipo central', curva: 20,
-    texto: 'El Self es el arquetipo de la totalidad y del orden: los demás arquetipos giran a su alrededor. Por eso sus símbolos son círculos, cuadrados y mandalas.' },
-  { de: 'ego', a: 'persona', tipo: 'expresa', titulo: 'La máscara', curva: 0,
+  { de: 'self', a: 'ego', tipo: 'regula', titulo: 'El eje ego–Ser', curva: 330,
+    texto: 'El ego nace del Ser como una isla emerge del mar. El Ser es el centro de la psique entera; el ego, solo el de la consciencia. Cuando el ego se cree el centro, se infla; cuando escucha al Ser, en sueños, intuiciones y síntomas, la vida se ordena.' },
+  { de: 'self', a: 'arquetipos', tipo: 'regula', titulo: 'El arquetipo central', curva: 70,
+    texto: 'El Ser es el arquetipo de la totalidad y del orden: los demás arquetipos giran a su alrededor. Por eso sus símbolos son círculos, cuadrados y mandalas.' },
+  { de: 'ego', a: 'persona', tipo: 'expresa', titulo: 'La máscara', curva: 40,
     texto: 'Para salir al mundo, el ego se pone una persona adecuada a cada lugar. Es una herramienta, no una identidad: el ego sano puede quitársela.' },
-  { de: 'persona', a: 'exterior', tipo: 'adapta', titulo: 'Adaptarse al mundo', curva: 0,
+  { de: 'persona', a: 'exterior', tipo: 'adapta', titulo: 'Adaptarse al mundo', curva: -170,
     texto: 'La persona es un compromiso entre lo que uno es y lo que la sociedad espera: modales, oficio, imagen. Es la piel con la que tocamos el mundo exterior.' },
-  { de: 'ego', a: 'sombra', tipo: 'rechaza', titulo: 'Lo que no quiero ser', curva: 30,
+  { de: 'ego', a: 'sombra', tipo: 'rechaza', titulo: 'Lo que no quiero ser', curva: -30,
     texto: 'Todo lo que el ego no acepta de sí cae a la sombra. Integrarla, reconocerla como propia sin actuarla, es la primera tarea del camino hacia dentro.' },
-  { de: 'persona', a: 'sombra', tipo: 'compensa', titulo: 'Luz y sombra', curva: -40,
+  { de: 'persona', a: 'sombra', tipo: 'compensa', titulo: 'Luz y sombra', curva: -80,
     texto: 'Cuanto más brillante y rígida es la máscara, más densa es la sombra que deja detrás. Lo que la persona esconde se acumula al otro lado.' },
-  { de: 'sombra', a: 'exterior', tipo: 'proyecta', titulo: 'Proyección', curva: 120,
+  { de: 'sombra', a: 'exterior', tipo: 'proyecta', titulo: 'Proyección', curva: 250,
     texto: 'Lo que no vemos en nosotros lo vemos fuera: el defecto que más nos irrita en otro suele ser un retrato de nuestra sombra. Retirar las proyecciones devuelve al mundo su forma real.' },
-  { de: 'complejos', a: 'ego', tipo: 'compensa', titulo: 'Cuando un complejo toma el mando', curva: 30,
+  { de: 'complejos', a: 'ego', tipo: 'compensa', titulo: 'Cuando un complejo toma el mando', curva: -30,
     texto: 'Un complejo activado desplaza al ego: hablamos y actuamos desde él. No tenemos complejos, decía Jung: los complejos nos tienen a nosotros. Hacerlos conscientes les quita ese poder.' },
-  { de: 'arquetipos', a: 'complejos', tipo: 'nucleo', titulo: 'El núcleo de cada complejo', curva: 40,
+  { de: 'arquetipos', a: 'complejos', tipo: 'nucleo', titulo: 'El núcleo de cada complejo', curva: -60,
     texto: 'Detrás de cada complejo personal late un arquetipo: el complejo materno se organiza alrededor de la Gran Madre; el de autoridad, alrededor del Padre. La biografía viste lo que es universal.' },
-  { de: 'arquetipos', a: 'sombra', tipo: 'nucleo', titulo: 'La sombra también es colectiva', curva: 50,
+  { de: 'arquetipos', a: 'sombra', tipo: 'nucleo', titulo: 'La sombra también es colectiva', curva: 60,
     texto: 'Además de la sombra de cada uno hay una sombra arquetípica: lo que una época o un pueblo entero no quiere ver de sí, y que acaba proyectando en un enemigo.' },
-  { de: 'sombra', a: 'anima', tipo: 'puente', titulo: 'Después de la sombra', curva: -30,
+  { de: 'sombra', a: 'anima', tipo: 'puente', titulo: 'Después de la sombra', curva: 20,
     texto: 'Quien ha mirado su sombra encuentra detrás una figura más honda: el ánima o el ánimus. La sombra se parece a uno; el ánima o el ánimus, al otro polo.' },
-  { de: 'anima', a: 'arquetipos', tipo: 'puente', titulo: 'Guía de las profundidades', curva: 30,
+  { de: 'anima', a: 'arquetipos', tipo: 'puente', titulo: 'Guía de las profundidades', curva: 50,
     texto: 'El ánima y el ánimus hacen de puente entre el ego y el inconsciente colectivo. Jung los llamó psicopompos: guías de almas, como Hermes o Beatriz en Dante.' },
-  { de: 'anima', a: 'interior', tipo: 'adapta', titulo: 'La persona del mundo interior', curva: 60,
-    texto: 'Jung lo vio en espejo: la persona media entre el ego y el mundo exterior; el ánima y el ánimus, entre el ego y el mundo interior.' },
-  { de: 'anima', a: 'exterior', tipo: 'proyecta', titulo: 'Enamorarse', curva: -420,
+  { de: 'anima', a: 'exterior', tipo: 'proyecta', titulo: 'Enamorarse', curva: -330,
     texto: 'Cuando el ánima o el ánimus se proyectan en alguien de fuera, nos enamoramos de una imagen interior. Reconocerla como propia es lo que permite amar a la persona real.' },
-  { de: 'arquetipos', a: 'ego', tipo: 'compensa', titulo: 'Sueños y símbolos', curva: -25,
+  { de: 'arquetipos', a: 'ego', tipo: 'compensa', titulo: 'Sueños y símbolos', curva: -260,
     texto: 'El inconsciente equilibra lo que la consciencia exagera: a quien se cree demasiado alto, el sueño lo pone abajo; a quien se desprecia, le muestra su valor. Los sueños son cartas del fondo al ego.' },
-  { de: 'self', a: 'exterior', tipo: 'sincronicidad', titulo: 'Sincronicidad', curva: 950,
+  { de: 'self', a: 'exterior', tipo: 'sincronicidad', titulo: 'Sincronicidad', curva: 760,
     texto: 'A veces el mundo de fuera responde a lo de dentro: coincidencias cargadas de sentido que ninguna causa une. Jung vio en ellas la señal de que psique y materia son dos caras de una misma realidad.' },
 ];
 
@@ -184,39 +187,37 @@ export const PADRE: Partial<Record<IdNodo, IdNodo>> = {
   ego: 'self', arquetipos: 'self',
   persona: 'ego',
   sombra: 'arquetipos', complejos: 'arquetipos', anima: 'arquetipos',
-  exterior: 'persona', interior: 'anima',
+  exterior: 'persona',
 };
 export const NIVEL: Record<IdNodo, number> = {
-  self: 1, ego: 2, arquetipos: 2, persona: 3, sombra: 3, complejos: 3, anima: 3, exterior: 4, interior: 4,
+  self: 1, ego: 2, arquetipos: 2, persona: 3, sombra: 3, complejos: 3, anima: 3, exterior: 4,
 };
-export const NIVELES = ['', 'La totalidad', 'Los dos centros', 'Las figuras', 'Los dos mundos'];
+export const NIVELES = ['', 'La totalidad', 'Los dos centros', 'Las figuras', 'El mundo'];
 
 /**
- * Where each figure sits: in the map (the head in profile, from the outer world on the left to the inner world on
- * the right) and in the hierarchy (a tree). Each map position lies inside its own sphere and outside the next one.
+ * Where each figure writes its name: in the map, on one horizontal line through the middle of its sphere's visible
+ * band (shadow and complexes, the two halves of one band, above and below it); and in the hierarchy, a tree.
  */
 export const POS_MAPA: Record<IdNodo, { x: number; y: number }> = {
-  exterior: { x: -125, y: 500 },
-  persona: { x: 182, y: 712 },
-  ego: { x: 232, y: 500 },
-  sombra: { x: 350, y: 392 },
-  complejos: { x: 350, y: 608 },
-  anima: { x: 505, y: 660 },
-  arquetipos: { x: 628, y: 392 },
-  self: { x: 748, y: 500 },
-  interior: { x: 1085, y: 500 },
+  exterior: { x: -110, y: 500 },
+  persona: { x: 163, y: 500 },
+  ego: { x: 278, y: 500 },
+  sombra: { x: 405, y: 425 },
+  complejos: { x: 405, y: 575 },
+  anima: { x: 533, y: 500 },
+  arquetipos: { x: 686, y: 500 },
+  self: { x: 862, y: 500 },
 };
-// The tree keeps the same direction: the outer world's side (ego, persona) on the left, the inner world's on the right.
+// The tree keeps the same direction: the outer world's side (ego, persona) on the left, the depths on the right.
 export const POS_JERARQUIA: Record<IdNodo, { x: number; y: number }> = {
-  self: { x: 640, y: 40 },
-  ego: { x: 300, y: 300 },
-  arquetipos: { x: 880, y: 300 },
-  persona: { x: 300, y: 590 },
-  complejos: { x: 720, y: 590 },
-  sombra: { x: 880, y: 590 },
+  self: { x: 600, y: 40 },
+  ego: { x: 260, y: 300 },
+  arquetipos: { x: 840, y: 300 },
+  persona: { x: 260, y: 590 },
+  complejos: { x: 640, y: 590 },
+  sombra: { x: 840, y: 590 },
   anima: { x: 1040, y: 590 },
-  exterior: { x: 300, y: 880 },
-  interior: { x: 1040, y: 880 },
+  exterior: { x: 260, y: 880 },
 };
 
 export interface Paso { nodos: IdNodo[]; conexiones: number[]; titulo: string; texto: string }
@@ -233,9 +234,9 @@ export const RECORRIDOS: Recorrido[] = [
     id: 'fuera', nombre: 'Navegar hacia fuera', lema: 'Cómo la psique sale al mundo exterior',
     pasos: [
       { nodos: ['self'], conexiones: [], titulo: 'Desde la totalidad',
-        texto: 'Todo empieza en el Self: la totalidad que eres, antes de cualquier papel.' },
+        texto: 'Todo empieza en el Ser: la totalidad que eres, antes de cualquier papel.' },
       { nodos: ['self', 'ego'], conexiones: [c('self', 'ego')], titulo: 'Un centro para actuar',
-        texto: 'Del Self nace el ego, el centro de la consciencia, que recuerda, decide y elige el rumbo.' },
+        texto: 'Del Ser nace el ego, el centro de la consciencia, que recuerda, decide y elige el rumbo.' },
       { nodos: ['ego', 'persona'], conexiones: [c('ego', 'persona')], titulo: 'La máscara adecuada',
         texto: 'Para salir al mundo, el ego se pone la persona que pide cada lugar: no la misma en una entrevista que en casa.' },
       { nodos: ['persona', 'exterior'], conexiones: [c('persona', 'exterior')], titulo: 'El contacto',
@@ -259,12 +260,12 @@ export const RECORRIDOS: Recorrido[] = [
         texto: 'Los complejos se reconocen por las reacciones desproporcionadas. Hacerlos conscientes es recuperar el mando.' },
       { nodos: ['sombra', 'anima'], conexiones: [c('sombra', 'anima')], titulo: 'El otro polo',
         texto: 'Tras la sombra aparece el ánima o el ánimus: la parte complementaria de uno mismo, que se encuentra en sueños, en el arte y en el amor.' },
-      { nodos: ['anima', 'arquetipos', 'interior'], conexiones: [c('anima', 'arquetipos'), c('anima', 'interior')], titulo: 'Hacia lo colectivo',
+      { nodos: ['anima', 'arquetipos'], conexiones: [c('anima', 'arquetipos')], titulo: 'Hacia lo colectivo',
         texto: 'El ánima o el ánimus guían hasta el fondo común: los arquetipos, las grandes figuras que viven en todos los mitos.' },
-      { nodos: ['arquetipos', 'self'], conexiones: [c('self', 'arquetipos')], titulo: 'El encuentro con el Self',
-        texto: 'En el centro de todo está el Self, la totalidad. Jung llamó individuación a este camino: llegar a ser quien uno es, entero.' },
+      { nodos: ['arquetipos', 'self'], conexiones: [c('self', 'arquetipos')], titulo: 'El encuentro con el Ser',
+        texto: 'En el centro de todo está el Ser, la totalidad. Jung llamó individuación a este camino: llegar a ser quien uno es, entero.' },
       { nodos: ['self', 'ego'], conexiones: [c('self', 'ego')], titulo: 'El ego al servicio',
-        texto: 'El ego no desaparece: deja de creerse el centro y aprende a servir al Self. Es el eje ego–Self, y desde ahí se vuelve a salir al mundo.' },
+        texto: 'El ego no desaparece: deja de creerse el centro y aprende a servir al Ser. Es el eje ego–Ser, y desde ahí se vuelve a salir al mundo.' },
     ],
   },
 ];
