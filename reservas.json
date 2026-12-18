@@ -1,3 +1,10 @@
 {
-  "reservas": []
+  "reservas": [
+    {
+      "agente": "prog1",
+      "ruta": "src/components/jung/MapaJung.tsx",
+      "motivo": "Mapa de Jung: arquetipos, pinchar fija",
+      "desde": "2026-12-18T13:07:56.285Z"
+    }
+  ]
 }
