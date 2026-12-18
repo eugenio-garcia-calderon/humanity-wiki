@@ -14653,3 +14653,26 @@ través de los botones laterales de las áreas de innovación».
   - Probada dos veces en un Postgres de usar y tirar.
 - **Portada ilustrada:** `scripts/jung/portada.py` → `public/mapa-jung/`.
 - **Pendiente de decidir con Eugenio:** los textos están en el código y no tienen editor como las pirámides. Se puede añadir si quiere editarlos él.
+
+## 2026-12-18 (12:38) — Mapa de Jung: una cabeza de perfil, del mundo exterior al interior de izquierda a derecha
+
+- **Petición de Eugenio:**
+  - el mundo exterior, a la izquierda;
+  - una esfera con nariz y ojo de perfil, para que se entienda que es el ser humano;
+  - la persona como lo que el mundo exterior ve;
+  - el resto de mecanismos ordenados de izquierda a derecha, hasta el mundo interior, a la derecha del todo.
+- **La cabeza:** la esfera de la persona es ahora una cabeza de perfil (`CABEZA`), con nariz, ojo, ceja y boca, que mira al mundo exterior, a la izquierda. Su cara es la persona.
+- **Las esferas** son círculos anidados, cada uno desplazado a la derecha del que lo contiene (`cx`, `r` en `ANILLOS`). Así la profundidad se lee de izquierda a derecha:
+  - persona;
+  - ego (consciencia);
+  - sombra y complejos (inconsciente personal);
+  - ánima y ánimus;
+  - arquetipos;
+  - Self, lo más hondo;
+  - mundo interior: un cielo de estrellas detrás de la cabeza.
+  - El círculo punteado del Self rodea ahora toda la cabeza.
+  - Los nombres de las esferas van apilados a lo largo de sus bordes de arriba.
+- **Quién supervisa:** el árbol también va en esa dirección. El lado del mundo exterior (ego, persona) queda a la izquierda y el del interior (arquetipos, sombra, complejos, ánima) a la derecha.
+- **En el móvil:** un encuadre más ancho para que quepan los nombres de los dos mundos.
+- **Textos:** el panel de inicio, la persona, el mundo interior y la línea de ayuda cuentan la nueva lectura.
+- **Sin cambios:** la portada de la tarjeta, que sigue siendo concéntrica.

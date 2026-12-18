@@ -26,9 +26,12 @@ import {
 // diseño original de Jung.»
 //
 // One drawing, four ways to read it (the tabs):
-//  · «El mapa»: concentric spheres, the shape of Jung's mandalas and of the diagram Jolande Jacobi made popular.
-//    Day above (the outer world), night below (the inner world); what is inside what is literal. Hover or tap a
-//    figure, a ring or a line: the panel explains it and its lines light up and flow.
+//  · «El mapa»: a human head in profile, looking left at the outer world (12:38, Eugenio: «una esfera con una nariz
+//    y un ojo de perfil… la persona como lo que el mundo exterior ve… el resto de mecanismos ordenados de izquierda a
+//    derecha… hasta el mundo interior, que está a la derecha del todo»). Inside, nested spheres — the shape of Jung's
+//    mandalas and of Jacobi's diagram — each shifted right of the one that holds it, so depth reads left to right;
+//    behind the head, the starry inner world. Hover or tap a figure, a sphere or a line: the panel explains it and
+//    its lines light up and flow.
 //  · «Quién supervisa»: the same figures glide into a tree — who orders whom (`PADRE`), in four levels.
 //  · «Hacia fuera» / «Hacia dentro»: two animated walks, how the psyche goes out to the world and the way of
 //    individuation inwards.
@@ -51,15 +54,15 @@ const ICONO: Record<IdNodo, typeof Sun> = {
   arquetipos: Sparkles, self: Sun, interior: Waves,
 };
 const COLOR_ANILLO: Record<IdAnillo, { c: string; o: number }> = {
-  persona: { c: '#e2e8f0', o: 0.09 },
+  persona: { c: '#e2e8f0', o: 0.13 },
   consciencia: { c: '#fbbf24', o: 0.1 },
   personal: { c: '#8b5cf6', o: 0.16 },
   umbral: { c: '#f472b6', o: 0.13 },
   colectivo: { c: '#1e1b4b', o: 0.75 },
 };
 const ARQUETIPOS = [
-  { n: 'Gran Madre', a: 205 }, { n: 'Héroe', a: 245 }, { n: 'Viejo Sabio', a: -74 },
-  { n: 'Embaucador', a: -50 }, { n: 'Niño', a: 112 }, { n: 'Padre', a: 135 },
+  { n: 'Gran Madre', a: 150 }, { n: 'Héroe', a: -160 }, { n: 'Viejo Sabio', a: -70 },
+  { n: 'Embaucador', a: -25 }, { n: 'Niño', a: 40 }, { n: 'Padre', a: 95 },
 ];
 
 const nodoPorId = Object.fromEntries(NODOS.map(n => [n.id, n])) as Record<IdNodo, Nodo>;
@@ -68,15 +71,19 @@ const HIJOS: Partial<Record<IdNodo, IdNodo[]>> = {};
 for (const [h, p] of Object.entries(PADRE) as [IdNodo, IdNodo][]) (HIJOS[p] ||= []).push(h);
 const esJerarquia = (i: number) => PADRE[CONEXIONES[i].a] === CONEXIONES[i].de || PADRE[CONEXIONES[i].de] === CONEXIONES[i].a;
 
-/** A fixed starfield (the same on every visit). */
+/** The head in profile: the persona's sphere with a nose, looking left. */
+const CABEZA = 'M86,430 A420,420 0 1 1 87,575 C52,568 22,558 20,546 C20,532 46,482 86,430 Z';
+const SELF_X = 748;
+/** A fixed starfield (the same on every visit): the inner world behind the head, and the deep of the collective. */
 const ESTRELLAS = (() => {
   let s = 7;
   const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
   const out: { x: number; y: number; r: number; d: number }[] = [];
-  while (out.length < 150) {
-    const x = -70 + r() * 1140, y = 520 + r() * 580;
-    const dc = Math.hypot(x - 500, y - 500);
-    if (dc < 450 && dc > 172) continue; // only in the deep core or outside, below
+  while (out.length < 170) {
+    const x = 560 + r() * 640, y = -30 + r() * 1050;
+    const fuera = Math.hypot(x - 500, y - 500) > 445;
+    const hondo = Math.hypot(x - 690, y - 500) < 172 && Math.hypot(x - SELF_X, y - 500) > 70;
+    if (!fuera && !hondo) continue;
     out.push({ x, y, r: 0.6 + r() * 1.6, d: r() * 6 });
   }
   return out;
@@ -84,18 +91,16 @@ const ESTRELLAS = (() => {
 
 const f = (n: number) => Math.round(n * 10) / 10;
 /** An arc to write on: clockwise above (reads left to right on top), counter-clockwise below (upright on the bottom). */
-const arco = (r: number, a0: number, a1: number) => {
-  const p = (a: number) => [500 + r * Math.cos((a * Math.PI) / 180), 500 + r * Math.sin((a * Math.PI) / 180)];
+const arco = (cx: number, r: number, a0: number, a1: number) => {
+  const p = (a: number) => [cx + r * Math.cos((a * Math.PI) / 180), 500 + r * Math.sin((a * Math.PI) / 180)];
   const [x0, y0] = p(a0), [x1, y1] = p(a1);
   return `M${f(x0)},${f(y0)} A${r},${r} 0 ${Math.abs(a1 - a0) > 180 ? 1 : 0} ${a1 > a0 ? 1 : 0} ${f(x1)},${f(y1)}`;
 };
-/** Where each ring writes its name: the two outer ones on the upper right, the three inner ones on the lower right. */
+/** Where each sphere writes its name: along its top, stacked one under the other. */
 const ARCO_NOMBRE: Record<IdAnillo, [number, number]> = {
-  persona: [-82, -38], consciencia: [-84, -36], personal: [82, 6], umbral: [72, 10], colectivo: [80, -14],
+  persona: [-118, -62], consciencia: [-118, -62], personal: [-118, -62], umbral: [-116, -64], colectivo: [-108, -16],
 };
-const anilloPath = (r0: number, r1: number) =>
-  `M${500 - r1},500 a${r1},${r1} 0 1 0 ${2 * r1},0 a${r1},${r1} 0 1 0 ${-2 * r1},0 Z ` +
-  `M${500 - r0},500 a${r0},${r0} 0 1 0 ${2 * r0},0 a${r0},${r0} 0 1 0 ${-2 * r0},0 Z`;
+const circulo = (cx: number, r: number) => `M${cx - r},500 a${r},${r} 0 1 0 ${2 * r},0 a${r},${r} 0 1 0 ${-2 * r},0 Z`;
 
 export default function MapaJung({ inicio = 'https://luzhumanidad.com' }: { inicio?: string; pagina?: { id: string; config?: any } | null }) {
   const [modo, setModo] = useState<Modo>('mapa');
@@ -226,14 +231,14 @@ export default function MapaJung({ inicio = 'https://luzhumanidad.com' }: { inic
 
       <main className="mx-auto grid max-w-[1600px] gap-4 px-2 py-3 sm:px-4 lg:grid-cols-[minmax(0,1fr)_380px]">
         <section className="relative overflow-hidden rounded-3xl border border-white/10 bg-[radial-gradient(ellipse_at_top,rgba(251,191,36,0.10),transparent_55%),radial-gradient(ellipse_at_bottom,rgba(49,46,129,0.55),transparent_65%)]">
-          <svg viewBox="-70 -100 1140 1210" className="mx-auto block h-auto w-full lg:max-h-[calc(100vh-120px)]"
+          <svg viewBox={compacta && modo !== 'jerarquia' ? '-290 40 1540 900' : '-245 -30 1450 1050'} className="mx-auto block h-auto w-full lg:max-h-[calc(100vh-120px)]"
             role="img" aria-label="Mapa de la psique según Jung: persona, ego, sombra, complejos, ánima y ánimus, arquetipos y Self"
             onClick={() => setFijado(null)}>
             <defs>
-              <radialGradient id="jg-dia" cx="50%" cy="0%" r="70%">
+              <radialGradient id="jg-dia" cx="0%" cy="50%" r="70%">
                 <stop offset="0" stopColor="#fde68a" stopOpacity="0.35" /><stop offset="1" stopColor="#fde68a" stopOpacity="0" />
               </radialGradient>
-              <linearGradient id="jg-luz" x1="0" y1="0" x2="0" y2="1">
+              <linearGradient id="jg-luz" x1="0" y1="0" x2="1" y2="0">
                 <stop offset="0" stopColor="#ffffff" stopOpacity="0.10" />
                 <stop offset="0.45" stopColor="#ffffff" stopOpacity="0" />
                 <stop offset="0.55" stopColor="#020617" stopOpacity="0" />
@@ -254,24 +259,19 @@ export default function MapaJung({ inicio = 'https://luzhumanidad.com' }: { inic
                 </marker>
               ))}
               {ANILLOS.map(a => (
-                <path key={a.id} id={`jg-arco-${a.id}`} d={arco(a.id === 'colectivo' ? 152 : (a.r0 + a.r1) / 2 + (ARCO_NOMBRE[a.id][0] > 0 ? 5 : -5), ...ARCO_NOMBRE[a.id])} />
+                <path key={a.id} id={`jg-arco-${a.id}`} d={arco(a.cx, a.r - 20, ...ARCO_NOMBRE[a.id])} />
               ))}
-              <path id="jg-arco-self" d={arco(468, 172, 98)} />
+              <path id="jg-arco-self" d={arco(500, 500, 78, 18)} />
             </defs>
 
-            {/* The two worlds: day above, the night sea below */}
+            {/* The two worlds: daylight on the left, the starry inner world behind the head */}
             <g style={{ opacity: 1 - t * 0.7 }}>
-              <ellipse cx="500" cy="-100" rx="620" ry="260" fill="url(#jg-dia)" />
-              {Array.from({ length: 13 }, (_, k) => {
-                const a = (-180 + 15 * (k + 0.5)) * Math.PI / 180;
-                return <path key={k} d={`M${f(500 + 470 * Math.cos(a))},${f(500 + 470 * Math.sin(a))} L${f(500 + 560 * Math.cos(a))},${f(500 + 560 * Math.sin(a))}`}
-                  stroke="#fde68a" strokeOpacity="0.16" strokeWidth="2" strokeLinecap="round" />;
+              <ellipse cx="-245" cy="500" rx="330" ry="620" fill="url(#jg-dia)" />
+              {Array.from({ length: 9 }, (_, k) => 120 + 15 * k).filter(g => Math.abs(g - 180) > 22).map(g => {
+                const a = (g * Math.PI) / 180;
+                return <path key={g} d={`M${f(500 + 478 * Math.cos(a))},${f(500 + 478 * Math.sin(a))} L${f(500 + 555 * Math.cos(a))},${f(500 + 555 * Math.sin(a))}`}
+                  stroke="#fde68a" strokeOpacity="0.2" strokeWidth="2.5" strokeLinecap="round" />;
               })}
-              {[0, 1, 2].map(k => (
-                <path key={k} className="jg-ola" style={{ animationDelay: `${k * 1.3}s` }}
-                  d={`M-70,${1000 + k * 26} C150,${980 + k * 26} 300,${1022 + k * 26} 500,${1000 + k * 26} S850,${980 + k * 26} 1070,${1000 + k * 26}`}
-                  fill="none" stroke="#67e8f9" strokeOpacity={0.22 - k * 0.05} strokeWidth="2" />
-              ))}
               {ESTRELLAS.map((s, k) => (
                 <circle key={k} cx={f(s.x)} cy={f(s.y)} r={f(s.r)} fill="#e0e7ff" className="jg-titila" style={{ animationDelay: `${f(s.d)}s` }} />
               ))}
@@ -282,7 +282,7 @@ export default function MapaJung({ inicio = 'https://luzhumanidad.com' }: { inic
               {ANILLOS.map(a => {
                 const vivo = foco?.tipo === 'anillo' && foco.id === a.id;
                 return (
-                  <path key={a.id} d={anilloPath(a.r0, a.r1)} fillRule="evenodd"
+                  <path key={a.id} d={a.id === 'persona' ? CABEZA : circulo(a.cx, a.r)}
                     fill={COLOR_ANILLO[a.id].c} fillOpacity={vivo ? COLOR_ANILLO[a.id].o + 0.18 : COLOR_ANILLO[a.id].o}
                     stroke={COLOR_ANILLO[a.id].c} strokeOpacity={vivo ? 0.7 : 0.18} strokeWidth={vivo ? 2 : 1}
                     className="cursor-pointer transition-[fill-opacity,stroke-opacity] duration-300"
@@ -290,25 +290,34 @@ export default function MapaJung({ inicio = 'https://luzhumanidad.com' }: { inic
                     onClick={e => { e.stopPropagation(); tocar({ tipo: 'anillo', id: a.id }); }} />
                 );
               })}
-              <circle cx="500" cy="500" r="440" fill="url(#jg-luz)" pointerEvents="none" />
+              <path d={CABEZA} fill="url(#jg-luz)" pointerEvents="none" />
+              <path d={CABEZA} fill="none" stroke="#e2e8f0" strokeOpacity="0.5" strokeWidth="2.5" pointerEvents="none" />
+              {/* the face: what the outer world sees */}
+              <g pointerEvents="none" fill="none" strokeLinecap="round">
+                <path d="M118,384 Q150,368 188,380" stroke="#e2e8f0" strokeOpacity="0.55" strokeWidth="4" />
+                <path d="M120,416 Q150,396 182,414 Q150,432 120,416 Z" fill="#f8fafc" fillOpacity="0.9" stroke="#e2e8f0" strokeWidth="2" />
+                <circle cx="137" cy="415" r="8" fill="#1e293b" />
+                <circle cx="134" cy="412" r="2.4" fill="#ffffff" />
+                <path d="M100,640 Q118,648 138,642" stroke="#e2e8f0" strokeOpacity="0.5" strokeWidth="3.5" />
+              </g>
               {/* the threshold of consciousness */}
-              <circle cx="500" cy="500" r="312" fill="none" stroke="#fde68a" strokeOpacity="0.35" strokeWidth="1.5" strokeDasharray="2 6" pointerEvents="none" />
+              <circle cx="590" cy="500" r="300" fill="none" stroke="#fde68a" strokeOpacity="0.35" strokeWidth="1.5" strokeDasharray="2 6" pointerEvents="none" />
               {/* the Self is also the whole circle */}
-              <circle cx="500" cy="500" r="455" fill="none" stroke="#fde68a" strokeOpacity="0.4" strokeWidth="1.2" strokeDasharray="1 10" strokeLinecap="round"
+              <circle cx="500" cy="500" r="490" fill="none" stroke="#fde68a" strokeOpacity="0.4" strokeWidth="1.2" strokeDasharray="1 10" strokeLinecap="round"
                 className="jg-gira-lento" pointerEvents="none" />
-              <circle cx="500" cy="500" r="62" fill="url(#jg-nucleo)" className="jg-latido" pointerEvents="none" />
+              <circle cx={SELF_X} cy="500" r="62" fill="url(#jg-nucleo)" className="jg-latido" pointerEvents="none" />
               {!compacta && ANILLOS.map(a => (
-                <text key={a.id} fontSize={a.id === 'colectivo' ? 11.5 : 13.5} letterSpacing={a.id === 'colectivo' ? 2.5 : 3.5} fill={COLOR_ANILLO[a.id].c === '#1e1b4b' ? '#a5b4fc' : COLOR_ANILLO[a.id].c}
+                <text key={a.id} fontSize={a.id === 'colectivo' ? 11 : 13.5} letterSpacing={a.id === 'colectivo' ? 2 : 3.5} fill={COLOR_ANILLO[a.id].c === '#1e1b4b' ? '#a5b4fc' : COLOR_ANILLO[a.id].c}
                   fillOpacity="0.75" style={SERIF} pointerEvents="none">
                   <textPath href={`#jg-arco-${a.id}`} startOffset="50%" textAnchor="middle">{a.nombre.toUpperCase()}</textPath>
                 </text>
               ))}
               {!compacta && <text fontSize="13" letterSpacing="3" fill="#fde68a" fillOpacity="0.6" style={SERIF} pointerEvents="none">
-                <textPath href="#jg-arco-self" startOffset="50%" textAnchor="middle">EL SELF ES EL CENTRO Y TAMBIÉN EL CÍRCULO ENTERO</textPath>
+                <textPath href="#jg-arco-self" startOffset="50%" textAnchor="middle">EL SELF: LO MÁS HONDO Y TAMBIÉN EL CÍRCULO ENTERO</textPath>
               </text>}
               {/* the archetypes, a constellation in the deep */}
               {ARQUETIPOS.map(({ n, a }) => {
-                const x = 500 + 140 * Math.cos((a * Math.PI) / 180), y = 500 + 140 * Math.sin((a * Math.PI) / 180);
+                const x = 690 + 125 * Math.cos((a * Math.PI) / 180), y = 500 + 125 * Math.sin((a * Math.PI) / 180);
                 const vivo = nodosVivos.has('arquetipos');
                 return (
                   <g key={n} pointerEvents="none" style={{ opacity: hayFoco && !vivo ? 0.25 : 1 }} className="transition-opacity duration-300">
@@ -322,7 +331,7 @@ export default function MapaJung({ inicio = 'https://luzhumanidad.com' }: { inic
 
             {/* Levels of the tree */}
             {t > 0.02 && !compacta && [1, 2, 3, 4].map(nv => (
-              <text key={nv} x="1060" y={[0, 40, 300, 590, 880][nv] + 5} textAnchor="end" fontSize="13" letterSpacing="3" fill="#94a3b8" fillOpacity={t * 0.9} style={SERIF}>
+              <text key={nv} x="-230" y={[0, 40, 300, 590, 880][nv] + 5} textAnchor="start" fontSize="13" letterSpacing="3" fill="#94a3b8" fillOpacity={t * 0.9} style={SERIF}>
                 {nv}. {NIVELES[nv].toUpperCase()}
               </text>
             ))}
@@ -367,7 +376,7 @@ export default function MapaJung({ inicio = 'https://luzhumanidad.com' }: { inic
                       <Icono x={-15} y={-15} width={30} height={30} color={COLOR[n.id]} strokeWidth={1.6} />
                     </>
                   )}
-                  <text y={(n.id === 'self' ? 74 : 52) + (compacta ? 12 : 0)} textAnchor="middle" fontSize={compacta ? 34 : 19} fontWeight="700" fill="#f8fafc" style={SERIF}
+                  <text y={(n.id === 'self' ? 74 : 52) + (compacta ? 12 : 0)} textAnchor="middle" fontSize={compacta ? 31 : 19} fontWeight="700" fill="#f8fafc" style={SERIF}
                     paintOrder="stroke" stroke="#020617" strokeWidth="5" strokeOpacity="0.85">{n.nombre}</text>
                   {n.alias && !compacta && (
                     <text y={n.id === 'self' ? 93 : 70} textAnchor="middle" fontSize="13" fontStyle="italic" fill={COLOR[n.id]}
@@ -390,7 +399,7 @@ export default function MapaJung({ inicio = 'https://luzhumanidad.com' }: { inic
             })}
           </svg>
           <p className="pb-3 text-center text-[11px] text-slate-400">
-            {modo === 'jerarquia' ? 'De arriba abajo: quién ordena a quién. Pasa el ratón o toca una figura.' : 'Pasa el ratón o toca una figura, un anillo o una línea.'}
+            {modo === 'jerarquia' ? 'De arriba abajo: quién ordena a quién. Pasa el ratón o toca una figura.' : 'De izquierda a derecha: del mundo exterior al mundo interior. Pasa el ratón o toca una figura, una esfera o una línea.'}
           </p>
         </section>
 
@@ -544,11 +553,12 @@ function PanelInicio({ modo }: { modo: Modo }) {
           arquetipos, que dan forma a lo inconsciente. Abajo del todo, los dos mundos que hay que navegar.</p>
       ) : (
         <>
-          <p>Para Jung, la psique es una esfera. Cada anillo está dentro del anterior: <b>persona</b>, <b>consciencia</b> con el ego,
+          <p>La cabeza de perfil es un ser humano mirando al <b>mundo exterior</b>, a la izquierda. Lo que el mundo ve de él es su cara: la
+            <b> persona</b>.</p>
+          <p>Hacia dentro, de izquierda a derecha, cada esfera está dentro de la anterior: la <b>consciencia</b> con el ego, el
             <b> inconsciente personal</b> con la sombra y los complejos, el umbral del <b>ánima y el ánimus</b>, el <b>inconsciente
-            colectivo</b> con los arquetipos y, en el centro, el <b>Self</b>.</p>
-          <p>Arriba está el día: el mundo exterior. Abajo, la noche: el mundo interior. La persona mira hacia fuera; el ánima y el ánimus,
-            hacia dentro.</p>
+            colectivo</b> con los arquetipos y, en lo más hondo, el <b>Self</b>. Detrás, a la derecha del todo, el cielo del
+            <b> mundo interior</b>.</p>
         </>
       )}
       <div>
@@ -631,13 +641,11 @@ const CSS = `
 @keyframes jg-gira { to { transform: rotate(360deg); } }
 .jg-titila { animation: jg-titila 4.5s ease-in-out infinite; }
 @keyframes jg-titila { 0%, 100% { opacity: .25; } 50% { opacity: .95; } }
-.jg-ola { animation: jg-ola 7s ease-in-out infinite; }
-@keyframes jg-ola { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(-26px); } }
 .jg-aparece { animation: jg-aparece .35s ease-out; }
 @keyframes jg-aparece { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 .jg-barra { animation-name: jg-barra; animation-timing-function: linear; animation-fill-mode: both; }
 @keyframes jg-barra { from { width: 0; } to { width: 100%; } }
 @media (prefers-reduced-motion: reduce) {
-  .jg-flujo, .jg-latido, .jg-gira, .jg-gira-lento, .jg-titila, .jg-ola, .jg-aparece, .jg-barra { animation: none !important; }
+  .jg-flujo, .jg-latido, .jg-gira, .jg-gira-lento, .jg-titila, .jg-aparece, .jg-barra { animation: none !important; }
 }
 `;
