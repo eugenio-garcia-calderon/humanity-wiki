@@ -2958,3 +2958,12 @@ Replaces the 12:13 layout (copies shrunk to fit a ring). `munecas.tsx`:
   everybody without an account wait up to an hour; an administrator's session is not affected.
 - The limit this cannot fix: at about one attempt an hour, a very short code falls in days; six digits hold for decades.
 - Rejected: remembering each device after one sign-in (it still asks for the account the first time).
+
+## 2026-12-18 — Repairable devices in Informática borrow pieces from other areas
+
+- A derived system shows one component per 3D piece, and the first solution on a piece names it. Informática has one
+  piece at most scales, so a new solution on it would have been listed but never drawn.
+- Chosen: the new solution stands on a piece of another area that already has projects running (home workshop, market,
+  university, parliament, common market, trade), so it gets its own component and lights no piece that was idle before.
+  The label of Informática still stands on its own piece: an area's label takes its first free piece in order.
+- Rejected: drawing new 3D pieces for it at seven scales (hours, for a solution that fits places already on the map).
