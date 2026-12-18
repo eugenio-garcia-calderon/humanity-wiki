@@ -14714,3 +14714,16 @@ través de los botones laterales de las áreas de innovación».
   - El panel dice «Ánima y ánimus».
 - **Quién supervisa:** dos etiquetas, Ánima y Ánimus, bajo los arquetipos.
 - **Recorridos:** los pasos que mostraban el ánima muestran ahora las dos.
+
+## 2026-12-18 (14:05) — Mapa de Jung: los arquetipos se pueden abrir; pinchar fija y apaga el hover
+
+- **Petición de Eugenio:**
+  - poder pasar el ratón o pinchar en los arquetipos y ver su información;
+  - que, al pinchar en un elemento, el efecto hover desaparezca: el hover solo cuando todavía no se ha pinchado nada.
+  - También pidió ocultar el menú superior de Luz & Humanidad, pero lo retiró en la misma frase («Bueno, no…»), así que el menú se queda.
+- **Arquetipos:** las seis estrellas del inconsciente colectivo (`ARQUETIPOS` en `contenido.ts`) se pueden señalar y pinchar. Cada una tiene su tarjeta con lema, texto y ejemplo:
+  - Gran Madre, Héroe, Viejo Sabio, Embaucador, Niño y Padre.
+  - La estrella elegida crece y su nombre se enciende.
+  - La tarjeta de «Arquetipos» las enumera, y la de cada arquetipo enlaza a las demás.
+- **Pinchar fija:** el foco es `fijado ?? hover`. Mientras hay algo pinchado, pasar el ratón no enciende nada más. Se suelta pinchando en el fondo del dibujo o en el mismo elemento.
+- **Probado** en local: con el ego pinchado, pasar por la sombra no cambia el panel; tras soltar, sí.

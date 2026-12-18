@@ -12,7 +12,7 @@ import '@fontsource/josefin-sans/400-italic.css';
 import { cn } from '../../utils/cn';
 import { BotonOscuro, BotonLibre } from '../conciencia/botones';
 import {
-  ANCLA_MAPA, ANILLOS, CONEXIONES, NIVELES, NODOS, PADRE, PAREJA, POS_JERARQUIA, POS_MAPA, RECORRIDOS, TIPOS,
+  ANCLA_MAPA, ANILLOS, ARQUETIPOS, CONEXIONES, NIVELES, NODOS, PADRE, PAREJA, POS_JERARQUIA, POS_MAPA, RECORRIDOS, TIPOS,
   type IdNodo, type Nodo,
 } from './contenido';
 
@@ -33,7 +33,8 @@ import {
 //    archetypes, and the golden core is the Ser (Jung's Self). The threshold is cut in two: ánima above, ánimus
 //    below, each with what it stands for (13:55). All the other names sit on one horizontal line. The inner
 //    world is no figure: it is everything inside the head. (12:38 and 13:29, Eugenio; see contenido.ts.)
-//    Hover or tap a sphere, a name or a line: the panel explains it and its lines light up and flow.
+//    Hover or tap a sphere, a name, an archetype's star or a line: the panel explains it and its lines light up and
+//    flow. A tap pins it, and while something is pinned hovering lights nothing else (14:05).
 //  · «Quién supervisa»: the names glide into a tree — who orders whom (`PADRE`), in four levels.
 //  · «Hacia fuera» / «Hacia dentro»: two animated walks, how the psyche goes out to the world and the way of
 //    individuation inwards.
@@ -41,7 +42,7 @@ import {
 // `conciencia/mapa-de-jung`), under the site bar like the other consciousness pages.
 
 type Modo = 'mapa' | 'jerarquia' | 'fuera' | 'dentro';
-type Foco = { tipo: 'nodo'; id: IdNodo } | { tipo: 'arista'; i: number } | null;
+type Foco = { tipo: 'nodo'; id: IdNodo } | { tipo: 'arista'; i: number } | { tipo: 'arquetipo'; k: number } | null;
 
 const SERIF = { fontFamily: '"Cinzel", Georgia, serif' };
 const PASO_MS = 6000;
@@ -110,10 +111,6 @@ const ESTRELLAS = (() => {
   }
   return out;
 })();
-const ARQUETIPOS = [
-  { n: 'Gran Madre', a: -125 }, { n: 'Héroe', a: -90 }, { n: 'Viejo Sabio', a: -55 },
-  { n: 'Embaucador', a: 55 }, { n: 'Niño', a: 90 }, { n: 'Padre', a: 125 },
-];
 
 function f(n: number) { return Math.round(n * 10) / 10; }
 /** An arc to write on, counter-clockwise when it runs backwards (upright along a bottom). */
@@ -201,8 +198,10 @@ export default function MapaJung({ inicio = 'https://luzhumanidad.com' }: { inic
     return { x: m.x + (b.x - m.x) * t, y: m.y + (b.y - m.y) * t };
   };
 
-  // What is lit: the walk's step, else what the pointer is on, else what was tapped.
-  const foco: Foco = hover ?? fijado;
+  // What is lit: the walk's step, else what was tapped, else what the pointer is on. Once something is tapped the
+  // pointer lights nothing until it is let go (14:05, Eugenio: «cuando se pinche en un elemento, que luego el efecto
+  // hover desaparezca. El hover es cuando no se ha pinchado en nada todavía»).
+  const foco: Foco = fijado ?? hover;
   const { nodosVivos, aristasVivas } = useMemo(() => {
     const n = new Set<IdNodo>(), a = new Set<number>();
     // A connection of the pair lights both its halves.
@@ -220,11 +219,13 @@ export default function MapaJung({ inicio = 'https://luzhumanidad.com' }: { inic
       });
     } else if (foco?.tipo === 'arista') {
       a.add(foco.i); extremo(CONEXIONES[foco.i].de); extremo(CONEXIONES[foco.i].a);
+    } else if (foco?.tipo === 'arquetipo') {
+      n.add('arquetipos');
     }
     return { nodosVivos: n, aristasVivas: a };
   }, [foco, recorrido, paso]);
   const hayFoco = nodosVivos.size > 0 || aristasVivas.size > 0;
-  const principal = foco?.tipo === 'nodo' ? foco.id : recorrido ? recorrido.pasos[paso].nodos[0] : null;
+  const principal = foco?.tipo === 'nodo' ? foco.id : foco?.tipo === 'arquetipo' ? 'arquetipos' : recorrido ? recorrido.pasos[paso].nodos[0] : null;
 
   const entrar = (x: Foco) => setHover(x);
   const salir = () => setHover(null);
@@ -351,14 +352,24 @@ export default function MapaJung({ inicio = 'https://luzhumanidad.com' }: { inic
               {ESTRELLAS.map((s, k) => (
                 <circle key={k} cx={f(s.x)} cy={f(s.y)} r={f(s.r)} fill="#e0e7ff" className="jg-titila" pointerEvents="none" style={{ animationDelay: `${f(s.d)}s` }} />
               ))}
-              {ARQUETIPOS.map(({ n, a }) => {
+              {ARQUETIPOS.map(({ nombre: n, a }, k) => {
                 const x = COL.cx + 140 * Math.cos((a * Math.PI) / 180), y = 500 + 140 * Math.sin((a * Math.PI) / 180);
-                const vivo = nodosVivos.has('arquetipos');
+                const este = foco?.tipo === 'arquetipo' && foco.k === k;
+                const vivo = este || nodosVivos.has('arquetipos');
+                const e = este ? 1.9 : 1;
                 return (
-                  <g key={n} pointerEvents="none" style={{ opacity: hayFoco && !vivo ? 0.3 : 1 }} className="transition-opacity duration-300">
-                    <path d={`M${f(x)},${f(y - 6)} L${f(x + 1.6)},${f(y - 1.6)} L${f(x + 6)},${f(y)} L${f(x + 1.6)},${f(y + 1.6)} L${f(x)},${f(y + 6)} L${f(x - 1.6)},${f(y + 1.6)} L${f(x - 6)},${f(y)} L${f(x - 1.6)},${f(y - 1.6)} Z`}
-                      fill="#c7d2fe" className="jg-titila" style={{ animationDelay: `${a / 90}s` }} />
-                    {!compacta && <text x={f(x)} y={f(y + 18)} textAnchor="middle" fontSize="11" fill="#c7d2fe" fillOpacity={vivo ? 0.95 : 0.55}>{n}</text>}
+                  <g key={n} role="button" tabIndex={0} aria-label={`Arquetipo: ${n}`}
+                    style={{ opacity: hayFoco && !vivo ? 0.3 : 1 }} className="cursor-pointer outline-none transition-opacity duration-300"
+                    onMouseEnter={() => entrar({ tipo: 'arquetipo', k })} onMouseLeave={salir}
+                    onFocus={() => entrar({ tipo: 'arquetipo', k })} onBlur={salir}
+                    onKeyDown={ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); tocar({ tipo: 'arquetipo', k }); } }}
+                    onClick={ev => { ev.stopPropagation(); tocar({ tipo: 'arquetipo', k }); }}>
+                    <circle cx={f(x)} cy={f(y + 6)} r={compacta ? 34 : 26} fill="transparent" />
+                    {este && <circle cx={f(x)} cy={f(y)} r="22" fill="#c7d2fe" fillOpacity="0.18" className="jg-latido" />}
+                    <path d={`M${f(x)},${f(y - 6 * e)} L${f(x + 1.6 * e)},${f(y - 1.6 * e)} L${f(x + 6 * e)},${f(y)} L${f(x + 1.6 * e)},${f(y + 1.6 * e)} L${f(x)},${f(y + 6 * e)} L${f(x - 1.6 * e)},${f(y + 1.6 * e)} L${f(x - 6 * e)},${f(y)} L${f(x - 1.6 * e)},${f(y - 1.6 * e)} Z`}
+                      fill={este ? '#ffffff' : '#c7d2fe'} className={este ? undefined : 'jg-titila'} style={{ animationDelay: `${a / 90}s` }} />
+                    {!compacta && <text x={f(x)} y={f(y + (este ? 24 : 18))} textAnchor="middle" fontSize={este ? 13 : 11} fontWeight={este ? 700 : 400}
+                      fill={este ? '#ffffff' : '#c7d2fe'} fillOpacity={vivo ? 0.95 : 0.6}>{n}</text>}
                   </g>
                 );
               })}
@@ -446,7 +457,7 @@ export default function MapaJung({ inicio = 'https://luzhumanidad.com' }: { inic
             })}
           </svg>
           <p className="pb-3 text-center text-[11px] text-slate-400">
-            {modo === 'jerarquia' ? 'De arriba abajo: quién ordena a quién. Pasa el ratón o toca un nombre.' : 'De izquierda a derecha: del mundo exterior a lo más hondo. Pasa el ratón o toca una esfera, un nombre o una línea.'}
+            {modo === 'jerarquia' ? 'De arriba abajo: quién ordena a quién. Pasa el ratón o toca un nombre.' : 'De izquierda a derecha: del mundo exterior a lo más hondo. Pasa el ratón por una esfera, un nombre, una estrella o una línea; pincha para fijarla y pincha fuera para soltarla.'}
           </p>
         </section>
 
@@ -458,6 +469,7 @@ export default function MapaJung({ inicio = 'https://luzhumanidad.com' }: { inic
                 setReproduciendo(!reproduciendo);
               }} detalle={foco} />
           ) : foco?.tipo === 'nodo' ? <PanelNodo id={foco.id} entrar={entrar} salir={salir} tocar={tocar} />
+            : foco?.tipo === 'arquetipo' ? <PanelArquetipo k={foco.k} tocar={tocar} />
             : foco?.tipo === 'arista' ? <PanelArista i={foco.i} tocar={tocar} />
             : <PanelInicio modo={modo} />}
         </aside>
@@ -539,6 +551,11 @@ function PanelNodo({ id, entrar, salir, tocar }: { id: IdNodo; entrar(x: Foco): 
       <p>{n.texto}</p>
       {n.dentroDe && <p className="text-sm text-slate-400">{anilloPorId[n.dentroDe].texto}</p>}
       <p className="rounded-2xl bg-white/5 px-4 py-3 text-sm text-slate-300"><b className="text-slate-100">Por ejemplo: </b>{n.ejemplo}</p>
+      {id === 'arquetipos' && (
+        <Dato titulo="Algunos arquetipos (pincha en uno)">
+          {ARQUETIPOS.map((x, k) => <ChipArquetipo key={x.nombre} k={k} tocar={tocar} />)}
+        </Dato>
+      )}
       {(padre || hijos.length > 0) && (
         <div className="grid gap-3">
           {padre && <Dato titulo="Lo ordena"><Chip id={padre} tocar={tocar} /></Dato>}
@@ -565,6 +582,29 @@ function PanelNodo({ id, entrar, salir, tocar }: { id: IdNodo; entrar(x: Foco): 
           })}
         </ul>
       </div>
+    </Tarjeta>
+  );
+}
+
+function ChipArquetipo({ k, tocar }: { k: number; tocar(x: Foco): void }) {
+  return (
+    <BotonLibre onClick={() => tocar({ tipo: 'arquetipo', k })}
+      className="inline-flex items-center gap-1.5 rounded-full bg-indigo-300/10 px-3 py-1 text-[13px] text-indigo-50 ring-1 ring-indigo-300/30 hover:bg-indigo-300/20">
+      <Sparkles className="h-3 w-3 text-indigo-200" /> {ARQUETIPOS[k].nombre}
+    </BotonLibre>
+  );
+}
+
+function PanelArquetipo({ k, tocar }: { k: number; tocar(x: Foco): void }) {
+  const a = ARQUETIPOS[k];
+  return (
+    <Tarjeta color={COLOR.arquetipos} encima="Un arquetipo · inconsciente colectivo" titulo={a.nombre} sub={a.lema}>
+      <p>{a.texto}</p>
+      <p className="rounded-2xl bg-white/5 px-4 py-3 text-sm text-slate-300"><b className="text-slate-100">Por ejemplo: </b>{a.ejemplo}</p>
+      <Dato titulo="Forma parte de"><Chip id="arquetipos" tocar={tocar} /></Dato>
+      <Dato titulo="Otros arquetipos">
+        {ARQUETIPOS.map((x, j) => (j === k ? null : <ChipArquetipo key={x.nombre} k={j} tocar={tocar} />))}
+      </Dato>
     </Tarjeta>
   );
 }
@@ -642,6 +682,7 @@ function PanelRecorrido({ nombre, lema, pasos, paso, reproduciendo, setPaso, alt
         </div>
       </Tarjeta>
       {detalle?.tipo === 'nodo' && <PanelBreve titulo={nodoPorId[detalle.id].nombre} texto={nodoPorId[detalle.id].texto} color={COLOR[detalle.id]} />}
+      {detalle?.tipo === 'arquetipo' && <PanelBreve titulo={ARQUETIPOS[detalle.k].nombre} texto={ARQUETIPOS[detalle.k].texto} color={COLOR.arquetipos} />}
       {detalle?.tipo === 'arista' && <PanelBreve titulo={CONEXIONES[detalle.i].titulo} texto={CONEXIONES[detalle.i].texto} color={TIPOS[CONEXIONES[detalle.i].tipo].color} />}
       <ol className="space-y-1 rounded-3xl border border-white/10 bg-slate-900/50 p-3">
         {pasos.map((x, k) => (
