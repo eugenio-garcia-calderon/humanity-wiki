@@ -68,6 +68,8 @@ const P = {
   hidro: /hidroel/i, triciclo: /triciclo/i, barco: /barco solar/i,
   // 2026-12-15: the knowledge per scale and area is this project of the area Educación, at every scale.
   red: /conocimiento ordenado/i,
+  // 2026-12-18: Fairphone and Framework, devices their users repair and upgrade by parts, in Informática at every scale.
+  reparables: /^(fairphone|framework)\b/i,
   // 2026-12-15 (11:43): «haz que la red de intercambio esté en todas las escalas, dentro del área de economía».
   intercambio: /red de intercambio/i,
 };
@@ -131,6 +133,7 @@ export const CONTENIDO: Record<IdEscala, Record<IdArea, AreaEnEscala>> = {
       soluciones: [
         { titulo: 'Conocimiento abierto', texto: 'humanity.wiki: todo lo que aprendemos, al alcance de cualquiera.', pieza: 'portatil', proyecto: P.wiki },
         { titulo: 'Privacidad digital', texto: 'Herramientas libres y hábitos para cuidar los propios datos.', pieza: 'portatil' },
+        { titulo: 'Móvil y portátil reparables', texto: 'Cambiar la batería o la pantalla uno mismo, y mejorar el ordenador por piezas.', pieza: 'portatil', proyecto: P.reparables },
       ],
     },
     politica: {
@@ -224,6 +227,7 @@ export const CONTENIDO: Record<IdEscala, Record<IdArea, AreaEnEscala>> = {
       soluciones: [
         { titulo: 'Conexión y servidor en casa', texto: 'Internet por antena y las fotos y documentos en un servidor propio.', pieza: 'antenaFam' },
         { titulo: 'Conocimiento abierto', texto: 'humanity.wiki para aprender juntos en el hogar.', pieza: 'antenaFam', proyecto: P.wiki },
+        { titulo: 'Aparatos que se arreglan en casa', texto: 'Móviles y portátiles que se abren con un destornillador, en vez de tirarlos.', pieza: 'tallerFam', proyecto: P.reparables },
       ],
     },
     politica: {
@@ -330,6 +334,7 @@ export const CONTENIDO: Record<IdEscala, Record<IdArea, AreaEnEscala>> = {
       lema: 'Conectados al mundo y al conocimiento abierto, también en medio del campo.',
       soluciones: [
         { titulo: 'Nodo de red', texto: 'Antena comunitaria y un servidor local.', pieza: 'antena' },
+        { titulo: 'Taller de reparación', texto: 'Arreglar y mejorar los móviles y portátiles de la aldea, con piezas de recambio.', pieza: 'taller', proyecto: P.reparables },
         { titulo: 'Impresión 3D', texto: 'Fabricar piezas y repuestos en casa.', pieza: 'taller' },
         { titulo: 'Conocimiento abierto', texto: 'humanity.wiki: lo que se aprende aquí, para cualquier aldea.', pieza: 'antena', proyecto: /humanity\.?wiki/i },
       ],
@@ -429,6 +434,7 @@ export const CONTENIDO: Record<IdEscala, Record<IdArea, AreaEnEscala>> = {
       soluciones: [
         { titulo: 'Red comunitaria', texto: 'Internet de los vecinos y para los vecinos.', pieza: 'torre' },
         { titulo: 'Conocimiento abierto', texto: 'humanity.wiki, la plataforma donde el pueblo comparte lo que sabe.', pieza: 'torre', proyecto: /humanity\.?wiki/i },
+        { titulo: 'Punto de reparación', texto: 'Un puesto en el mercado para arreglar aparatos, y piezas de recambio para todos.', pieza: 'mercado', proyecto: P.reparables },
       ],
     },
     politica: {
@@ -519,6 +525,7 @@ export const CONTENIDO: Record<IdEscala, Record<IdArea, AreaEnEscala>> = {
       soluciones: [
         { titulo: 'Centro de datos verde', texto: 'Servidores públicos que aprovechan su calor para calentar casas.', pieza: 'datos' },
         { titulo: 'Conocimiento abierto', texto: 'humanity.wiki, con los datos y los proyectos de la ciudad.', pieza: 'datos', proyecto: P.wiki },
+        { titulo: 'Equipos reparables en las aulas', texto: 'Colegios y universidades compran ordenadores que se arreglan y se mejoran por piezas.', pieza: 'universidad', proyecto: P.reparables },
       ],
     },
     politica: {
@@ -606,6 +613,7 @@ export const CONTENIDO: Record<IdEscala, Record<IdArea, AreaEnEscala>> = {
       lema: 'Conectividad para todo el territorio, y datos públicos abiertos.',
       soluciones: [
         { titulo: 'Fibra y datos abiertos', texto: 'Internet en cada aldea y los datos del Estado a la vista.', pieza: 'redDatos' },
+        { titulo: 'Derecho a reparar', texto: 'Que el fabricante repare a un precio razonable y venda las piezas, y que el Estado compre aparatos que duran.', pieza: 'parlamento', proyecto: P.reparables },
       ],
     },
     politica: {
@@ -686,6 +694,7 @@ export const CONTENIDO: Record<IdEscala, Record<IdArea, AreaEnEscala>> = {
       lema: 'Una red de datos pública y libre.',
       soluciones: [
         { titulo: 'Cables y nube pública', texto: 'Infraestructura digital común, sin depender de unos pocos.', pieza: 'cables' },
+        { titulo: 'Derecho a reparar europeo', texto: 'Desde julio de 2026 la ley europea obliga a reparar los móviles a un precio razonable.', pieza: 'mercadoComun', proyecto: P.reparables },
       ],
     },
     politica: {
@@ -763,6 +772,7 @@ export const CONTENIDO: Record<IdEscala, Record<IdArea, AreaEnEscala>> = {
       lema: 'El conocimiento de la humanidad, abierto para todos.',
       soluciones: [
         { titulo: 'Conocimiento abierto', texto: 'humanity.wiki: los retos del planeta y sus soluciones, en un solo lugar.', pieza: 'satelites', proyecto: P.wiki },
+        { titulo: 'Electrónica justa y duradera', texto: 'Minerales sin conflicto y aparatos que duran el doble: menos basura electrónica.', pieza: 'comercio', proyecto: P.reparables },
       ],
     },
     politica: {

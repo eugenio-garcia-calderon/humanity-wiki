@@ -44,7 +44,7 @@ const portada = { noticias: 0, medios: 0, historia: [], proyectos: [
   P('Plataforma de agregación del conocimiento de la medicina', 'i'), P('Planificador económico de proyectos', 'j'), P('Humanity.wiki', 'l'),
   P('Democracia directa', 'm'), P('La escalera de la consciencia', 'n'), P('Manual de comunicación no violenta', 'o'),
   P('Comunidad Villalbilla', 'p'), P('La pirámide del amor', 't'), P('Fábrica de Casas Ecológicas', 'u'), P('Viviendas Mínimas Viables', 'v'),
-  P('Red de Conocimiento Ordenado', 'w'),
+  P('Red de Conocimiento Ordenado', 'w'), P('Fairphone', 'fp'), P('Framework', 'fw'),
 ] };
 const personas = [
   { id: 'x1', nombre: 'Mohamed Said', foto: null, areas: ['Energía'], proyectos: [] },

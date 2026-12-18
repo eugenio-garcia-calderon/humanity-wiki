@@ -14727,3 +14727,19 @@ través de los botones laterales de las áreas de innovación».
   - La tarjeta de «Arquetipos» las enumera, y la de cada arquetipo enlaza a las demás.
 - **Pinchar fija:** el foco es `fijado ?? hover`. Mientras hay algo pinchado, pasar el ratón no enciende nada más. Se suelta pinchando en el fondo del dibujo o en el mismo elemento.
 - **Probado** en local: con el ego pinchado, pasar por la sombra no cambia el panel; tras soltar, sí.
+
+## 2026-12-18 (16:43) — Fairphone and Framework in Informática, at every scale
+
+- **Eugenio's request:** put the Fairphone and Framework projects in the Informática innovation area, at every scale of
+  Informática: both are devices that their users can repair themselves and upgrade by parts.
+- **Two project pages** (`drizzle/0284_informatica_reparables.sql`), the way «Aptera» is shown: «Fairphone» (/fairphone,
+  since 2013) and «Framework» (/framework, since 2020), Estado «En curso», Tipo «Invento o modelo», area «Informática».
+  Each page says what the company is, why it is here and how it gets there (modules, spare parts, warranty and updates),
+  with a button to the maker's website. No cover picture: the makers' photos are theirs.
+- **The map of scales** (`escalas.ts`, matcher `P.reparables`): one Informática solution per scale, each with both projects:
+  individuo «Móvil y portátil reparables», hogar «Aparatos que se arreglan en casa» (home workshop), aldea «Taller de
+  reparación» (first on the workshop, before «Impresión 3D», so the workshop's component tells it), pueblo «Punto de
+  reparación» (market), ciudad «Equipos reparables en las aulas» (university), país «Derecho a reparar» (parliament),
+  continente «Derecho a reparar europeo» (common market), planeta «Electrónica justa y duradera» (trade).
+- **Checked** locally (desktop and phone): the eight Informática cards under the map carry both projects; Informática in
+  the hogar, the aldea and the país shows the new solution as its own component and both projects in «Proyectos».
