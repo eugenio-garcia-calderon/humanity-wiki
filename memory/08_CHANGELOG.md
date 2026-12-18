@@ -14700,3 +14700,17 @@ través de los botones laterales de las áreas de innovación».
 - **Cabeza más grande:** sus esferas pasan a `contenido.ts` (`ANILLOS`, `cx` y `r`).
 - **Quién supervisa:** los nombres se convierten en etiquetas de caja redondeada, no en círculos. El nivel 4 es «El mundo».
 - **Migración 0283:** el subtítulo y los textos de la página (buscadores y tarjeta) dicen «Ser» en vez de «Self». Cada texto cambia solo si conserva el de 0282. Probada dos veces.
+
+## 2026-12-18 (13:55) — Mapa de Jung: el ánima y el ánimus, dos mitades del mismo círculo
+
+- **Petición de Eugenio:** dividir el ánima y el ánimus en dos partes del mismo círculo, indicando en cada una lo que representa.
+- **Las dos mitades:** el umbral se parte en dos como el inconsciente personal.
+  - Arriba, **Ánima** (rosa, ♀): «lo femenino interior», con la línea «sentir · intuir · imaginar».
+  - Abajo, **Ánimus** (cian, ♂): «lo masculino interior», con la línea «pensar · decidir · actuar».
+  - Cada mitad tiene su propio texto y ejemplo, con sus formas inmadura y madura. Las dos se entienden como partes de cualquier persona.
+- **Conexiones compartidas:** las dos son una misma función vista desde sus dos polos (`PAREJA`).
+  - En el dibujo, las líneas se encuentran en la raya que las separa (`ANCLA_MAPA`).
+  - Una conexión de la pareja enciende las dos mitades.
+  - El panel dice «Ánima y ánimus».
+- **Quién supervisa:** dos etiquetas, Ánima y Ánimus, bajo los arquetipos.
+- **Recorridos:** los pasos que mostraban el ánima muestran ahora las dos.
