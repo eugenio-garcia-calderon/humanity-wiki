@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  Atom, Contrast, Earth, Footprints, Map as MapaIcono, Network, Pause, Play, SkipBack, SkipForward, Sparkles, Sun,
-  VenetianMask, Moon, Compass,
+  Atom, Earth, Footprints, Map as MapaIcono, Network, Pause, Play, SkipBack, SkipForward, Sparkles, Sun,
+  VenetianMask, Moon, Compass, Venus, Mars,
 } from 'lucide-react';
 import '@fontsource/cinzel/400.css';
 import '@fontsource/cinzel/700.css';
@@ -12,7 +12,7 @@ import '@fontsource/josefin-sans/400-italic.css';
 import { cn } from '../../utils/cn';
 import { BotonOscuro, BotonLibre } from '../conciencia/botones';
 import {
-  ANILLOS, CONEXIONES, NIVELES, NODOS, PADRE, POS_JERARQUIA, POS_MAPA, RECORRIDOS, TIPOS,
+  ANCLA_MAPA, ANILLOS, CONEXIONES, NIVELES, NODOS, PADRE, PAREJA, POS_JERARQUIA, POS_MAPA, RECORRIDOS, TIPOS,
   type IdNodo, type Nodo,
 } from './contenido';
 
@@ -30,7 +30,8 @@ import {
 //    head, nested spheres, each shifted right of the one that holds it, so depth reads left to right. Each figure IS
 //    its sphere — the face is the persona, consciousness is the ego, the two halves of the personal unconscious are
 //    the shadow and the complexes, the threshold is anima and animus, the collective unconscious holds the
-//    archetypes, and the golden core is the Ser (Jung's Self). All the names sit on one horizontal line. The inner
+//    archetypes, and the golden core is the Ser (Jung's Self). The threshold is cut in two: ánima above, ánimus
+//    below, each with what it stands for (13:55). All the other names sit on one horizontal line. The inner
 //    world is no figure: it is everything inside the head. (12:38 and 13:29, Eugenio; see contenido.ts.)
 //    Hover or tap a sphere, a name or a line: the panel explains it and its lines light up and flow.
 //  · «Quién supervisa»: the names glide into a tree — who orders whom (`PADRE`), in four levels.
@@ -48,7 +49,7 @@ const PASO_MS = 6000;
 /** Each figure's colour: its sphere, its name and its lines. */
 const COLOR: Record<IdNodo, string> = {
   exterior: '#fbbf24', persona: '#2dd4bf', ego: '#fcd34d', sombra: '#a78bfa', complejos: '#f0abfc',
-  anima: '#f9a8d4', arquetipos: '#818cf8', self: '#fde68a',
+  anima: '#f9a8d4', animus: '#67e8f9', arquetipos: '#818cf8', self: '#fde68a',
 };
 /** How strongly each sphere is filled (the deep ones darker, as night). */
 const RELLENO: Record<IdNodo, { c: string; o: number }> = {
@@ -57,21 +58,27 @@ const RELLENO: Record<IdNodo, { c: string; o: number }> = {
   ego: { c: '#fbbf24', o: 0.14 },
   sombra: { c: '#6d28d9', o: 0.3 },
   complejos: { c: '#a21caf', o: 0.24 },
-  anima: { c: '#db2777', o: 0.2 },
+  anima: { c: '#db2777', o: 0.22 },
+  animus: { c: '#0891b2', o: 0.24 },
   arquetipos: { c: '#1e1b4b', o: 0.85 },
   self: { c: '#fbbf24', o: 0.2 },
 };
 const ICONO: Record<IdNodo, typeof Sun> = {
-  exterior: Earth, persona: VenetianMask, ego: Sun, sombra: Moon, complejos: Atom, anima: Contrast,
+  exterior: Earth, persona: VenetianMask, ego: Sun, sombra: Moon, complejos: Atom, anima: Venus, animus: Mars,
   arquetipos: Sparkles, self: Sun,
 };
 /** Names too wide for their band, on two lines. */
-const LINEAS: Partial<Record<IdNodo, string[]>> = { anima: ['Ánima', 'y ánimus'], exterior: ['Mundo', 'exterior'] };
+const LINEAS: Partial<Record<IdNodo, string[]>> = { exterior: ['Mundo', 'exterior'] };
 /** The line under each name: the sphere it is. */
 const SUB: Record<IdNodo, string> = {
   exterior: '', persona: 'la cara', ego: 'la consciencia', sombra: 'inconsciente personal', complejos: 'inconsciente personal',
-  anima: 'el umbral', arquetipos: 'inconsciente colectivo', self: 'el Self de Jung',
+  anima: 'lo femenino interior', animus: 'lo masculino interior', arquetipos: 'inconsciente colectivo', self: 'el Self de Jung',
 };
+/** A second line, for the two halves of the threshold: what each stands for (13:55, Eugenio). */
+const SUB2: Partial<Record<IdNodo, string>> = { anima: 'sentir · intuir · imaginar', animus: 'pensar · decidir · actuar' };
+/** The figure whose connections a figure uses (the ánimus shares the ánima's), and the name a connection gives it. */
+const grupo = (id: IdNodo): IdNodo => PAREJA[id] ?? id;
+const nombreDe = (id: IdNodo) => (id === 'anima' ? 'Ánima y ánimus' : nodoPorId[id].nombre);
 
 const nodoPorId = Object.fromEntries(NODOS.map(n => [n.id, n])) as Record<IdNodo, Nodo>;
 const anilloPorId = Object.fromEntries(ANILLOS.map(a => [a.id, a]));
@@ -123,11 +130,12 @@ const ESFERA: Record<IdNodo, { d: string; clip?: string }> = {
   ego: { d: circulo(CON.cx, CON.r) },
   sombra: { d: circulo(PER.cx, PER.r), clip: 'url(#jg-arriba)' },
   complejos: { d: circulo(PER.cx, PER.r), clip: 'url(#jg-abajo)' },
-  anima: { d: circulo(UMB.cx, UMB.r) },
+  anima: { d: circulo(UMB.cx, UMB.r), clip: 'url(#jg-arriba)' },
+  animus: { d: circulo(UMB.cx, UMB.r), clip: 'url(#jg-abajo)' },
   arquetipos: { d: circulo(COL.cx, COL.r) },
   self: { d: circulo(SER.cx, SER.r) },
 };
-const ORDEN_ESFERAS: IdNodo[] = ['exterior', 'persona', 'ego', 'sombra', 'complejos', 'anima', 'arquetipos', 'self'];
+const ORDEN_ESFERAS: IdNodo[] = ['exterior', 'persona', 'ego', 'sombra', 'complejos', 'anima', 'animus', 'arquetipos', 'self'];
 
 export default function MapaJung({ inicio = 'https://luzhumanidad.com' }: { inicio?: string; pagina?: { id: string; config?: any } | null }) {
   const [modo, setModo] = useState<Modo>('mapa');
@@ -184,21 +192,34 @@ export default function MapaJung({ inicio = 'https://luzhumanidad.com' }: { inic
     const a = POS_MAPA[id], b = POS_JERARQUIA[id];
     return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
   };
+  /** Where a connection starts or ends: the figure's name, or, for a pair, the point between its two halves. */
+  const ancla = (id: IdNodo) => {
+    const m = ANCLA_MAPA[id];
+    if (!m) return pos(id);
+    const otra = (Object.keys(PAREJA) as IdNodo[]).find(k => PAREJA[k] === id)!;
+    const b = { x: (POS_JERARQUIA[id].x + POS_JERARQUIA[otra].x) / 2, y: POS_JERARQUIA[id].y - 46 };
+    return { x: m.x + (b.x - m.x) * t, y: m.y + (b.y - m.y) * t };
+  };
 
   // What is lit: the walk's step, else what the pointer is on, else what was tapped.
   const foco: Foco = hover ?? fijado;
   const { nodosVivos, aristasVivas } = useMemo(() => {
     const n = new Set<IdNodo>(), a = new Set<number>();
+    // A connection of the pair lights both its halves.
+    const extremo = (id: IdNodo) => { n.add(id); if (id === 'anima') n.add('animus'); };
     if (recorrido) {
       const p = recorrido.pasos[paso];
       p.nodos.forEach(x => n.add(x)); p.conexiones.forEach(x => a.add(x));
-      if (foco?.tipo === 'arista') { a.add(foco.i); n.add(CONEXIONES[foco.i].de); n.add(CONEXIONES[foco.i].a); }
+      if (foco?.tipo === 'arista') { a.add(foco.i); extremo(CONEXIONES[foco.i].de); extremo(CONEXIONES[foco.i].a); }
       if (foco?.tipo === 'nodo') n.add(foco.id);
     } else if (foco?.tipo === 'nodo') {
       n.add(foco.id);
-      CONEXIONES.forEach((c, i) => { if (c.de === foco.id || c.a === foco.id) { a.add(i); n.add(c.de); n.add(c.a); } });
+      const g = grupo(foco.id);
+      CONEXIONES.forEach((c, i) => {
+        if (c.de === g || c.a === g) { a.add(i); [c.de, c.a].forEach(x => (x === g ? n.add(x) : extremo(x))); }
+      });
     } else if (foco?.tipo === 'arista') {
-      a.add(foco.i); n.add(CONEXIONES[foco.i].de); n.add(CONEXIONES[foco.i].a);
+      a.add(foco.i); extremo(CONEXIONES[foco.i].de); extremo(CONEXIONES[foco.i].a);
     }
     return { nodosVivos: n, aristasVivas: a };
   }, [foco, recorrido, paso]);
@@ -216,7 +237,7 @@ export default function MapaJung({ inicio = 'https://luzhumanidad.com' }: { inic
   // An edge: a curve between two names, trimmed so it does not cross them, bent less as the tree forms.
   const geometria = (i: number) => {
     const c = CONEXIONES[i];
-    const p0 = pos(c.de), p1 = pos(c.a);
+    const p0 = ancla(c.de), p1 = ancla(c.a);
     const dx = p1.x - p0.x, dy = p1.y - p0.y, L = Math.hypot(dx, dy) || 1;
     const nx = -dy / L, ny = dx / L, k = (c.curva || 0) * (1 - t) + (esJerarquia(i) ? 0 : 40 * t);
     const cx = (p0.x + p1.x) / 2 + nx * k, cy = (p0.y + p1.y) / 2 + ny * k;
@@ -224,7 +245,7 @@ export default function MapaJung({ inicio = 'https://luzhumanidad.com' }: { inic
       const d = Math.hypot(hacia.x - p.x, hacia.y - p.y) || 1;
       return { x: p.x + ((hacia.x - p.x) / d) * r, y: p.y + ((hacia.y - p.y) / d) * r };
     };
-    const r = (id: IdNodo) => (t > 0.5 ? 52 : id === 'self' ? 60 : id === 'exterior' ? 70 : 40);
+    const r = (id: IdNodo) => (ANCLA_MAPA[id] ? 10 : t > 0.5 ? 52 : id === 'self' ? 60 : id === 'exterior' ? 70 : 40);
     const a = recorta(p0, { x: cx, y: cy }, r(c.de)), b = recorta(p1, { x: cx, y: cy }, r(c.a) + 4);
     return {
       d: `M${f(a.x)},${f(a.y)} Q${f(cx)},${f(cy)} ${f(b.x)},${f(b.y)}`,
@@ -314,8 +335,10 @@ export default function MapaJung({ inicio = 'https://luzhumanidad.com' }: { inic
                   </g>
                 );
               })}
-              {/* the line that cuts the personal unconscious in shadow (above) and complexes (below) */}
+              {/* the lines that cut the personal unconscious (shadow above, complexes below) and the threshold (ánima above,
+                  ánimus below) in two */}
               <path d={`M${PER.cx - PER.r},500 L${UMB.cx - UMB.r},500`} stroke="#e9d5ff" strokeOpacity="0.35" strokeDasharray="3 6" pointerEvents="none" />
+              <path d={`M${UMB.cx - UMB.r},500 L${COL.cx - COL.r},500`} stroke="#fbcfe8" strokeOpacity="0.4" strokeDasharray="3 6" pointerEvents="none" />
               {/* the face: what the outer world sees */}
               <g pointerEvents="none" fill="none" strokeLinecap="round">
                 <path d="M152,384 Q186,368 226,380" stroke="#ccfbf1" strokeOpacity="0.6" strokeWidth="4" />
@@ -380,7 +403,7 @@ export default function MapaJung({ inicio = 'https://luzhumanidad.com' }: { inic
               const vivo = nodosVivos.has(n.id);
               const lineas = LINEAS[n.id] || [n.nombre];
               const alto = (lineas.length - 1) * (tam + 3);
-              const ancho = Math.max(...lineas.map(l => l.length)) * tam * 0.72 + 56;
+              const ancho = Math.max(Math.max(...lineas.map(l => l.length)) * tam * 0.72 + 56, SUB2[n.id] ? 150 : 0);
               return (
                 <g key={n.id} transform={`translate(${f(p.x)},${f(p.y)})`} role="button" tabIndex={0} aria-label={n.nombre}
                   className="cursor-pointer outline-none transition-opacity duration-300" style={{ opacity: hayFoco && !vivo ? 0.3 : 1 }}
@@ -389,7 +412,7 @@ export default function MapaJung({ inicio = 'https://luzhumanidad.com' }: { inic
                   onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tocar({ tipo: 'nodo', id: n.id }); } }}>
                   {/* the tree's label (a rounded box, not a circle), fading in as the spheres fade out */}
                   {t > 0.02 && (
-                    <rect x={-ancho / 2} y={-46 - alto / 2} width={ancho} height={84 + alto} rx="22" fill="#0f172a" fillOpacity={0.92 * t}
+                    <rect x={-ancho / 2} y={-46 - alto / 2} width={ancho} height={84 + alto + (SUB2[n.id] ? 16 : 0)} rx="22" fill="#0f172a" fillOpacity={0.92 * t}
                       stroke={COLOR[n.id]} strokeOpacity={(vivo ? 0.9 : 0.5) * t} strokeWidth={vivo ? 2.5 : 1.5} />
                   )}
                   {principal === n.id && <circle r="64" fill={COLOR[n.id]} fillOpacity="0.12" className="jg-latido" />}
@@ -401,6 +424,10 @@ export default function MapaJung({ inicio = 'https://luzhumanidad.com' }: { inic
                   {SUB[n.id] && !compacta && (
                     <text y={26 + alto / 2} textAnchor="middle" fontSize="12.5" fontStyle="italic" fill={COLOR[n.id]}
                       paintOrder="stroke" stroke="#020617" strokeWidth="4" strokeOpacity="0.8">{SUB[n.id]}</text>
+                  )}
+                  {SUB2[n.id] && !compacta && (
+                    <text y={43 + alto / 2} textAnchor="middle" fontSize="11.5" fill="#e2e8f0" fillOpacity="0.85"
+                      paintOrder="stroke" stroke="#020617" strokeWidth="4" strokeOpacity="0.8">{SUB2[n.id]}</text>
                   )}
                 </g>
               );
@@ -504,7 +531,8 @@ function Dato({ titulo, children }: { titulo: string; children: ReactNode }) {
 function PanelNodo({ id, entrar, salir, tocar }: { id: IdNodo; entrar(x: Foco): void; salir(): void; tocar(x: Foco): void }) {
   const n = nodoPorId[id];
   const padre = PADRE[id], hijos = HIJOS[id] || [];
-  const conexiones = CONEXIONES.map((c, i) => ({ c, i })).filter(({ c }) => c.de === id || c.a === id);
+  const g = grupo(id);
+  const conexiones = CONEXIONES.map((c, i) => ({ c, i })).filter(({ c }) => c.de === g || c.a === g);
   return (
     <Tarjeta color={COLOR[id]} encima={id === 'self' ? 'Lo más hondo, y el todo' : n.dentroDe ? `La esfera: ${anilloPorId[n.dentroDe].nombre}` : 'Fuera de la cabeza'}
       titulo={n.nombre} sub={n.alias ? `${n.lema} · ${n.alias}` : n.lema}>
@@ -521,7 +549,7 @@ function PanelNodo({ id, entrar, salir, tocar }: { id: IdNodo; entrar(x: Foco): 
         <p className="mb-1.5 text-[11px] uppercase tracking-[0.18em] text-slate-400">Sus conexiones</p>
         <ul className="space-y-1">
           {conexiones.map(({ c, i }) => {
-            const otro = c.de === id ? c.a : c.de;
+            const otro = c.de === g ? c.a : c.de;
             return (
               <li key={i}>
                 <BotonLibre onClick={() => tocar({ tipo: 'arista', i })} onMouseEnter={() => entrar({ tipo: 'arista', i })} onMouseLeave={salir}
@@ -529,7 +557,7 @@ function PanelNodo({ id, entrar, salir, tocar }: { id: IdNodo; entrar(x: Foco): 
                   <span className="h-0.5 w-6 shrink-0 rounded" style={{ background: TIPOS[c.tipo].color }} />
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-semibold text-slate-100">{c.titulo}</span>
-                    <span className="block text-xs text-slate-400">{c.de === id ? '→' : '←'} {nodoPorId[otro].nombre} · {TIPOS[c.tipo].nombre.toLowerCase()}</span>
+                    <span className="block text-xs text-slate-400">{c.de === g ? '→' : '←'} {nombreDe(otro)} · {TIPOS[c.tipo].nombre.toLowerCase()}</span>
                   </span>
                 </BotonLibre>
               </li>
@@ -544,9 +572,9 @@ function PanelNodo({ id, entrar, salir, tocar }: { id: IdNodo; entrar(x: Foco): 
 function PanelArista({ i, tocar }: { i: number; tocar(x: Foco): void }) {
   const c = CONEXIONES[i], tipo = TIPOS[c.tipo];
   return (
-    <Tarjeta color={tipo.color} encima={tipo.nombre} titulo={c.titulo} sub={`${nodoPorId[c.de].nombre} → ${nodoPorId[c.a].nombre}`}>
+    <Tarjeta color={tipo.color} encima={tipo.nombre} titulo={c.titulo} sub={`${nombreDe(c.de)} → ${nombreDe(c.a)}`}>
       <p>{c.texto}</p>
-      <Dato titulo="Une"><Chip id={c.de} tocar={tocar} /><Chip id={c.a} tocar={tocar} /></Dato>
+      <Dato titulo="Une">{[c.de, c.a].flatMap(x => (x === 'anima' ? ['anima', 'animus'] as IdNodo[] : [x])).map(x => <Chip key={x} id={x} tocar={tocar} />)}</Dato>
     </Tarjeta>
   );
 }
@@ -564,7 +592,7 @@ function PanelInicio({ modo }: { modo: Modo }) {
             ve de él es su cara: la <b>persona</b>.</p>
           <p>Todo lo que hay dentro de la cabeza es el mundo interior. Cada esfera está dentro de la anterior y se lee de izquierda a
             derecha, de fuera a dentro: el <b>ego</b> (la consciencia), la <b>sombra</b> y los <b>complejos</b> (las dos mitades del
-            inconsciente personal), el <b>ánima y el ánimus</b> (el umbral), los <b>arquetipos</b> (el inconsciente colectivo) y, en lo
+            inconsciente personal), el <b>ánima</b> y el <b>ánimus</b> (las dos mitades del umbral: lo femenino y lo masculino interior), los <b>arquetipos</b> (el inconsciente colectivo) y, en lo
             más hondo, el <b>Ser</b>.</p>
         </>
       )}

@@ -28,9 +28,14 @@
 // complexes = the two halves of the personal unconscious, anima/animus = the threshold, archetypes = the collective
 // unconscious, the Ser (Jung's Self) = the golden core; the outer world is a big circle of its own, apart; and the
 // inner world is no figure: it is everything inside the head. All names sit on one horizontal line.
+//
+// 13:55: «También divide el ánima y el ánimus en dos partes del mismo círculo. Y en cada parte indica lo que representa
+// el ánima y lo que representa el ánimus.» So the threshold is cut in two like the personal unconscious: ánima above,
+// ánimus below, each its own figure. They are one function seen from its two poles, so they share their connections:
+// the connections name 'anima' and stand for the pair (`PAREJA`); in the drawing they meet at the line between them.
 
 export type IdNodo =
-  | 'exterior' | 'persona' | 'ego' | 'sombra' | 'complejos' | 'anima' | 'arquetipos' | 'self';
+  | 'exterior' | 'persona' | 'ego' | 'sombra' | 'complejos' | 'anima' | 'animus' | 'arquetipos' | 'self';
 export type IdAnillo = 'persona' | 'consciencia' | 'personal' | 'umbral' | 'colectivo';
 
 export interface Nodo {
@@ -130,10 +135,16 @@ export const NODOS: Nodo[] = [
     ejemplo: 'Un comentario sin importancia sobre tu trabajo y, de pronto, te sientes como a los diez años.',
   },
   {
-    id: 'anima', nombre: 'Ánima y ánimus', alias: 'la imagen del otro polo', dentroDe: 'umbral',
-    lema: 'La guía hacia dentro',
-    texto: 'La imagen interior del otro polo: lo femenino en el hombre (ánima), lo masculino en la mujer (ánimus); hoy se entiende como la parte complementaria de cada persona, sea cual sea su sexo. Inspira, seduce y conduce hacia las profundidades. Es para el mundo interior lo que la persona es para el exterior: la persona media con el mundo de fuera; el ánima y el ánimus, con el de dentro.',
-    ejemplo: 'La musa de un artista, la voz interior que exige y juzga, la figura que vuelve una y otra vez en los sueños.',
+    id: 'anima', nombre: 'Ánima', alias: 'lo femenino interior', dentroDe: 'umbral',
+    lema: 'Sentir, intuir, imaginar',
+    texto: 'La imagen interior de lo femenino. Jung la describió en el hombre, y hoy se entiende como una parte de cualquier persona: el sentimiento, la intuición, la receptividad, la imaginación, la relación con la vida emocional. Inspira y seduce; en su forma inmadura trae caprichos y cambios de humor, y en la madura, alma y profundidad. Junto con el ánimus guía hacia dentro: es para el mundo interior lo que la persona es para el exterior.',
+    ejemplo: 'La musa de un artista, la mujer misteriosa que aparece en los sueños, una nostalgia que no se sabe de qué es.',
+  },
+  {
+    id: 'animus', nombre: 'Ánimus', alias: 'lo masculino interior', dentroDe: 'umbral',
+    lema: 'Pensar, decidir, actuar',
+    texto: 'La imagen interior de lo masculino. Jung lo describió en la mujer, y hoy se entiende como una parte de cualquier persona: la razón, la palabra, el juicio, la iniciativa, el sentido. En su forma inmadura es una voz que opina y juzga sin piedad; en la madura da firmeza, claridad y capacidad de actuar. Junto con el ánima guía hacia dentro.',
+    ejemplo: 'La voz interior que dice «tienes que…», el héroe o el sabio de los sueños, la fuerza para defender una idea propia.',
   },
   {
     id: 'arquetipos', nombre: 'Arquetipos', dentroDe: 'colectivo',
@@ -174,7 +185,7 @@ export const CONEXIONES: Conexion[] = [
     texto: 'Quien ha mirado su sombra encuentra detrás una figura más honda: el ánima o el ánimus. La sombra se parece a uno; el ánima o el ánimus, al otro polo.' },
   { de: 'anima', a: 'arquetipos', tipo: 'puente', titulo: 'Guía de las profundidades', curva: 50,
     texto: 'El ánima y el ánimus hacen de puente entre el ego y el inconsciente colectivo. Jung los llamó psicopompos: guías de almas, como Hermes o Beatriz en Dante.' },
-  { de: 'anima', a: 'exterior', tipo: 'proyecta', titulo: 'Enamorarse', curva: -330,
+  { de: 'anima', a: 'exterior', tipo: 'proyecta', titulo: 'Enamorarse', curva: 380,
     texto: 'Cuando el ánima o el ánimus se proyectan en alguien de fuera, nos enamoramos de una imagen interior. Reconocerla como propia es lo que permite amar a la persona real.' },
   { de: 'arquetipos', a: 'ego', tipo: 'compensa', titulo: 'Sueños y símbolos', curva: -260,
     texto: 'El inconsciente equilibra lo que la consciencia exagera: a quien se cree demasiado alto, el sueño lo pone abajo; a quien se desprecia, le muestra su valor. Los sueños son cartas del fondo al ego.' },
@@ -182,15 +193,20 @@ export const CONEXIONES: Conexion[] = [
     texto: 'A veces el mundo de fuera responde a lo de dentro: coincidencias cargadas de sentido que ninguna causa une. Jung vio en ellas la señal de que psique y materia son dos caras de una misma realidad.' },
 ];
 
+/** The figures that share the connections of another: the ánimus those of the ánima (they name the pair). */
+export const PAREJA: Partial<Record<IdNodo, IdNodo>> = { animus: 'anima' };
+/** Where the connections of a pair meet, in the map: the line between its two halves. */
+export const ANCLA_MAPA: Partial<Record<IdNodo, { x: number; y: number }>> = { anima: { x: 533, y: 500 } };
+
 /** Who supervises whom: the hierarchy view. Every pair is also a connection above. */
 export const PADRE: Partial<Record<IdNodo, IdNodo>> = {
   ego: 'self', arquetipos: 'self',
   persona: 'ego',
-  sombra: 'arquetipos', complejos: 'arquetipos', anima: 'arquetipos',
+  sombra: 'arquetipos', complejos: 'arquetipos', anima: 'arquetipos', animus: 'arquetipos',
   exterior: 'persona',
 };
 export const NIVEL: Record<IdNodo, number> = {
-  self: 1, ego: 2, arquetipos: 2, persona: 3, sombra: 3, complejos: 3, anima: 3, exterior: 4,
+  self: 1, ego: 2, arquetipos: 2, persona: 3, sombra: 3, complejos: 3, anima: 3, animus: 3, exterior: 4,
 };
 export const NIVELES = ['', 'La totalidad', 'Los dos centros', 'Las figuras', 'El mundo'];
 
@@ -204,7 +220,8 @@ export const POS_MAPA: Record<IdNodo, { x: number; y: number }> = {
   ego: { x: 278, y: 500 },
   sombra: { x: 405, y: 425 },
   complejos: { x: 405, y: 575 },
-  anima: { x: 533, y: 500 },
+  anima: { x: 533, y: 428 },
+  animus: { x: 533, y: 572 },
   arquetipos: { x: 686, y: 500 },
   self: { x: 862, y: 500 },
 };
@@ -214,9 +231,10 @@ export const POS_JERARQUIA: Record<IdNodo, { x: number; y: number }> = {
   ego: { x: 260, y: 300 },
   arquetipos: { x: 840, y: 300 },
   persona: { x: 260, y: 590 },
-  complejos: { x: 640, y: 590 },
-  sombra: { x: 840, y: 590 },
-  anima: { x: 1040, y: 590 },
+  complejos: { x: 545, y: 590 },
+  sombra: { x: 715, y: 590 },
+  anima: { x: 880, y: 590 },
+  animus: { x: 1050, y: 590 },
   exterior: { x: 260, y: 880 },
 };
 
@@ -243,7 +261,7 @@ export const RECORRIDOS: Recorrido[] = [
         texto: 'La persona toca el mundo exterior: el trabajo, la familia, la sociedad. Sirve mientras uno recuerde que la lleva puesta.' },
       { nodos: ['sombra', 'exterior'], conexiones: [c('sombra', 'exterior')], titulo: 'Lo que veo fuera',
         texto: 'Cuidado con lo que más te molesta fuera: lo que no reconoces en ti lo verás en otros. Es la sombra, proyectada.' },
-      { nodos: ['anima', 'exterior'], conexiones: [c('anima', 'exterior')], titulo: 'A quién amo',
+      { nodos: ['anima', 'animus', 'exterior'], conexiones: [c('anima', 'exterior')], titulo: 'A quién amo',
         texto: 'Al enamorarte, ves en el otro tu imagen interior. El amor maduro empieza cuando se distingue a la persona real de la imagen.' },
       { nodos: ['self', 'exterior'], conexiones: [c('self', 'exterior')], titulo: 'Cuando el mundo responde',
         texto: 'Y a veces el mundo contesta a lo de dentro con una coincidencia llena de sentido: la sincronicidad.' },
@@ -258,9 +276,9 @@ export const RECORRIDOS: Recorrido[] = [
         texto: 'Detrás de la máscara está lo que rechacé de mí. Mirarlo sin huir y sin actuarlo es el trabajo más difícil y el más liberador.' },
       { nodos: ['complejos', 'ego'], conexiones: [c('complejos', 'ego')], titulo: 'Ver qué me posee',
         texto: 'Los complejos se reconocen por las reacciones desproporcionadas. Hacerlos conscientes es recuperar el mando.' },
-      { nodos: ['sombra', 'anima'], conexiones: [c('sombra', 'anima')], titulo: 'El otro polo',
+      { nodos: ['sombra', 'anima', 'animus'], conexiones: [c('sombra', 'anima')], titulo: 'El otro polo',
         texto: 'Tras la sombra aparece el ánima o el ánimus: la parte complementaria de uno mismo, que se encuentra en sueños, en el arte y en el amor.' },
-      { nodos: ['anima', 'arquetipos'], conexiones: [c('anima', 'arquetipos')], titulo: 'Hacia lo colectivo',
+      { nodos: ['anima', 'animus', 'arquetipos'], conexiones: [c('anima', 'arquetipos')], titulo: 'Hacia lo colectivo',
         texto: 'El ánima o el ánimus guían hasta el fondo común: los arquetipos, las grandes figuras que viven en todos los mitos.' },
       { nodos: ['arquetipos', 'self'], conexiones: [c('self', 'arquetipos')], titulo: 'El encuentro con el Ser',
         texto: 'En el centro de todo está el Ser, la totalidad. Jung llamó individuación a este camino: llegar a ser quien uno es, entero.' },
