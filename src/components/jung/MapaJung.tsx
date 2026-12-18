@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   Atom, Contrast, Earth, Footprints, Map as MapaIcono, Network, Pause, Play, SkipBack, SkipForward, Sparkles, Sun,
-  VenetianMask, Waves, Moon, Compass,
+  VenetianMask, Moon, Compass,
 } from 'lucide-react';
 import '@fontsource/cinzel/400.css';
 import '@fontsource/cinzel/700.css';
@@ -12,8 +12,8 @@ import '@fontsource/josefin-sans/400-italic.css';
 import { cn } from '../../utils/cn';
 import { BotonOscuro, BotonLibre } from '../conciencia/botones';
 import {
-  ANILLOS, CONEXIONES, NIVEL, NIVELES, NODOS, PADRE, POS_JERARQUIA, POS_MAPA, RECORRIDOS, TIPOS,
-  type IdAnillo, type IdNodo, type Nodo,
+  ANILLOS, CONEXIONES, NIVELES, NODOS, PADRE, POS_JERARQUIA, POS_MAPA, RECORRIDOS, TIPOS,
+  type IdNodo, type Nodo,
 } from './contenido';
 
 // ============================================================================
@@ -26,44 +26,52 @@ import {
 // diseño original de Jung.»
 //
 // One drawing, four ways to read it (the tabs):
-//  · «El mapa»: a human head in profile, looking left at the outer world (12:38, Eugenio: «una esfera con una nariz
-//    y un ojo de perfil… la persona como lo que el mundo exterior ve… el resto de mecanismos ordenados de izquierda a
-//    derecha… hasta el mundo interior, que está a la derecha del todo»). Inside, nested spheres — the shape of Jung's
-//    mandalas and of Jacobi's diagram — each shifted right of the one that holds it, so depth reads left to right;
-//    behind the head, the starry inner world. Hover or tap a figure, a sphere or a line: the panel explains it and
-//    its lines light up and flow.
-//  · «Quién supervisa»: the same figures glide into a tree — who orders whom (`PADRE`), in four levels.
+//  · «El mapa»: a human head in profile looking left at the outer world, which is a big circle of its own. Inside the
+//    head, nested spheres, each shifted right of the one that holds it, so depth reads left to right. Each figure IS
+//    its sphere — the face is the persona, consciousness is the ego, the two halves of the personal unconscious are
+//    the shadow and the complexes, the threshold is anima and animus, the collective unconscious holds the
+//    archetypes, and the golden core is the Ser (Jung's Self). All the names sit on one horizontal line. The inner
+//    world is no figure: it is everything inside the head. (12:38 and 13:29, Eugenio; see contenido.ts.)
+//    Hover or tap a sphere, a name or a line: the panel explains it and its lines light up and flow.
+//  · «Quién supervisa»: the names glide into a tree — who orders whom (`PADRE`), in four levels.
 //  · «Hacia fuera» / «Hacia dentro»: two animated walks, how the psyche goes out to the world and the way of
 //    individuation inwards.
-// Content in components/jung/contenido.ts. The page of the project (`config.aplicacion` = 'mapa-jung', migration
-// 0282, `conciencia/mapa-de-jung`), under the site bar like the other consciousness pages.
+// Content in contenido.ts. The page of the project (`config.aplicacion` = 'mapa-jung', migration 0282,
+// `conciencia/mapa-de-jung`), under the site bar like the other consciousness pages.
 
 type Modo = 'mapa' | 'jerarquia' | 'fuera' | 'dentro';
-type Foco = { tipo: 'nodo'; id: IdNodo } | { tipo: 'arista'; i: number } | { tipo: 'anillo'; id: IdAnillo } | null;
+type Foco = { tipo: 'nodo'; id: IdNodo } | { tipo: 'arista'; i: number } | null;
 
 const SERIF = { fontFamily: '"Cinzel", Georgia, serif' };
 const PASO_MS = 6000;
-const R_NODO = 30;
 
+/** Each figure's colour: its sphere, its name and its lines. */
 const COLOR: Record<IdNodo, string> = {
-  exterior: '#fbbf24', persona: '#e2e8f0', ego: '#fcd34d', sombra: '#a78bfa', complejos: '#f0abfc',
-  anima: '#f9a8d4', arquetipos: '#818cf8', self: '#fde68a', interior: '#67e8f9',
+  exterior: '#fbbf24', persona: '#2dd4bf', ego: '#fcd34d', sombra: '#a78bfa', complejos: '#f0abfc',
+  anima: '#f9a8d4', arquetipos: '#818cf8', self: '#fde68a',
+};
+/** How strongly each sphere is filled (the deep ones darker, as night). */
+const RELLENO: Record<IdNodo, { c: string; o: number }> = {
+  exterior: { c: '#fbbf24', o: 0.16 },
+  persona: { c: '#14b8a6', o: 0.2 },
+  ego: { c: '#fbbf24', o: 0.14 },
+  sombra: { c: '#6d28d9', o: 0.3 },
+  complejos: { c: '#a21caf', o: 0.24 },
+  anima: { c: '#db2777', o: 0.2 },
+  arquetipos: { c: '#1e1b4b', o: 0.85 },
+  self: { c: '#fbbf24', o: 0.2 },
 };
 const ICONO: Record<IdNodo, typeof Sun> = {
   exterior: Earth, persona: VenetianMask, ego: Sun, sombra: Moon, complejos: Atom, anima: Contrast,
-  arquetipos: Sparkles, self: Sun, interior: Waves,
+  arquetipos: Sparkles, self: Sun,
 };
-const COLOR_ANILLO: Record<IdAnillo, { c: string; o: number }> = {
-  persona: { c: '#e2e8f0', o: 0.13 },
-  consciencia: { c: '#fbbf24', o: 0.1 },
-  personal: { c: '#8b5cf6', o: 0.16 },
-  umbral: { c: '#f472b6', o: 0.13 },
-  colectivo: { c: '#1e1b4b', o: 0.75 },
+/** Names too wide for their band, on two lines. */
+const LINEAS: Partial<Record<IdNodo, string[]>> = { anima: ['Ánima', 'y ánimus'], exterior: ['Mundo', 'exterior'] };
+/** The line under each name: the sphere it is. */
+const SUB: Record<IdNodo, string> = {
+  exterior: '', persona: 'la cara', ego: 'la consciencia', sombra: 'inconsciente personal', complejos: 'inconsciente personal',
+  anima: 'el umbral', arquetipos: 'inconsciente colectivo', self: 'el Self de Jung',
 };
-const ARQUETIPOS = [
-  { n: 'Gran Madre', a: 150 }, { n: 'Héroe', a: -160 }, { n: 'Viejo Sabio', a: -70 },
-  { n: 'Embaucador', a: -25 }, { n: 'Niño', a: 40 }, { n: 'Padre', a: 95 },
-];
 
 const nodoPorId = Object.fromEntries(NODOS.map(n => [n.id, n])) as Record<IdNodo, Nodo>;
 const anilloPorId = Object.fromEntries(ANILLOS.map(a => [a.id, a]));
@@ -71,36 +79,55 @@ const HIJOS: Partial<Record<IdNodo, IdNodo[]>> = {};
 for (const [h, p] of Object.entries(PADRE) as [IdNodo, IdNodo][]) (HIJOS[p] ||= []).push(h);
 const esJerarquia = (i: number) => PADRE[CONEXIONES[i].a] === CONEXIONES[i].de || PADRE[CONEXIONES[i].de] === CONEXIONES[i].a;
 
+// The geometry of the head and its spheres (contenido.ts ANILLOS holds the circles).
+const A = (id: string) => anilloPorId[id];
+const CAB = A('persona'), CON = A('consciencia'), PER = A('personal'), UMB = A('umbral'), COL = A('colectivo');
 /** The head in profile: the persona's sphere with a nose, looking left. */
-const CABEZA = 'M86,430 A420,420 0 1 1 87,575 C52,568 22,558 20,546 C20,532 46,482 86,430 Z';
-const SELF_X = 748;
-/** A fixed starfield (the same on every visit): the inner world behind the head, and the deep of the collective. */
+const CABEZA = (() => {
+  const x = (y: number) => CAB.cx - Math.sqrt(CAB.r * CAB.r - (y - 500) ** 2);
+  const a = x(430), b = x(575), punta = x(500) - 66;
+  return `M${f(a)},430 A${CAB.r},${CAB.r} 0 1 1 ${f(b)},575 C${f(b - 36)},568 ${f(punta + 4)},558 ${f(punta)},546 C${f(punta)},532 ${f(a - 40)},482 ${f(a)},430 Z`;
+})();
+const SER = { cx: 862, r: 86 };
+const EXT = { cx: -110, r: 122 };
+/** A fixed starfield (the same on every visit), in the deep of the collective unconscious. */
 const ESTRELLAS = (() => {
   let s = 7;
   const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
   const out: { x: number; y: number; r: number; d: number }[] = [];
-  while (out.length < 170) {
-    const x = 560 + r() * 640, y = -30 + r() * 1050;
-    const fuera = Math.hypot(x - 500, y - 500) > 445;
-    const hondo = Math.hypot(x - 690, y - 500) < 172 && Math.hypot(x - SELF_X, y - 500) > 70;
-    if (!fuera && !hondo) continue;
-    out.push({ x, y, r: 0.6 + r() * 1.6, d: r() * 6 });
+  while (out.length < 70) {
+    const x = COL.cx - COL.r + r() * 2 * COL.r, y = 500 - COL.r + r() * 2 * COL.r;
+    if (Math.hypot(x - COL.cx, y - 500) > COL.r - 8 || Math.hypot(x - SER.cx, y - 500) < SER.r + 10) continue;
+    if (Math.abs(y - 500) < 46 && x < SER.cx) continue; // keep the line of names clear
+    out.push({ x, y, r: 0.6 + r() * 1.5, d: r() * 6 });
   }
   return out;
 })();
+const ARQUETIPOS = [
+  { n: 'Gran Madre', a: -125 }, { n: 'Héroe', a: -90 }, { n: 'Viejo Sabio', a: -55 },
+  { n: 'Embaucador', a: 55 }, { n: 'Niño', a: 90 }, { n: 'Padre', a: 125 },
+];
 
-const f = (n: number) => Math.round(n * 10) / 10;
-/** An arc to write on: clockwise above (reads left to right on top), counter-clockwise below (upright on the bottom). */
+function f(n: number) { return Math.round(n * 10) / 10; }
+/** An arc to write on, counter-clockwise when it runs backwards (upright along a bottom). */
 const arco = (cx: number, r: number, a0: number, a1: number) => {
   const p = (a: number) => [cx + r * Math.cos((a * Math.PI) / 180), 500 + r * Math.sin((a * Math.PI) / 180)];
   const [x0, y0] = p(a0), [x1, y1] = p(a1);
   return `M${f(x0)},${f(y0)} A${r},${r} 0 ${Math.abs(a1 - a0) > 180 ? 1 : 0} ${a1 > a0 ? 1 : 0} ${f(x1)},${f(y1)}`;
 };
-/** Where each sphere writes its name: along its top, stacked one under the other. */
-const ARCO_NOMBRE: Record<IdAnillo, [number, number]> = {
-  persona: [-118, -62], consciencia: [-118, -62], personal: [-118, -62], umbral: [-116, -64], colectivo: [-108, -16],
-};
 const circulo = (cx: number, r: number) => `M${cx - r},500 a${r},${r} 0 1 0 ${2 * r},0 a${r},${r} 0 1 0 ${-2 * r},0 Z`;
+/** The path of each figure's sphere (the shadow and the complexes share one, cut in two by the line of names). */
+const ESFERA: Record<IdNodo, { d: string; clip?: string }> = {
+  exterior: { d: circulo(EXT.cx, EXT.r) },
+  persona: { d: CABEZA },
+  ego: { d: circulo(CON.cx, CON.r) },
+  sombra: { d: circulo(PER.cx, PER.r), clip: 'url(#jg-arriba)' },
+  complejos: { d: circulo(PER.cx, PER.r), clip: 'url(#jg-abajo)' },
+  anima: { d: circulo(UMB.cx, UMB.r) },
+  arquetipos: { d: circulo(COL.cx, COL.r) },
+  self: { d: circulo(SER.cx, SER.r) },
+};
+const ORDEN_ESFERAS: IdNodo[] = ['exterior', 'persona', 'ego', 'sombra', 'complejos', 'anima', 'arquetipos', 'self'];
 
 export default function MapaJung({ inicio = 'https://luzhumanidad.com' }: { inicio?: string; pagina?: { id: string; config?: any } | null }) {
   const [modo, setModo] = useState<Modo>('mapa');
@@ -110,7 +137,7 @@ export default function MapaJung({ inicio = 'https://luzhumanidad.com' }: { inic
   const [reproduciendo, setReproduciendo] = useState(false);
   const [t, setT] = useState(0); // 0 = map, 1 = hierarchy
   const tRef = useRef(0);
-  // On a phone the drawing is a third of its size: bigger names, and no small writing.
+  // On a phone the drawing is a quarter of its size: bigger names, and no small writing.
   const [compacta, setCompacta] = useState(() => typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 640px)').matches);
   useEffect(() => {
     const mq = window.matchMedia?.('(max-width: 640px)');
@@ -120,7 +147,7 @@ export default function MapaJung({ inicio = 'https://luzhumanidad.com' }: { inic
     return () => mq.removeEventListener?.('change', cambio);
   }, []);
 
-  // The figures glide between the map and the tree.
+  // The names glide between the map and the tree.
   useEffect(() => {
     const destino = modo === 'jerarquia' ? 1 : 0;
     const desde = tRef.current;
@@ -172,18 +199,21 @@ export default function MapaJung({ inicio = 'https://luzhumanidad.com' }: { inic
       CONEXIONES.forEach((c, i) => { if (c.de === foco.id || c.a === foco.id) { a.add(i); n.add(c.de); n.add(c.a); } });
     } else if (foco?.tipo === 'arista') {
       a.add(foco.i); n.add(CONEXIONES[foco.i].de); n.add(CONEXIONES[foco.i].a);
-    } else if (foco?.tipo === 'anillo') {
-      NODOS.forEach(x => { if (x.dentroDe === foco.id) n.add(x.id); });
     }
     return { nodosVivos: n, aristasVivas: a };
   }, [foco, recorrido, paso]);
-  const hayFoco = nodosVivos.size > 0 || aristasVivas.size > 0 || foco?.tipo === 'anillo';
+  const hayFoco = nodosVivos.size > 0 || aristasVivas.size > 0;
+  const principal = foco?.tipo === 'nodo' ? foco.id : recorrido ? recorrido.pasos[paso].nodos[0] : null;
 
   const entrar = (x: Foco) => setHover(x);
   const salir = () => setHover(null);
   const tocar = (x: Foco) => setFijado(prev => (JSON.stringify(prev) === JSON.stringify(x) ? null : x));
+  const eventos = (id: IdNodo) => ({
+    onMouseEnter: () => entrar({ tipo: 'nodo', id }), onMouseLeave: salir,
+    onClick: (e: React.MouseEvent) => { e.stopPropagation(); tocar({ tipo: 'nodo', id }); },
+  });
 
-  // An edge: a curve between two figures, trimmed to their circles, bent less as the tree forms.
+  // An edge: a curve between two names, trimmed so it does not cross them, bent less as the tree forms.
   const geometria = (i: number) => {
     const c = CONEXIONES[i];
     const p0 = pos(c.de), p1 = pos(c.a);
@@ -194,8 +224,8 @@ export default function MapaJung({ inicio = 'https://luzhumanidad.com' }: { inic
       const d = Math.hypot(hacia.x - p.x, hacia.y - p.y) || 1;
       return { x: p.x + ((hacia.x - p.x) / d) * r, y: p.y + ((hacia.y - p.y) / d) * r };
     };
-    const rDe = c.de === 'self' ? 50 : R_NODO + 8, rA = c.a === 'self' ? 50 : R_NODO + 10;
-    const a = recorta(p0, { x: cx, y: cy }, rDe), b = recorta(p1, { x: cx, y: cy }, rA);
+    const r = (id: IdNodo) => (t > 0.5 ? 52 : id === 'self' ? 60 : id === 'exterior' ? 70 : 40);
+    const a = recorta(p0, { x: cx, y: cy }, r(c.de)), b = recorta(p1, { x: cx, y: cy }, r(c.a) + 4);
     return {
       d: `M${f(a.x)},${f(a.y)} Q${f(cx)},${f(cy)} ${f(b.x)},${f(b.y)}`,
       mx: 0.25 * a.x + 0.5 * cx + 0.25 * b.x, my: 0.25 * a.y + 0.5 * cy + 0.25 * b.y,
@@ -203,7 +233,7 @@ export default function MapaJung({ inicio = 'https://luzhumanidad.com' }: { inic
   };
 
   const enlace = (ruta: string) => `${inicio === '/' ? '' : inicio}${ruta}`;
-  const pasoActual = recorrido?.pasos[paso];
+  const tam = compacta ? 30 : 19;
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100" style={{ fontFamily: '"Josefin Sans", ui-sans-serif, system-ui, sans-serif' }}>
@@ -230,108 +260,96 @@ export default function MapaJung({ inicio = 'https://luzhumanidad.com' }: { inic
       </header>
 
       <main className="mx-auto grid max-w-[1600px] gap-4 px-2 py-3 sm:px-4 lg:grid-cols-[minmax(0,1fr)_380px]">
-        <section className="relative overflow-hidden rounded-3xl border border-white/10 bg-[radial-gradient(ellipse_at_top,rgba(251,191,36,0.10),transparent_55%),radial-gradient(ellipse_at_bottom,rgba(49,46,129,0.55),transparent_65%)]">
-          <svg viewBox={compacta && modo !== 'jerarquia' ? '-290 40 1540 900' : '-245 -30 1450 1050'} className="mx-auto block h-auto w-full lg:max-h-[calc(100vh-120px)]"
-            role="img" aria-label="Mapa de la psique según Jung: persona, ego, sombra, complejos, ánima y ánimus, arquetipos y Self"
+        <section className="relative overflow-hidden rounded-3xl border border-white/10 bg-[radial-gradient(ellipse_at_left,rgba(251,191,36,0.12),transparent_55%),radial-gradient(ellipse_at_right,rgba(49,46,129,0.5),transparent_65%)]">
+          <svg viewBox="-250 -40 1400 1080" className="mx-auto block h-auto w-full lg:max-h-[calc(100vh-120px)]"
+            role="img" aria-label="Mapa de la psique según Jung: una cabeza de perfil que mira al mundo exterior; dentro, de fuera a dentro, persona, ego, sombra y complejos, ánima y ánimus, arquetipos y el Ser"
             onClick={() => setFijado(null)}>
             <defs>
-              <radialGradient id="jg-dia" cx="0%" cy="50%" r="70%">
-                <stop offset="0" stopColor="#fde68a" stopOpacity="0.35" /><stop offset="1" stopColor="#fde68a" stopOpacity="0" />
-              </radialGradient>
+              <clipPath id="jg-arriba"><rect x="-300" y="-100" width="1600" height="600" /></clipPath>
+              <clipPath id="jg-abajo"><rect x="-300" y="500" width="1600" height="600" /></clipPath>
               <linearGradient id="jg-luz" x1="0" y1="0" x2="1" y2="0">
                 <stop offset="0" stopColor="#ffffff" stopOpacity="0.10" />
                 <stop offset="0.45" stopColor="#ffffff" stopOpacity="0" />
-                <stop offset="0.55" stopColor="#020617" stopOpacity="0" />
-                <stop offset="1" stopColor="#020617" stopOpacity="0.55" />
+                <stop offset="0.6" stopColor="#020617" stopOpacity="0" />
+                <stop offset="1" stopColor="#020617" stopOpacity="0.45" />
               </linearGradient>
+              <radialGradient id="jg-mundo" cx="35%" cy="35%" r="75%">
+                <stop offset="0" stopColor="#fde68a" stopOpacity="0.55" /><stop offset="1" stopColor="#f59e0b" stopOpacity="0.08" />
+              </radialGradient>
               <radialGradient id="jg-nucleo">
-                <stop offset="0" stopColor="#fef3c7" stopOpacity="0.95" /><stop offset="0.35" stopColor="#fbbf24" stopOpacity="0.45" />
+                <stop offset="0" stopColor="#fef3c7" stopOpacity="0.9" /><stop offset="0.45" stopColor="#fbbf24" stopOpacity="0.35" />
                 <stop offset="1" stopColor="#fbbf24" stopOpacity="0" />
               </radialGradient>
-              {NODOS.map(n => (
-                <radialGradient key={n.id} id={`jg-h-${n.id}`}>
-                  <stop offset="0" stopColor={COLOR[n.id]} stopOpacity="0.55" /><stop offset="1" stopColor={COLOR[n.id]} stopOpacity="0" />
-                </radialGradient>
-              ))}
               {Object.entries(TIPOS).map(([k, v]) => (
                 <marker key={k} id={`jg-p-${k}`} viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
                   <path d="M0,0 L10,5 L0,10 Z" fill={v.color} />
                 </marker>
               ))}
-              {ANILLOS.map(a => (
-                <path key={a.id} id={`jg-arco-${a.id}`} d={arco(a.cx, a.r - 20, ...ARCO_NOMBRE[a.id])} />
-              ))}
-              <path id="jg-arco-self" d={arco(500, 500, 78, 18)} />
+              <path id="jg-arco-ser" d={arco(CAB.cx, CAB.r + 82, 78, 18)} />
             </defs>
 
-            {/* The two worlds: daylight on the left, the starry inner world behind the head */}
-            <g style={{ opacity: 1 - t * 0.7 }}>
-              <ellipse cx="-245" cy="500" rx="330" ry="620" fill="url(#jg-dia)" />
-              {Array.from({ length: 9 }, (_, k) => 120 + 15 * k).filter(g => Math.abs(g - 180) > 22).map(g => {
+            {/* The spheres: the outer world apart, then the head and everything inside it */}
+            <g style={{ opacity: 1 - t * 0.9, pointerEvents: t > 0.5 ? 'none' : undefined }}>
+              {/* rays of the outer world, away from the face */}
+              {Array.from({ length: 16 }, (_, k) => k * 22.5).filter(g => g > 40 && g < 320).map(g => {
                 const a = (g * Math.PI) / 180;
-                return <path key={g} d={`M${f(500 + 478 * Math.cos(a))},${f(500 + 478 * Math.sin(a))} L${f(500 + 555 * Math.cos(a))},${f(500 + 555 * Math.sin(a))}`}
-                  stroke="#fde68a" strokeOpacity="0.2" strokeWidth="2.5" strokeLinecap="round" />;
+                return <path key={g} d={`M${f(EXT.cx + (EXT.r + 14) * Math.cos(a))},${f(500 + (EXT.r + 14) * Math.sin(a))} L${f(EXT.cx + (EXT.r + 46) * Math.cos(a))},${f(500 + (EXT.r + 46) * Math.sin(a))}`}
+                  stroke="#fde68a" strokeOpacity="0.35" strokeWidth="3" strokeLinecap="round" />;
               })}
-              {ESTRELLAS.map((s, k) => (
-                <circle key={k} cx={f(s.x)} cy={f(s.y)} r={f(s.r)} fill="#e0e7ff" className="jg-titila" style={{ animationDelay: `${f(s.d)}s` }} />
-              ))}
-            </g>
-
-            {/* The spheres */}
-            <g style={{ opacity: 1 - t * 0.92, pointerEvents: t > 0.5 ? 'none' : undefined }}>
-              {ANILLOS.map(a => {
-                const vivo = foco?.tipo === 'anillo' && foco.id === a.id;
-                return (
-                  <path key={a.id} d={a.id === 'persona' ? CABEZA : circulo(a.cx, a.r)}
-                    fill={COLOR_ANILLO[a.id].c} fillOpacity={vivo ? COLOR_ANILLO[a.id].o + 0.18 : COLOR_ANILLO[a.id].o}
-                    stroke={COLOR_ANILLO[a.id].c} strokeOpacity={vivo ? 0.7 : 0.18} strokeWidth={vivo ? 2 : 1}
-                    className="cursor-pointer transition-[fill-opacity,stroke-opacity] duration-300"
-                    onMouseEnter={() => entrar({ tipo: 'anillo', id: a.id })} onMouseLeave={salir}
-                    onClick={e => { e.stopPropagation(); tocar({ tipo: 'anillo', id: a.id }); }} />
-                );
-              })}
-              <path d={CABEZA} fill="url(#jg-luz)" pointerEvents="none" />
-              <path d={CABEZA} fill="none" stroke="#e2e8f0" strokeOpacity="0.5" strokeWidth="2.5" pointerEvents="none" />
-              {/* the face: what the outer world sees */}
-              <g pointerEvents="none" fill="none" strokeLinecap="round">
-                <path d="M118,384 Q150,368 188,380" stroke="#e2e8f0" strokeOpacity="0.55" strokeWidth="4" />
-                <path d="M120,416 Q150,396 182,414 Q150,432 120,416 Z" fill="#f8fafc" fillOpacity="0.9" stroke="#e2e8f0" strokeWidth="2" />
-                <circle cx="137" cy="415" r="8" fill="#1e293b" />
-                <circle cx="134" cy="412" r="2.4" fill="#ffffff" />
-                <path d="M100,640 Q118,648 138,642" stroke="#e2e8f0" strokeOpacity="0.5" strokeWidth="3.5" />
-              </g>
-              {/* the threshold of consciousness */}
-              <circle cx="590" cy="500" r="300" fill="none" stroke="#fde68a" strokeOpacity="0.35" strokeWidth="1.5" strokeDasharray="2 6" pointerEvents="none" />
-              {/* the Self is also the whole circle */}
-              <circle cx="500" cy="500" r="490" fill="none" stroke="#fde68a" strokeOpacity="0.4" strokeWidth="1.2" strokeDasharray="1 10" strokeLinecap="round"
+              {/* the Ser is also the whole circle */}
+              <circle cx={CAB.cx} cy="500" r={CAB.r + 68} fill="none" stroke="#fde68a" strokeOpacity="0.4" strokeWidth="1.2" strokeDasharray="1 10" strokeLinecap="round"
                 className="jg-gira-lento" pointerEvents="none" />
-              <circle cx={SELF_X} cy="500" r="62" fill="url(#jg-nucleo)" className="jg-latido" pointerEvents="none" />
-              {!compacta && ANILLOS.map(a => (
-                <text key={a.id} fontSize={a.id === 'colectivo' ? 11 : 13.5} letterSpacing={a.id === 'colectivo' ? 2 : 3.5} fill={COLOR_ANILLO[a.id].c === '#1e1b4b' ? '#a5b4fc' : COLOR_ANILLO[a.id].c}
-                  fillOpacity="0.75" style={SERIF} pointerEvents="none">
-                  <textPath href={`#jg-arco-${a.id}`} startOffset="50%" textAnchor="middle">{a.nombre.toUpperCase()}</textPath>
-                </text>
-              ))}
-              {!compacta && <text fontSize="13" letterSpacing="3" fill="#fde68a" fillOpacity="0.6" style={SERIF} pointerEvents="none">
-                <textPath href="#jg-arco-self" startOffset="50%" textAnchor="middle">EL SELF: LO MÁS HONDO Y TAMBIÉN EL CÍRCULO ENTERO</textPath>
-              </text>}
-              {/* the archetypes, a constellation in the deep */}
-              {ARQUETIPOS.map(({ n, a }) => {
-                const x = 690 + 125 * Math.cos((a * Math.PI) / 180), y = 500 + 125 * Math.sin((a * Math.PI) / 180);
-                const vivo = nodosVivos.has('arquetipos');
+              {ORDEN_ESFERAS.map(id => {
+                // The sphere in focus glows; the ones it connects with only light their edge; the rest dim.
+                const vivo = nodosVivos.has(id), centro = principal === id || (foco?.tipo === 'arista' && vivo);
+                const e = ESFERA[id], r = RELLENO[id];
+                const relleno = id === 'exterior' ? 'url(#jg-mundo)' : r.c;
                 return (
-                  <g key={n} pointerEvents="none" style={{ opacity: hayFoco && !vivo ? 0.25 : 1 }} className="transition-opacity duration-300">
-                    <path d={`M${f(x)},${f(y - 6)} L${f(x + 1.6)},${f(y - 1.6)} L${f(x + 6)},${f(y)} L${f(x + 1.6)},${f(y + 1.6)} L${f(x)},${f(y + 6)} L${f(x - 1.6)},${f(y + 1.6)} L${f(x - 6)},${f(y)} L${f(x - 1.6)},${f(y - 1.6)} Z`}
-                      fill="#c7d2fe" className="jg-titila" style={{ animationDelay: `${a / 90}s` }} />
-                    {!compacta && <text x={f(x)} y={f(y + 18)} textAnchor="middle" fontSize="11" fill="#c7d2fe" fillOpacity={vivo ? 0.95 : 0.5}>{n}</text>}
+                  <g key={id} clipPath={e.clip}>
+                    <path d={e.d} fill={relleno} fillOpacity={id === 'exterior' ? (hayFoco && !vivo ? 0.6 : 1) : centro ? Math.min(1, r.o + 0.18) : hayFoco && !vivo ? r.o * 0.6 : r.o}
+                      stroke={COLOR[id]} strokeOpacity={centro ? 0.95 : vivo ? 0.7 : id === 'persona' ? 0.55 : 0.25} strokeWidth={centro ? 3 : vivo ? 2.2 : 1.5}
+                      className="cursor-pointer transition-[fill-opacity,stroke-opacity] duration-300"
+                      style={centro ? { filter: `drop-shadow(0 0 14px ${COLOR[id]})` } : undefined} {...eventos(id)} />
+                    {id === 'persona' && <path d={CABEZA} fill="url(#jg-luz)" pointerEvents="none" />}
                   </g>
                 );
               })}
+              {/* the line that cuts the personal unconscious in shadow (above) and complexes (below) */}
+              <path d={`M${PER.cx - PER.r},500 L${UMB.cx - UMB.r},500`} stroke="#e9d5ff" strokeOpacity="0.35" strokeDasharray="3 6" pointerEvents="none" />
+              {/* the face: what the outer world sees */}
+              <g pointerEvents="none" fill="none" strokeLinecap="round">
+                <path d="M152,384 Q186,368 226,380" stroke="#ccfbf1" strokeOpacity="0.6" strokeWidth="4" />
+                <path d="M154,416 Q186,396 220,414 Q186,432 154,416 Z" fill="#f8fafc" fillOpacity="0.92" stroke="#ccfbf1" strokeWidth="2" />
+                <circle cx="172" cy="415" r="8" fill="#134e4a" />
+                <circle cx="169" cy="412" r="2.4" fill="#ffffff" />
+                <path d="M140,650 Q158,658 178,652" stroke="#ccfbf1" strokeOpacity="0.55" strokeWidth="3.5" />
+              </g>
+              {/* the deep: stars and the archetypes' names */}
+              {ESTRELLAS.map((s, k) => (
+                <circle key={k} cx={f(s.x)} cy={f(s.y)} r={f(s.r)} fill="#e0e7ff" className="jg-titila" pointerEvents="none" style={{ animationDelay: `${f(s.d)}s` }} />
+              ))}
+              {ARQUETIPOS.map(({ n, a }) => {
+                const x = COL.cx + 140 * Math.cos((a * Math.PI) / 180), y = 500 + 140 * Math.sin((a * Math.PI) / 180);
+                const vivo = nodosVivos.has('arquetipos');
+                return (
+                  <g key={n} pointerEvents="none" style={{ opacity: hayFoco && !vivo ? 0.3 : 1 }} className="transition-opacity duration-300">
+                    <path d={`M${f(x)},${f(y - 6)} L${f(x + 1.6)},${f(y - 1.6)} L${f(x + 6)},${f(y)} L${f(x + 1.6)},${f(y + 1.6)} L${f(x)},${f(y + 6)} L${f(x - 1.6)},${f(y + 1.6)} L${f(x - 6)},${f(y)} L${f(x - 1.6)},${f(y - 1.6)} Z`}
+                      fill="#c7d2fe" className="jg-titila" style={{ animationDelay: `${a / 90}s` }} />
+                    {!compacta && <text x={f(x)} y={f(y + 18)} textAnchor="middle" fontSize="11" fill="#c7d2fe" fillOpacity={vivo ? 0.95 : 0.55}>{n}</text>}
+                  </g>
+                );
+              })}
+              {/* the Ser: a golden core with a turning mandala */}
+              <circle cx={SER.cx} cy="500" r={SER.r + 30} fill="url(#jg-nucleo)" className="jg-latido" pointerEvents="none" />
+              <g transform={`translate(${SER.cx},500) scale(1.5)`} pointerEvents="none" opacity="0.5"><Mandala /></g>
+              {!compacta && <text fontSize="13" letterSpacing="3" fill="#fde68a" fillOpacity="0.6" style={SERIF} pointerEvents="none">
+                <textPath href="#jg-arco-ser" startOffset="50%" textAnchor="middle">EL SER: LO MÁS HONDO Y TAMBIÉN EL CÍRCULO ENTERO</textPath>
+              </text>}
             </g>
 
             {/* Levels of the tree */}
             {t > 0.02 && !compacta && [1, 2, 3, 4].map(nv => (
-              <text key={nv} x="-230" y={[0, 40, 300, 590, 880][nv] + 5} textAnchor="start" fontSize="13" letterSpacing="3" fill="#94a3b8" fillOpacity={t * 0.9} style={SERIF}>
+              <text key={nv} x="-235" y={[0, 40, 300, 590, 880][nv] + 5} textAnchor="start" fontSize="13" letterSpacing="3" fill="#94a3b8" fillOpacity={t * 0.9} style={SERIF}>
                 {nv}. {NIVELES[nv].toUpperCase()}
               </text>
             ))}
@@ -341,14 +359,14 @@ export default function MapaJung({ inicio = 'https://luzhumanidad.com' }: { inic
               {CONEXIONES.map((c, i) => {
                 const g = geometria(i), tipo = TIPOS[c.tipo];
                 const viva = aristasVivas.has(i);
-                const base = modo === 'jerarquia' ? (esJerarquia(i) ? 0.75 : 0.08) : recorrido ? 0.12 : 0.26;
-                const op = viva ? 1 : hayFoco ? Math.min(base, 0.1) : base;
+                const base = modo === 'jerarquia' ? (esJerarquia(i) ? 0.75 : 0.08) : recorrido ? 0.1 : 0.22;
+                const op = viva ? 1 : hayFoco ? Math.min(base, 0.08) : base;
                 return (
                   <g key={i}>
-                    <path d={g.d} fill="none" stroke={tipo.color} strokeOpacity={op} strokeWidth={viva ? 3 : 1.6}
+                    <path d={g.d} fill="none" stroke={tipo.color} strokeOpacity={op} strokeWidth={viva ? 3.2 : 1.6}
                       strokeDasharray={viva ? '10 12' : tipo.guion} className={cn('transition-[stroke-opacity] duration-300', viva && 'jg-flujo')}
                       markerEnd={`url(#jg-p-${c.tipo})`} pointerEvents="none" />
-                    <path d={g.d} fill="none" stroke="transparent" strokeWidth="18" className="cursor-pointer"
+                    <path d={g.d} fill="none" stroke="transparent" strokeWidth="16" className="cursor-pointer"
                       onMouseEnter={() => entrar({ tipo: 'arista', i })} onMouseLeave={salir}
                       onClick={e => { e.stopPropagation(); tocar({ tipo: 'arista', i }); }} />
                   </g>
@@ -356,31 +374,33 @@ export default function MapaJung({ inicio = 'https://luzhumanidad.com' }: { inic
               })}
             </g>
 
-            {/* The figures */}
+            {/* The names, all on one line in the map; in the tree, each in its own label */}
             {NODOS.map(n => {
               const p = pos(n.id), Icono = ICONO[n.id];
               const vivo = nodosVivos.has(n.id);
-              const apagado = hayFoco && !vivo;
-              const principal = (foco?.tipo === 'nodo' && foco.id === n.id) || (recorrido && pasoActual?.nodos[0] === n.id);
+              const lineas = LINEAS[n.id] || [n.nombre];
+              const alto = (lineas.length - 1) * (tam + 3);
+              const ancho = Math.max(...lineas.map(l => l.length)) * tam * 0.72 + 56;
               return (
                 <g key={n.id} transform={`translate(${f(p.x)},${f(p.y)})`} role="button" tabIndex={0} aria-label={n.nombre}
-                  className="cursor-pointer outline-none transition-opacity duration-300" style={{ opacity: apagado ? 0.28 : 1 }}
-                  onMouseEnter={() => entrar({ tipo: 'nodo', id: n.id })} onMouseLeave={salir}
+                  className="cursor-pointer outline-none transition-opacity duration-300" style={{ opacity: hayFoco && !vivo ? 0.3 : 1 }}
+                  {...eventos(n.id)}
                   onFocus={() => entrar({ tipo: 'nodo', id: n.id })} onBlur={salir}
-                  onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tocar({ tipo: 'nodo', id: n.id }); } }}
-                  onClick={e => { e.stopPropagation(); tocar({ tipo: 'nodo', id: n.id }); }}>
-                  <circle r={principal ? 70 : 52} fill={`url(#jg-h-${n.id})`} className={cn('transition-all duration-500', vivo && 'jg-latido')} />
-                  {n.id === 'self' ? <Mandala /> : (
-                    <>
-                      <circle r={R_NODO} fill="#020617" fillOpacity="0.85" stroke={COLOR[n.id]} strokeWidth={vivo ? 2.5 : 1.5} />
-                      <Icono x={-15} y={-15} width={30} height={30} color={COLOR[n.id]} strokeWidth={1.6} />
-                    </>
+                  onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tocar({ tipo: 'nodo', id: n.id }); } }}>
+                  {/* the tree's label (a rounded box, not a circle), fading in as the spheres fade out */}
+                  {t > 0.02 && (
+                    <rect x={-ancho / 2} y={-46 - alto / 2} width={ancho} height={84 + alto} rx="22" fill="#0f172a" fillOpacity={0.92 * t}
+                      stroke={COLOR[n.id]} strokeOpacity={(vivo ? 0.9 : 0.5) * t} strokeWidth={vivo ? 2.5 : 1.5} />
                   )}
-                  <text y={(n.id === 'self' ? 74 : 52) + (compacta ? 12 : 0)} textAnchor="middle" fontSize={compacta ? 31 : 19} fontWeight="700" fill="#f8fafc" style={SERIF}
-                    paintOrder="stroke" stroke="#020617" strokeWidth="5" strokeOpacity="0.85">{n.nombre}</text>
-                  {n.alias && !compacta && (
-                    <text y={n.id === 'self' ? 93 : 70} textAnchor="middle" fontSize="13" fontStyle="italic" fill={COLOR[n.id]}
-                      paintOrder="stroke" stroke="#020617" strokeWidth="4" strokeOpacity="0.85">{n.alias}</text>
+                  {principal === n.id && <circle r="64" fill={COLOR[n.id]} fillOpacity="0.12" className="jg-latido" />}
+                  {!compacta && <Icono x={-12} y={-40 - alto / 2} width={24} height={24} color={COLOR[n.id]} strokeWidth={1.7} />}
+                  {lineas.map((l, k) => (
+                    <text key={k} y={6 - alto / 2 + k * (tam + 3)} textAnchor="middle" fontSize={tam} fontWeight="700" fill="#f8fafc" style={SERIF}
+                      paintOrder="stroke" stroke="#020617" strokeWidth="5" strokeOpacity="0.8">{l}</text>
+                  ))}
+                  {SUB[n.id] && !compacta && (
+                    <text y={26 + alto / 2} textAnchor="middle" fontSize="12.5" fontStyle="italic" fill={COLOR[n.id]}
+                      paintOrder="stroke" stroke="#020617" strokeWidth="4" strokeOpacity="0.8">{SUB[n.id]}</text>
                   )}
                 </g>
               );
@@ -399,7 +419,7 @@ export default function MapaJung({ inicio = 'https://luzhumanidad.com' }: { inic
             })}
           </svg>
           <p className="pb-3 text-center text-[11px] text-slate-400">
-            {modo === 'jerarquia' ? 'De arriba abajo: quién ordena a quién. Pasa el ratón o toca una figura.' : 'De izquierda a derecha: del mundo exterior al mundo interior. Pasa el ratón o toca una figura, una esfera o una línea.'}
+            {modo === 'jerarquia' ? 'De arriba abajo: quién ordena a quién. Pasa el ratón o toca un nombre.' : 'De izquierda a derecha: del mundo exterior a lo más hondo. Pasa el ratón o toca una esfera, un nombre o una línea.'}
           </p>
         </section>
 
@@ -412,7 +432,6 @@ export default function MapaJung({ inicio = 'https://luzhumanidad.com' }: { inic
               }} detalle={foco} />
           ) : foco?.tipo === 'nodo' ? <PanelNodo id={foco.id} entrar={entrar} salir={salir} tocar={tocar} />
             : foco?.tipo === 'arista' ? <PanelArista i={foco.i} tocar={tocar} />
-            : foco?.tipo === 'anillo' ? <PanelAnillo id={foco.id} tocar={tocar} />
             : <PanelInicio modo={modo} />}
         </aside>
       </main>
@@ -420,7 +439,7 @@ export default function MapaJung({ inicio = 'https://luzhumanidad.com' }: { inic
       <footer className="border-t border-white/10 px-4 py-8 text-center text-xs leading-relaxed text-slate-400">
         <p className="mx-auto max-w-3xl">
           Basado en la psicología analítica de Carl Gustav Jung (1875–1961) y dibujado como sus mandalas y como el esquema de esferas que
-          popularizó Jolande Jacobi. Los textos son nuestros, escritos a partir de sus ideas.
+          popularizó Jolande Jacobi. Lo que Jung llamó Self aquí se llama Ser. Los textos son nuestros, escritos a partir de sus ideas.
         </p>
         <p className="mt-2">
           Otros proyectos de conciencia de Luz &amp; Humanidad:{' '}
@@ -433,7 +452,7 @@ export default function MapaJung({ inicio = 'https://luzhumanidad.com' }: { inic
   );
 }
 
-/** The Self: a turning mandala of gold. */
+/** The Ser: a turning mandala of gold. */
 function Mandala() {
   return (
     <g>
@@ -487,9 +506,10 @@ function PanelNodo({ id, entrar, salir, tocar }: { id: IdNodo; entrar(x: Foco): 
   const padre = PADRE[id], hijos = HIJOS[id] || [];
   const conexiones = CONEXIONES.map((c, i) => ({ c, i })).filter(({ c }) => c.de === id || c.a === id);
   return (
-    <Tarjeta color={COLOR[id]} encima={id === 'self' ? 'En el centro y en todo' : n.dentroDe ? `Dentro de: ${anilloPorId[n.dentroDe].nombre}` : 'Fuera de la psique'}
-      titulo={n.nombre} sub={n.lema}>
+    <Tarjeta color={COLOR[id]} encima={id === 'self' ? 'Lo más hondo, y el todo' : n.dentroDe ? `La esfera: ${anilloPorId[n.dentroDe].nombre}` : 'Fuera de la cabeza'}
+      titulo={n.nombre} sub={n.alias ? `${n.lema} · ${n.alias}` : n.lema}>
       <p>{n.texto}</p>
+      {n.dentroDe && <p className="text-sm text-slate-400">{anilloPorId[n.dentroDe].texto}</p>}
       <p className="rounded-2xl bg-white/5 px-4 py-3 text-sm text-slate-300"><b className="text-slate-100">Por ejemplo: </b>{n.ejemplo}</p>
       {(padre || hijos.length > 0) && (
         <div className="grid gap-3">
@@ -531,34 +551,21 @@ function PanelArista({ i, tocar }: { i: number; tocar(x: Foco): void }) {
   );
 }
 
-function PanelAnillo({ id, tocar }: { id: IdAnillo; tocar(x: Foco): void }) {
-  const a = anilloPorId[id];
-  const dentro = NODOS.filter(n => n.dentroDe === id);
-  const orden = ANILLOS.findIndex(x => x.id === id);
-  return (
-    <Tarjeta color={COLOR_ANILLO[id].c === '#1e1b4b' ? '#a5b4fc' : COLOR_ANILLO[id].c} encima={`Esfera ${orden + 1} de ${ANILLOS.length}, de fuera a dentro`} titulo={a.nombre}>
-      <p>{a.texto}</p>
-      {dentro.length > 0 && <Dato titulo="Aquí viven">{dentro.map(n => <Chip key={n.id} id={n.id} tocar={tocar} />)}</Dato>}
-      {orden > 0 && <p className="text-sm text-slate-400">La contiene: {ANILLOS[orden - 1].nombre}.</p>}
-    </Tarjeta>
-  );
-}
-
 function PanelInicio({ modo }: { modo: Modo }) {
   return (
     <Tarjeta color="#fde68a" encima="Cómo leerlo" titulo={modo === 'jerarquia' ? 'Quién supervisa a quién' : 'Una psique, muchas capas'}
-      sub={modo === 'jerarquia' ? 'El Self lo ordena todo; el ego, solo la consciencia' : 'De la máscara al centro'}>
+      sub={modo === 'jerarquia' ? 'El Ser lo ordena todo; el ego, solo la consciencia' : 'De la cara a lo más hondo'}>
       {modo === 'jerarquia' ? (
-        <p>Las mismas figuras, ordenadas por autoridad. Arriba, el Self. Debajo, sus dos centros: el ego, que dirige la consciencia, y los
-          arquetipos, que dan forma a lo inconsciente. Abajo del todo, los dos mundos que hay que navegar.</p>
+        <p>Las mismas figuras, ordenadas por autoridad. Arriba, el Ser. Debajo, sus dos centros: el ego, que dirige la consciencia, y los
+          arquetipos, que dan forma a lo inconsciente. Abajo del todo, el mundo exterior, al que se sale con la persona.</p>
       ) : (
         <>
-          <p>La cabeza de perfil es un ser humano mirando al <b>mundo exterior</b>, a la izquierda. Lo que el mundo ve de él es su cara: la
-            <b> persona</b>.</p>
-          <p>Hacia dentro, de izquierda a derecha, cada esfera está dentro de la anterior: la <b>consciencia</b> con el ego, el
-            <b> inconsciente personal</b> con la sombra y los complejos, el umbral del <b>ánima y el ánimus</b>, el <b>inconsciente
-            colectivo</b> con los arquetipos y, en lo más hondo, el <b>Self</b>. Detrás, a la derecha del todo, el cielo del
-            <b> mundo interior</b>.</p>
+          <p>La cabeza de perfil es un ser humano mirando al <b>mundo exterior</b>, el gran círculo de la izquierda. Lo que el mundo
+            ve de él es su cara: la <b>persona</b>.</p>
+          <p>Todo lo que hay dentro de la cabeza es el mundo interior. Cada esfera está dentro de la anterior y se lee de izquierda a
+            derecha, de fuera a dentro: el <b>ego</b> (la consciencia), la <b>sombra</b> y los <b>complejos</b> (las dos mitades del
+            inconsciente personal), el <b>ánima y el ánimus</b> (el umbral), los <b>arquetipos</b> (el inconsciente colectivo) y, en lo
+            más hondo, el <b>Ser</b>.</p>
         </>
       )}
       <div>

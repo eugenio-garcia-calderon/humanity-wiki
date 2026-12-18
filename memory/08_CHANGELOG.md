@@ -14676,3 +14676,27 @@ través de los botones laterales de las áreas de innovación».
 - **En el móvil:** un encuadre más ancho para que quepan los nombres de los dos mundos.
 - **Textos:** el panel de inicio, la persona, el mundo interior y la línea de ayuda cuentan la nueva lectura.
 - **Sin cambios:** la portada de la tarjeta, que sigue siendo concéntrica.
+
+## 2026-12-18 (13:29) — Mapa de Jung: solo esferas, todo en una línea, «Ser» en vez de «Self»
+
+- **Petición de Eugenio:**
+  - la persona en la misma línea horizontal que el mundo exterior, el ego y el Self;
+  - «Self» pasa a llamarse «Ser»;
+  - la esfera de la persona en otro color que no sea gris;
+  - que nada se represente dos veces (una esfera grande y un círculo pequeño): solo las esferas grandes;
+  - el mundo exterior como un gran círculo aparte;
+  - quitar el mundo interior, porque es todo lo que hay dentro de la cabeza.
+- **Cada figura es su esfera** y ya no hay circulitos:
+  - la cara es la persona (verde azulado);
+  - la consciencia es el ego;
+  - las dos mitades del inconsciente personal son la sombra (arriba) y los complejos (abajo), separadas por la línea de los nombres;
+  - el umbral son el ánima y el ánimus;
+  - el inconsciente colectivo son los arquetipos;
+  - el núcleo dorado, con el mandala, es el Ser.
+  - Al pasar por una figura, su esfera brilla, y las de sus conexiones solo encienden el borde.
+- **Mundo exterior:** un gran círculo dorado aparte, a la izquierda, con rayos.
+- **Una sola línea:** los nombres de mundo exterior, persona, ego, ánima y ánimus, arquetipos y Ser van en la misma horizontal. La sombra y los complejos quedan justo encima y debajo de ella.
+- **El mundo interior** deja de ser una figura (fuera del contenido, de sus conexiones y de los recorridos) y el texto explica que es todo lo de dentro de la cabeza.
+- **Cabeza más grande:** sus esferas pasan a `contenido.ts` (`ANILLOS`, `cx` y `r`).
+- **Quién supervisa:** los nombres se convierten en etiquetas de caja redondeada, no en círculos. El nivel 4 es «El mundo».
+- **Migración 0283:** el subtítulo y los textos de la página (buscadores y tarjeta) dicen «Ser» en vez de «Self». Cada texto cambia solo si conserva el de 0282. Probada dos veces.
