@@ -11,6 +11,12 @@
       "ruta": "src/components/jung/contenido.ts",
       "motivo": "Mapa de Jung: solo esferas, Ser",
       "desde": "2026-12-18T12:31:20.068Z"
+    },
+    {
+      "agente": "prog1",
+      "ruta": "drizzle/0283_mapa_jung_ser.sql",
+      "motivo": "Mapa de Jung: Self pasa a Ser",
+      "desde": "2026-12-18T12:41:14.529Z"
     }
   ]
 }
